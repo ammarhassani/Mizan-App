@@ -139,7 +139,9 @@ class S {
   String get exportTokens => _('Export chosen look', 'تصدير التصميم المختار');
   String get exportHint => _(
     'Save this as Docs/prototype/chosen-tokens.json. On the web you can also download it.',
-    'احفظه باسم Docs/prototype/chosen-tokens.json. على الويب يمكنك تنزيله أيضًا.',
+    // The path is isolated left-to-right (U+2066…U+2069) so the bidi
+    // algorithm keeps it whole and the full stop on the Arabic side.
+    'احفظه باسم \u2066Docs/prototype/chosen-tokens.json\u2069. على الويب يمكنك تنزيله أيضًا.',
   );
   String get copy => _('Copy', 'نسخ');
   String get download => _('Download', 'تنزيل');

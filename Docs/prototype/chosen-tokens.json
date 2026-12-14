@@ -1,0 +1,142 @@
+{
+  "tokens": {
+    "light": {
+      "wall": "#ffe3d2b4",
+      "wallShade": "#ffcdb48e",
+      "ink": "#ff2b2016",
+      "inkSoft": "#ff5e4c39",
+      "accent": "#ff2f3c86",
+      "onAccent": "#fff3e9d8",
+      "sky": {
+        "preDawn": {
+          "top": "#ff1c2252",
+          "bottom": "#ff5e5d92"
+        },
+        "sunrise": {
+          "top": "#ff93a6d2",
+          "bottom": "#ffefbea2"
+        },
+        "day": {
+          "top": "#ff7db2de",
+          "bottom": "#ffddeaf4"
+        },
+        "afternoon": {
+          "top": "#ffa3bcd6",
+          "bottom": "#ffeac283"
+        },
+        "dusk": {
+          "top": "#ff3c336e",
+          "bottom": "#ffb8643f"
+        },
+        "night": {
+          "top": "#ff0b132e",
+          "bottom": "#ff1b2747"
+        }
+      }
+    },
+    "dark": {
+      "wall": "#ff1f1914",
+      "wallShade": "#ff2e251c",
+      "ink": "#ffeedfc6",
+      "inkSoft": "#ffb3a189",
+      "accent": "#ff4b5bb5",
+      "onAccent": "#ffeedfc6",
+      "sky": {
+        "preDawn": {
+          "top": "#ff0b0e2a",
+          "bottom": "#ff282853"
+        },
+        "sunrise": {
+          "top": "#ff212b4c",
+          "bottom": "#ff583c48"
+        },
+        "day": {
+          "top": "#ff0f2741",
+          "bottom": "#ff1e4160"
+        },
+        "afternoon": {
+          "top": "#ff1e2937",
+          "bottom": "#ff523e1e"
+        },
+        "dusk": {
+          "top": "#ff1a1435",
+          "bottom": "#ff5c2f20"
+        },
+        "night": {
+          "top": "#ff04070f",
+          "bottom": "#ff0b1226"
+        }
+      }
+    },
+    "radius": 3,
+    "spacing": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64
+    ],
+    "label": [
+      14,
+      1.35,
+      1.6
+    ],
+    "secondary": [
+      16,
+      1.4,
+      1.65
+    ],
+    "body": [
+      18,
+      1.45,
+      1.7
+    ],
+    "title": [
+      24,
+      1.25,
+      1.55
+    ],
+    "display": [
+      36,
+      1.15,
+      1.45
+    ],
+    "hero": [
+      48,
+      1.1,
+      1.4
+    ],
+    "prayerName": [
+      72,
+      1,
+      1.3
+    ],
+    "quickMs": 160,
+    "standardMs": 280,
+    "slowMs": 480,
+    "rewardMs": 900,
+    "motionSpeed": 1,
+    "skyIntensity": 1,
+    "density": "regular",
+    "wallTone": "mud",
+    "displayFont": "Reem Kufi",
+    "arabicFont": "Readex Pro",
+    "latinFont": "Readex Pro"
+  },
+  "knobs": {
+    "arabicFont": "Readex Pro",
+    "latinFont": "Readex Pro",
+    "density": "regular",
+    "wallTone": "mud",
+    "motionSpeed": 1,
+    "skyIntensity": 1,
+    "locale": "ar",
+    "digits": "arabic",
+    "theme": "system"
+  },
+  "exportedAt": "2026-12-14T18:02:27.916Z"
+}

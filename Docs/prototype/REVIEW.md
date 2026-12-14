@@ -2,37 +2,26 @@
 
 This is a throwaway prototype. It runs the real Mizan engine (prayer times, the Now queue, the day timeline) on a made-up Monday, 14 December 2026, in Riyadh, with items like yours. It will never ship. Its job is to let you feel the look and the one-card loop before the real screens are built.
 
+**Status (2026-12-14):** the owner asked Claude to do this review itself with Playwright. Every answer below is Claude's and can be overruled. The look is the "Clay and Sky" direction ([design doc](../design/2026-12-14-design-direction.md)). It replaced the earlier Material-looking styling, and every choice in it is traced to a cited designer's work. The chosen design is saved in [chosen-tokens.json](chosen-tokens.json).
+
 ## How to run it
 
-You need Flutter installed (as on the Mac).
-
-- On the Mac, with an iPhone simulator or a connected phone: `cd prototype && flutter run`
-- On any machine with Chrome: `cd prototype && flutter run -d chrome`
-
-Notes:
-
-- **A connected iPhone, the first time:** Xcode needs to know who signs the app. Open `prototype/ios/Runner.xcworkspace` in Xcode, select Runner, then Signing & Capabilities, and pick your Apple ID under Team. After that, `flutter run` works.
-- **Jumping to a moment in Chrome:** add settings to the end of the page address and reload. For example `?lang=ar&theme=dark&t=12:00` opens in Arabic, dark, at 12:00. Add `&welcome=1` to see the welcome-back card (for example `?welcome=1&t=10:30`).
-- **On your phone,** also try the largest text size and Reduce Motion (iPhone: Settings, Accessibility, Display & Text Size, Larger Text; and Settings, Accessibility, Motion).
+- **This PC, Android emulator:** `flutter emulators --launch mizan_pixel`, then `cd prototype && flutter run`.
+- **Any machine with Chrome:** `cd prototype && flutter run -d chrome`.
+- **The Mac, iPhone simulator:** `cd prototype && flutter run`. The first time on a real iPhone, pick your Apple ID under Runner, Signing & Capabilities in Xcode.
+- **Jumping to a moment in Chrome:** add settings to the page address. For example, `?lang=ar&theme=dark&t=12:00` opens in Arabic, dark, at 12:00. Add `&welcome=1` for the welcome-back card.
 
 ## What to try
 
-- Drag the slider at the bottom through the whole day, Fajr to Fajr. The sky and the cards follow.
-- Log a few items (Taken, Done, Skip) and watch the next card come up.
-- Read the small "Next:" line under the card.
-- Tap "See whole day" to open the day view.
-- Open the design knobs: long-press the top banner, or tap the small tune button.
-- Switch Arabic and English, the digits, and light and dark.
-
-## Sending your choices back
-
-In the knobs panel, tap Export. Either Copy and paste it to Claude, or (on Chrome) Download (it lands in your Downloads folder) and move the file to `Docs/prototype/chosen-tokens.json`.
+- Drag the sun along its arc at the bottom, from Fajr to Fajr.
+- Mark a prayer prayed, by swiping up or tapping Prayed, and watch the plaster close the opening.
+- Answer a dose that shows beneath a prayer.
+- Read the "Then:" line, and open "See the whole day".
+- Open the design knobs (the small diamond at the top), switch Arabic and English, the digits, and light and dark, then try Export.
 
 ## Screenshots
 
-Phone size, real fonts. Each state in English and Arabic, light and dark.
-
-How these screenshots were made: the build machine (Windows) had no iPhone simulator or Android emulator. So the 36 images are drawn by the app's own test renderer at phone size with the real fonts. The app has not yet been run on an iPhone or an Android phone, so please try it on your phone or the Mac.
+Phone size, real fonts. Each state in English and Arabic, light and dark. The app's own test renderer draws these images. The same build was also run live in Chrome (Playwright: tapping, swiping, the knobs, Export) and on an Android 17 emulator (Pixel 8). iOS hasn't run yet; that needs the Mac.
 
 | State | English light | English dark | Arabic light | Arabic dark |
 |---|---|---|---|---|
@@ -46,32 +35,61 @@ How these screenshots were made: the build machine (Windows) had no iPhone simul
 | Welcome back after a few days away. Dhuhr was open, so it came first; this is just after it was marked prayed | [en light](screens/welcome-back-en-light.png) | [en dark](screens/welcome-back-en-dark.png) | [ar light](screens/welcome-back-ar-light.png) | [ar dark](screens/welcome-back-ar-dark.png) |
 | The whole day at 15:30 | [en light](screens/day-view-1530-en-light.png) | [en dark](screens/day-view-1530-en-dark.png) | [ar light](screens/day-view-1530-ar-light.png) | [ar dark](screens/day-view-1530-ar-dark.png) |
 
-## Questions
+## Answers
 
-1. Does the sky-following ambient feel right, too strong, or should it be subtler?
-   - Note: at sky intensity 0.5 (a knob), the light-mode backgrounds look grey-blue.
-2. Which Arabic font, density, radius, card style and motion speed? (Export your knobs.)
-3. Does the one-card loop feel like "what do I do now", or do you want the next card peeking?
-   - Note: the waiting cards already show as edges below the card, and there is now a "Next:" line under the card (for example "Next: Doctor 16:30 · Today's list 4 left"). Is that the right amount of "what's next"? On the end card the line repeats the next prayer the card already names.
-4. Is the Today's list card in the right place and size?
-5. Does the day view read clearly with work parted by prayer breaks?
-6. Anything that feels off in Arabic?
+Answered by Claude, 2026-12-14. **Done** means the prototype already does it. **Plan 04** means the real app must do it.
 
-More questions that came up while building:
+1. **Sky ambient.** The sky now shows only inside a prayer's opening and in the day view's sun band. The wall stays plaster, so the grey-blue background problem is gone. Sky intensity stays at 1.0. *Done.*
+2. **Fonts and knobs.**
+   - Prayer names and the one title on Now use Reem Kufi.
+   - All other text uses Readex Pro, whose Arabic and Latin were designed together.
+   - Density regular, the "mud" wall, motion 1.0×, sky 1.0.
+   - The radius, card-style and glass knobs were removed with the redesign: there are no floating cards, and radius is at most 4 px.
 
-7. In light theme the sky follows the real sky, so Fajr, dusk and night show dark backgrounds even in light mode (cards stay light). Keep that, or make light mode always light?
-8. The thank-you moment after a completion lasts under one second, which is too short to read a fact like "Step 3 of 4 in One juz". Keep it short, or also show the fact quietly on the next card?
-9. Completing a season card (for example Kahf on Friday) shows "Alhamdulillah" without a fact. OK?
-10. Today's list has a "Not now" to reach the end card. Is that the right way to set it aside?
-11. The work banner reads "At work until 16:00"; it won't read well for other commitments (uni, school). Preferred wording?
-12. A prayer that hasn't been marked prayed stays the first card for its whole time. So a medicine reminder waits behind it until you mark the prayer prayed: for example, the 20:00 dose comes during Isha and stays behind the Isha card. Keep it this way, or add a "Not yet" on the prayer card that moves the prayer behind the next card for now, without recording anything?
-13. At the largest text size, the swipe works only from the bottom bar of the card. Acceptable?
-14. The day view's night (after Isha to Fajr) is long at one pixel per minute. Compress the night?
-15. Card style (solid, glass, outline) currently changes only the main card. Should it apply everywhere?
-16. In English, prayer names are shown large in Arabic with the English name below (on the prayer card and in the day view). Keep that?
-17. The prayer card stands the prayer's name inside an arch (a mihrab shape). Keep the arch?
-18. Each kind has its own small mark: an arch for prayer, a bar for work, a capsule for intake, a leaf for habits and a flag for tasks. Do they read clearly at a glance?
-19. Vitamin D (08:00 to 11:00) never reaches the Now screen on a workday: work holds it back until work ends, and its time is over by then. The day view still shows it. Should some items be "allowed during work" so they still come up?
-20. If a medicine dose isn't answered within 30 minutes, its card turns quiet: "Missed dose?" with the dose's time, and Taken, Skipped and Not sure as three equal buttons (see the 10:30 screenshots). In Arabic it reads "جرعة الساعة ٠٨:٠٠ — هل أخذتها؟". Is that the right wording and feel?
-21. The glass card style is 92% solid, so it looks almost like the solid style. More see-through is harder to read. Which do you prefer?
-22. "Done" is a swipe up on the card, not a button. Is that OK?
+   Saved in `chosen-tokens.json`. *Done.*
+3. **The one-card loop.** Yes: one thing on the wall, and one "Then:" line carrying one fact. The waiting cards no longer peek out at the edges. One fix remains: the end card says "Done until Dhuhr" and its "Then:" line repeats Dhuhr. *Plan 04:* put the time on the card ("Done until Dhuhr, 11:48") and drop the "Then:" line there.
+4. **Today's list.** Right place and size:
+   - On Now, it's one line ("Today's list, 4 left").
+   - It becomes the card when it's next up, as a recessed panel.
+   - In the day view, it sits at the foot.
+
+   *Done.*
+5. **Day view.** Rebuilt. A sun-curve band runs across the top, and below it is a list grouped by the time between two prayers. Work parted by prayer reads clearly: "Work, until Asr", then "Work, until 16:00". The night is one group. Asr's chosen end and midnight are marked. *Done.*
+6. **Arabic.** One bug found and fixed: the file path in the Arabic Export hint broke mid-line. It is now isolated left-to-right. There are no " · " chains; lists use «،». The prayer names in Reem Kufi read well. A native-Arabic review of all copy is still required before release, per the spec.
+7. **Dark sky in light mode.** Settled by the redesign: the wall always follows your theme, and only the opening shows the real sky, dark at night like a window. *Done.*
+8. **The thank-you moment.** Keep it short; it is now the plaster filling the opening. *Plan 04:* show a habit fact (for example "Step 3 of 4 in One juz") as one quiet line on the next screen, until the next action. Facts stay on habits only (red line 3).
+9. **"Alhamdulillah" on a season card, with no fact.** Yes, correct: there is no score or reward for worship.
+10. **"Not now" on Today's list.** Keep it. It sets the list aside until the next item, with no penalty.
+11. **Work banner wording.** It now uses the commitment's own name: "Work until 16:00", and "University until 14:00" would read the same way. *Done.*
+12. **Medicine during a prayer.** Neither option. The prayer stays first, as the opening, with Prayed as the one accent button. Every critical dose that's due is written **beneath** the opening, fully usable and never hidden. This is tested at 2× text in both languages. There is no "Not yet" on prayer, because prayer has no snooze. *Done; plan 04 carries the rule.*
+13. **Largest text size.** Every Done or Prayed now also has a visible button; the swipe is an extra. This is tested at 2× text. *Plan 04:* the tightest screen (Arabic Dhuhr, with the work banner and a dose beneath) must scroll past 2× rather than shrink.
+14. **The long night.** Solved: the day view lists by prayer periods, and the night is one group. *Done.*
+15. **Card style everywhere.** No longer applies: there is one wall system everywhere and no card styles.
+16. **Arabic prayer names in English mode.** Keep them large in Arabic, with the English name **beside** them at equal weight, not under them as a caption. *Done.*
+17. **The arch.** Replaced by the Najdi stepped opening from At-Turaif, which fits the wall idea. Keep the opening. *Done.*
+18. **Kind marks.** Redrawn from Najdi and Sadu shapes:
+    - prayer: the opening
+    - work: the palm-trunk beam
+    - intake: the Sadu diamond
+    - habit: the palm frond
+    - task: the pennant
+
+    They are told apart by shape, not colour. They read at a glance. *Done.*
+19. **Vitamin D during work.** No new setting. *Plan 04:* when an item's whole window falls inside a commitment, it moves to Today's list when the commitment starts, instead of disappearing.
+20. **Missed-dose wording.**
+    - Now «هل أخذت جرعة الساعة ٨:٠٠؟», in English "Did you take the 08:00 dose?".
+    - Three equal plain buttons: أخذتها / لم آخذها / لا أذكر (Taken / Not taken / Not sure).
+    - No red.
+
+    *Done.* *Plan 04:* retire the question once the next dose of the same medicine is answered. At 00:30, the 08:00 question was still showing after the 20:00 dose.
+21. **Glass.** No longer applies; removed.
+22. **Done as a swipe only.** No: there is a visible button plus the swipe. *Done.*
+
+## Also settled this round
+
+- **Prayer rulings:** checked against Ibn Baz and Ibn Uthaymeen only. The decisions, and the engine changes made from them, are in [Docs/fiqh/2026-12-14-decisions.md](../fiqh/2026-12-14-decisions.md).
+  - Isha ends at midnight.
+  - Asr's chosen time ends at twice the shadow, as you chose.
+  - Travel has "on the road" and "staying" modes, which decide Jumu'ah and combining.
+  - The seed cards were corrected.
+- **After a prayer's chosen time,** the card reads "Pray it now", with no time, no "late" and no red.

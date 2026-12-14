@@ -58,3 +58,20 @@ Plan 03 (Visual Prototype) was executed with subagent-driven development: 6 task
 ## Process note
 
 While stopping the Chrome smoke-run server in Task 6, the implementer killed every `dart.exe` process on the machine. That may have restarted the owner's VS Code Dart analyzer. No code was affected.
+
+## After the review gate (2026-12-14, owner delegated the review to Claude)
+
+- **Redesign.** The owner rejected the Material look and asked for designs researched from real designers. The prototype was re-skinned as "Clay and Sky" (`Docs/design/2026-12-14-design-direction.md`). The tokens in `Docs/prototype/chosen-tokens.json` came from the knobs panel's real Export. The answers to all 22 review questions are in `Docs/prototype/REVIEW.md`.
+- **Fiqh.** D1–D9 were implemented in the engine, from Ibn Baz and Ibn Uthaymeen only (`Docs/fiqh/2026-12-14-decisions.md`).
+- **Android.** The first real build found Gradle 9.1.0 too old for AGP 9.1.1, so the wrapper is now 9.3.1. The app and the prototype both run on an Android 17 emulator on the PC.
+
+Carried to plan 04:
+- **End card:** put the next prayer's time on the card itself, and drop the repeated "Then:" line.
+- **Habit facts:** show a habit fact as one quiet line on the next screen. Habits only.
+- **Vitamin D rule:** an item whose whole window falls inside a commitment moves to Today's list when the commitment starts.
+- **Missed-dose question:** retire it once the next dose of the same medicine is answered.
+- **Text size past 2×:** the tightest Now screen scrolls instead of shrinking.
+- **Travel UI:** write `travelMode` and the planned end. Change mode by ending one period and starting another, which the engine now guards against same-instant ties.
+- **Combining while Staying:** offer a manual "combine today" action. Stats already credit combining for a non-resident traveller.
+- **Sha'ban guard:** also count a regular faster who logs those fasts only through their own habit.
+- **Engine helper for occurrence timing:** the prototype still splits `occurrenceKey` in `card_shell.dart`.
