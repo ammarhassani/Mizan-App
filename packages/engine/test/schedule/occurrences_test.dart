@@ -101,13 +101,13 @@ void main() {
     expect(occ[1].end, clock.mizanDayWindow(d).end);
   });
 
-  test('Window "Asr -> Maghrib" equals the Asr window', () {
+  test('Window "Asr -> Maghrib" equals Asr\'s whole time', () {
     final o = expand([
       item('w', [WindowTiming(prayer(PrayerId.asr), prayer(PrayerId.maghrib))]),
     ]).single;
     expect(
       TimeWindow(o.start!, o.end!),
-      clock.prayerDay(d).window(PrayerId.asr),
+      clock.prayerDay(d).fullWindow(PrayerId.asr),
     );
   });
 

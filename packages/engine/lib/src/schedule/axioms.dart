@@ -137,7 +137,7 @@ AxiomDay axiomDayFor(
             );
             final w = p == PrayerId.fajr && ps == pd.nextFajr
                 ? TimeWindow(pd.nextFajr, next.sunrise)
-                : pd.window(p, travelling: travelling);
+                : pd.fullWindow(p, travelling: travelling);
             if (w.contains(c) && block.contains(c)) t = c;
           }
         }

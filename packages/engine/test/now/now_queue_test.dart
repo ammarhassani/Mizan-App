@@ -332,6 +332,19 @@ void main() {
     );
   });
 
+  test('Asr past twice the shadow stays, neutral, until Maghrib (D9)', () {
+    final asr = NowCard(
+      level: Ladder.prayer,
+      ref: ItemRef.prayer(PrayerId.asr),
+      occurrenceKey: occurrenceKey(ItemRef.prayer(PrayerId.asr), d, 0),
+      start: pd().start[PrayerId.asr],
+      deadline: pd().asrChosenEnd,
+    );
+    expect(queue(t(14, 15), items: []).cards, [asr]);
+    expect(queue(t(14, 16, 30), items: []).cards, [asr]);
+    expect(queue(t(14, 17, 10), items: []).cards.single.ref.id, 'maghrib');
+  });
+
   test('excused at 16:05: no Asr; Quran hidden only by quranInExcused', () {
     final walk = item('walk', ItemKind.habit, const [
       AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),

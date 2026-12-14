@@ -91,12 +91,20 @@ void main() {
 
   test('travelling combines', () {
     final dhuhr = day.start[PrayerId.dhuhr]!,
-        mag = day.start[PrayerId.maghrib]!;
+        mag = day.start[PrayerId.maghrib]!,
+        chosen = day.asrChosenEnd!;
     expect(
       day.window(PrayerId.dhuhr, travelling: true),
+      TimeWindow(dhuhr, chosen),
+    );
+    expect(
+      day.window(PrayerId.asr, travelling: true),
+      TimeWindow(dhuhr, chosen),
+    );
+    expect(
+      day.fullWindow(PrayerId.asr, travelling: true),
       TimeWindow(dhuhr, mag),
     );
-    expect(day.window(PrayerId.asr, travelling: true), TimeWindow(dhuhr, mag));
     expect(
       day.window(PrayerId.maghrib, travelling: true),
       TimeWindow(mag, day.midnight),
@@ -117,6 +125,26 @@ void main() {
     expect(
       hanafi.window(PrayerId.asr, travelling: true),
       hanafi.window(PrayerId.asr),
+    );
+  });
+
+  test('Asr\'s chosen time ends at twice the shadow (D9)', () {
+    final hanafi = computePrayerDay(
+      d,
+      riyadh,
+      base.copyWith(asr: AsrMadhab.hanafi),
+    );
+    final asr = day.start[PrayerId.asr]!, mag = day.start[PrayerId.maghrib]!;
+    expect(day.asrChosenEnd, hanafi.start[PrayerId.asr]);
+    expectNear(day.asrChosenEnd!, '15:31');
+    expect(day.window(PrayerId.asr), TimeWindow(asr, day.asrChosenEnd!));
+    // Still owed until Maghrib.
+    expect(day.fullWindow(PrayerId.asr), TimeWindow(asr, mag));
+    // Hanafi Asr starts at twice the shadow: no chosen end, runs to Maghrib.
+    expect(hanafi.asrChosenEnd, isNull);
+    expect(
+      hanafi.window(PrayerId.asr),
+      TimeWindow(hanafi.start[PrayerId.asr]!, mag),
     );
   });
 
@@ -245,9 +273,14 @@ void main() {
     for (var i = 1; i < seq.length; i++) {
       expect(seq[i - 1].isBefore(seq[i]), isTrue, reason: '$day $loc $seq');
     }
-    // Isha's chosen time is never empty and never outlasts its whole time.
+    // Chosen times are never empty and never outlast the whole time.
     expect(p.midnight.isAfter(p.start[PrayerId.isha]!), isTrue);
     expect(p.midnight.isAfter(p.nextFajr), isFalse);
+    final asrEnd = p.asrChosenEnd;
+    if (asrEnd != null) {
+      expect(asrEnd.isAfter(p.start[PrayerId.asr]!), isTrue);
+      expect(asrEnd.isBefore(p.start[PrayerId.maghrib]!), isTrue);
+    }
   }
 
   void sweep(GeoLocation loc, CivilDate from, CivilDate to, HighLatRule rule) {

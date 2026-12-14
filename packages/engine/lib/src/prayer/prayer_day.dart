@@ -15,6 +15,10 @@ final class PrayerDay {
 
   /// Halfway from sunset to the next Fajr: the end of Isha (D1).
   final tz.TZDateTime midnight;
+
+  /// When an object's shadow is twice its length (plus its noon shadow): the
+  /// end of Asr's chosen time (D9). Null with Hanafi Asr, which starts there.
+  final tz.TZDateTime? asrChosenEnd;
   final PrayerSettings settings;
 
   const PrayerDay({
@@ -23,6 +27,7 @@ final class PrayerDay {
     required this.sunrise,
     required this.nextFajr,
     required this.midnight,
+    this.asrChosenEnd,
     required this.settings,
   });
 
@@ -58,15 +63,19 @@ final class PrayerDay {
 
   /// The prayer's chosen time: a prayer logged inside it is "within window";
   /// after it, a log counts as made up. Isha, alone or combined with
-  /// Maghrib, ends at [midnight] (D1).
+  /// Maghrib, ends at [midnight] (D1); Asr, alone or combined with Dhuhr, at
+  /// [asrChosenEnd] when there is one (D9).
   TimeWindow window(PrayerId p, {bool travelling = false}) {
     final w = fullWindow(p, travelling: travelling);
     final combine = travelling && settings.travelCombining;
-    return switch (p) {
-      PrayerId.isha => TimeWindow(w.start, midnight),
-      PrayerId.maghrib when combine => TimeWindow(w.start, midnight),
-      _ => w,
+    final end = switch (p) {
+      PrayerId.isha => midnight,
+      PrayerId.maghrib when combine => midnight,
+      PrayerId.asr => asrChosenEnd,
+      PrayerId.dhuhr when combine => asrChosenEnd,
+      _ => null,
     };
+    return TimeWindow(w.start, end ?? w.end);
   }
 
   /// Times when voluntary prayer is disliked, sorted by start.
@@ -167,6 +176,18 @@ PrayerDay? _tryDay(
   }
   final sunset = conv(t.sunset);
   final mid = sunset.add(nextFajr.difference(sunset) ~/ 2);
+  // Twice the shadow is where Hanafi Asr starts (D9).
+  final twice = s.asr == AsrMadhab.shafii
+      ? conv(
+          adhan.PrayerTimes(
+            coordinates: coords,
+            date: DateTime(date.year, date.month, date.day),
+            calculationParameters: _params(s, coords)
+              ..madhab = adhan.Madhab.hanafi,
+            precision: false,
+          ).asr,
+        )
+      : null;
   return PrayerDay(
     date: date,
     start: {
@@ -181,6 +202,9 @@ PrayerDay? _tryDay(
     // ponytail: where a high-latitude rule puts Isha at or past midnight,
     // Isha keeps its whole time to Fajr rather than an empty window.
     midnight: mid.isAfter(isha) && mid.isBefore(nextFajr) ? mid : nextFajr,
+    asrChosenEnd: twice != null && twice.isAfter(asr) && twice.isBefore(maghrib)
+        ? twice
+        : null,
     settings: s,
   );
 }

@@ -321,6 +321,30 @@ void main() {
       );
     });
 
+    test('Asr done after twice the shadow counts as made up (D9)', () {
+      final asr = ItemRef.prayer(PrayerId.asr);
+      PrayerConsistency of(tz.TZDateTime at, [DayClock? c]) =>
+          prayerConsistency(
+            PrayerId.asr,
+            today,
+            events: EffectiveEvents([
+              ev('first', asr, EventKind.done, t(12, 16)),
+              ev('x', asr, EventKind.done, at),
+            ]),
+            periods: const [],
+            clock: c ?? clock,
+          );
+      // Riyadh, 13 Dec: Asr 14:46, twice the shadow 15:30, Maghrib 17:05.
+      expect(of(t(13, 15)), const PrayerConsistency(1, 2));
+      expect(of(t(13, 16)), const PrayerConsistency(0, 2));
+      // Hanafi: Asr starts at twice the shadow and runs to Maghrib.
+      final hanafi = DayClock(
+        clock.loc,
+        clock.settings.copyWith(asr: AsrMadhab.hanafi),
+      );
+      expect(of(t(13, 16), hanafi), const PrayerConsistency(2, 2));
+    });
+
     test('a new user is judged only since the first event (R77)', () {
       final fajr = ItemRef.prayer(PrayerId.fajr);
       final fiveDays = [
