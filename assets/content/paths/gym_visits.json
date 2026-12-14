@@ -1,0 +1,65 @@
+{
+  "id": "gym_visits",
+  "version": 1,
+  "habitClass": "life",
+  "unit": "visits",
+  "floors": [1, 2, 3],
+  "ceilings": {},
+  "title": { "en": "Gym visits", "ar": "زيارات النادي" },
+  "references": [],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 4,
+      "period": "month",
+      "title": { "en": "4 visits a month", "ar": "٤ زيارات في الشهر" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 visit", "ar": "زيارة واحدة" } },
+        { "target": 2, "title": { "en": "2 visits", "ar": "زيارتان" } },
+        { "target": 3, "title": { "en": "3 visits", "ar": "٣ زيارات" } },
+        { "target": 4, "title": { "en": "4 visits", "ar": "٤ زيارات" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 8,
+      "period": "month",
+      "title": { "en": "8 visits a month", "ar": "٨ زيارات في الشهر" },
+      "steps": [
+        { "target": 2, "title": { "en": "2 visits", "ar": "زيارتان" } },
+        { "target": 4, "title": { "en": "4 visits", "ar": "٤ زيارات" } },
+        { "target": 6, "title": { "en": "6 visits", "ar": "٦ زيارات" } },
+        { "target": 8, "title": { "en": "8 visits", "ar": "٨ زيارات" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 12,
+      "period": "month",
+      "title": { "en": "12 visits a month", "ar": "١٢ زيارة في الشهر" },
+      "steps": [
+        { "target": 3, "title": { "en": "3 visits", "ar": "٣ زيارات" } },
+        { "target": 6, "title": { "en": "6 visits", "ar": "٦ زيارات" } },
+        { "target": 9, "title": { "en": "9 visits", "ar": "٩ زيارات" } },
+        { "target": 12, "title": { "en": "12 visits", "ar": "١٢ زيارة" } }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "frequency",
+      "target": 15,
+      "period": "month",
+      "title": { "en": "15 visits a month", "ar": "١٥ زيارة في الشهر" },
+      "steps": [
+        { "target": 4, "title": { "en": "4 visits", "ar": "٤ زيارات" } },
+        { "target": 8, "title": { "en": "8 visits", "ar": "٨ زيارات" } },
+        { "target": 12, "title": { "en": "12 visits", "ar": "١٢ زيارة" } },
+        { "target": 15, "title": { "en": "15 visits", "ar": "١٥ زيارة" } }
+      ]
+    }
+  ]
+}

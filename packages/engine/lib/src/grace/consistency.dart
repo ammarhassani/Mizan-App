@@ -58,14 +58,37 @@ final class Consistency {
       'reserves $reservesLeft, total $totalCompletions)';
 }
 
-/// Rolling consistency of habit [h] in its natural unit (spec §6.9).
+/// One due unit of a habit: its days, the credited days it [need]s, whether
+/// it is done ([ok]), and whether it counts in the rolling window.
+typedef ConsistencyUnit = ({
+  CivilDate first,
+  List<CivilDate> days,
+  int need,
+  bool ok,
+  bool eligible,
+});
+
+(NaturalUnit, CivilDate) _unitOf(ItemHistory h, CivilDate d, int weekStart) {
+  final u = naturalUnitOf((h.at(d) ?? h.latest).repeat);
+  return (
+    u,
+    switch (u) {
+      NaturalUnit.day => d,
+      NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
+      NaturalUnit.month => CivilDate(d.year, d.month, 1),
+    },
+  );
+}
+
+/// Every unit of habit [h] up to [today] with a due day, oldest first.
 ///
 /// Each day belongs to a unit of its own revision's natural unit: the day
 /// itself when due, or its week (from [weekStart]) / Gregorian month when one
 /// of that unit's days is due. Paused, hidden, and optional-but-not-done units
-/// are skipped, so the window reaches back. A partial unit (the current one,
-/// or one clipped by start/end/pause/archive or an edit) counts only if done.
-Consistency consistencyFor(
+/// are not eligible, so the window reaches back. A partial unit (the current
+/// one, or one clipped by start/end/pause/archive or an edit) is eligible only
+/// if done.
+List<ConsistencyUnit> consistencyUnits(
   ItemHistory h,
   CivilDate today, {
   required EffectiveEvents events,
@@ -74,26 +97,12 @@ Consistency consistencyFor(
   required Map<String, ItemHistory> all,
   required int weekStart,
   required bool quranInExcused,
-  int window = kConsistencyWindow,
-  int reservesPerMonth = kReservesPerHijriMonth,
 }) {
   if (h.latest.kind != ItemKind.habit) {
     throw ArgumentError.value(h.id, 'h', 'consistency is for habits only');
   }
   // ponytail: walks all history per call (O(days)); use the derived cache
   // tables (spec §7) if this shows up in profiles.
-  (NaturalUnit, CivilDate) unitOf(CivilDate d) {
-    final u = naturalUnitOf((h.at(d) ?? h.latest).repeat);
-    return (
-      u,
-      switch (u) {
-        NaturalUnit.day => d,
-        NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
-        NaturalUnit.month => CivilDate(d.year, d.month, 1),
-      },
-    );
-  }
-
   final credited = creditedDays(h, events, clock);
   final units = groupBy<CivilDate, (NaturalUnit, CivilDate)>([
     for (
@@ -102,11 +111,9 @@ Consistency consistencyFor(
       d = d.addDays(1)
     )
       d,
-  ], unitOf);
+  ], (d) => _unitOf(h, d, weekStart));
 
-  final eligible = <bool>[]; // credited, per eligible unit, oldest first
-  var run = 0, longest = 0, total = 0, reserves = reservesPerMonth;
-  (int, int)? month;
+  final out = <ConsistencyUnit>[];
   for (final MapEntry(key: (unit, first), value: days) in units.entries) {
     bool due(CivilDate d) => isDueOn(
       h,
@@ -124,7 +131,6 @@ Consistency consistencyFor(
       _ => 1,
     };
     final ok = days.where(credited.contains).length >= need;
-    if (ok) total++;
     final cover = days.fold(Coverage.none, (c, d) {
       final i = h.at(d);
       final x = i == null
@@ -147,17 +153,53 @@ Consistency consistencyFor(
         days.last == today ||
         days.length < span ||
         !days.every((d) => isLiveOn(h, d));
-    if (cover == Coverage.hidden ||
-        (!ok && (partial || cover == Coverage.optional))) {
-      continue;
-    }
+    out.add((
+      first: first,
+      days: days,
+      need: need,
+      ok: ok,
+      eligible:
+          cover != Coverage.hidden &&
+          (ok || !(partial || cover == Coverage.optional)),
+    ));
+  }
+  return out;
+}
 
-    final hijri = clock.hijriDaytime(first);
+/// Rolling consistency of habit [h] in its natural unit (spec §6.9), over
+/// the last [window] eligible [consistencyUnits].
+Consistency consistencyFor(
+  ItemHistory h,
+  CivilDate today, {
+  required EffectiveEvents events,
+  required List<StatePeriod> periods,
+  required DayClock clock,
+  required Map<String, ItemHistory> all,
+  required int weekStart,
+  required bool quranInExcused,
+  int window = kConsistencyWindow,
+  int reservesPerMonth = kReservesPerHijriMonth,
+}) {
+  final units = consistencyUnits(
+    h,
+    today,
+    events: events,
+    periods: periods,
+    clock: clock,
+    all: all,
+    weekStart: weekStart,
+    quranInExcused: quranInExcused,
+  );
+  final eligible = <bool>[]; // credited, per eligible unit, oldest first
+  var run = 0, longest = 0, reserves = reservesPerMonth;
+  (int, int)? month;
+  for (final u in units.where((u) => u.eligible)) {
+    final hijri = clock.hijriDaytime(u.first);
     if ((hijri.year, hijri.month) != month) {
       month = (hijri.year, hijri.month);
       reserves = reservesPerMonth;
     }
-    if (ok) {
+    if (u.ok) {
       run++;
     } else if (reserves > 0) {
       reserves--; // the run lives on, but the unit is not done
@@ -165,11 +207,11 @@ Consistency consistencyFor(
       run = 0;
     }
     longest = math.max(longest, run);
-    eligible.add(ok);
+    eligible.add(u.ok);
   }
 
   // The current unit opening a new Hijri month has already refilled them.
-  final now = clock.hijriDaytime(unitOf(today).$2);
+  final now = clock.hijriDaytime(_unitOf(h, today, weekStart).$2);
   if ((now.year, now.month) != month) reserves = reservesPerMonth;
   final last = eligible.skip(math.max(0, eligible.length - window));
   return Consistency(
@@ -178,6 +220,6 @@ Consistency consistencyFor(
     currentRun: run,
     longestRun: longest,
     reservesLeft: reserves,
-    totalCompletions: total,
+    totalCompletions: units.where((u) => u.ok).length,
   );
 }
