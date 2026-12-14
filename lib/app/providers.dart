@@ -1,0 +1,105 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../data/corrupt_data.dart';
+import '../data/db/database.dart';
+import '../data/repos/event_log.dart';
+import '../data/repos/item_repository.dart';
+import '../data/repos/settings_repository.dart';
+import 'clock.dart';
+import 'day_context_loader.dart';
+import 'event_cache.dart';
+
+/// No location saved yet: onboarding (plan 04) runs first.
+class SetupRequired implements Exception {
+  const SetupRequired();
+  @override
+  String toString() => 'SetupRequired: no location saved';
+}
+
+/// Missing setup and corrupt rows don't heal by retrying (and a retrying
+/// provider reads as loading, hiding the error); a settings or data change
+/// rebuilds anyway.
+Duration? appRetry(int count, Object error) =>
+    error is SetupRequired || error is CorruptDataException
+    ? null
+    : ProviderContainer.defaultRetry(count, error);
+
+/// Overridden with the opened database in main() and in tests.
+final databaseProvider = Provider<MizanDatabase>(
+  (ref) => throw UnimplementedError('override databaseProvider'),
+);
+
+// ponytail: the zone is cosmetic: the engine normalizes every instant to the
+// location's zone (R79), and the Now queue converts `now` to it.
+final clockProvider = Provider<Clock>((ref) => SystemClock(tz.UTC));
+
+final itemRepositoryProvider = Provider(
+  (ref) => ItemRepository(ref.watch(databaseProvider)),
+);
+final eventLogProvider = Provider(
+  (ref) => EventLog(ref.watch(databaseProvider)),
+);
+final settingsRepositoryProvider = Provider(
+  (ref) => SettingsRepository(ref.watch(databaseProvider)),
+);
+
+final contentProvider = FutureProvider((ref) => ContentBundle.load(rootBundle));
+
+final itemsProvider = StreamProvider(
+  (ref) => ref.watch(itemRepositoryProvider).watchAll(),
+  retry: appRetry,
+);
+
+/// The complete effective history, kept current by [EventCache].
+final eventsProvider = StreamProvider(
+  (ref) => EventCache(ref.watch(eventLogProvider)).watch(),
+  retry: appRetry,
+);
+
+/// The saved location and prayer settings; rebuilt on any settings write.
+final dayClockProvider = FutureProvider<DayClock>((ref) async {
+  final settings = ref.watch(settingsRepositoryProvider);
+  final sub = settings.watch().listen((_) => ref.invalidateSelf());
+  ref.onDispose(sub.cancel);
+  final loc = await settings.location();
+  if (loc == null) throw const SetupRequired();
+  initEngineTimeZones();
+  return DayClock(
+    loc,
+    await settings.prayerSettings() ??
+        PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+  );
+}, retry: appRetry);
+
+final dayContextLoaderProvider = FutureProvider<DayContextLoader>((ref) async {
+  // Watch everything before the first await, so any change rebuilds this.
+  final clock = ref.watch(dayClockProvider.future);
+  final items = ref.watch(itemsProvider.future);
+  final events = ref.watch(eventsProvider.future);
+  final content = ref.watch(contentProvider.future);
+  return DayContextLoader(
+    clock: await clock,
+    items: await items,
+    events: await events,
+    seasons: (await content).seasons,
+  );
+}, retry: appRetry);
+
+/// The device's IANA time zone. The app calls [onResume] when it comes
+/// back (a border may have been crossed); whether the location follows it
+/// is Task 5's policy.
+class DeviceTimeZone extends AsyncNotifier<String> {
+  @override
+  Future<String> build() async =>
+      (await FlutterTimezone.getLocalTimezone()).identifier;
+
+  void onResume() => ref.invalidateSelf();
+}
+
+final deviceTimeZoneProvider = AsyncNotifierProvider<DeviceTimeZone, String>(
+  DeviceTimeZone.new,
+);

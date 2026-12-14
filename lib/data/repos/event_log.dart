@@ -78,6 +78,20 @@ class EventLog {
 
   Future<List<LogEvent>> all() => _query(null);
 
+  /// `(rowid, event)` for rows with rowid >= [rowId], in rowid order. The log
+  /// is append-only, so rows appended later have larger rowids.
+  Future<List<(int, LogEvent)>> rowsFrom(int rowId) async {
+    final t = _db.events, rid = t.rowId;
+    final q = _db.select(t).addColumns([rid])
+      ..where(rid.isBiggerOrEqualValue(rowId))
+      ..orderBy([OrderingTerm.asc(rid)]);
+    return [
+      for (final r in await q.get()) (r.read(rid)!, _event(r.readTable(t))),
+    ];
+  }
+
+  Future<int> count() => _db.events.count().getSingle();
+
   Stream<int> watchVersion() {
     var n = 0;
     return _db

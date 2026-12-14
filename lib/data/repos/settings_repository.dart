@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../db/database.dart';
@@ -32,6 +33,10 @@ class SettingsRepository {
       );
 
   Map<String, Object?> _map(Object? o) => (o as Map).cast<String, Object?>();
+
+  /// Emits after any setting is written.
+  Stream<void> watch() =>
+      _db.tableUpdates(TableUpdateQuery.onTableName('settings_kv'));
 
   Future<PrayerSettings?> prayerSettings() => _read<PrayerSettings?>(
     'prayerSettings',
