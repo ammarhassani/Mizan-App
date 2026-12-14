@@ -11,8 +11,8 @@ The spec is one product but several subsystems, so it is built through a sequenc
 | 01 | Foundation & Engine — `2026-12-14-mizan-01-foundation-engine.md` | Ready | — | Flutter workspace; `mizan_engine` fully tested (prayer, Mizan day, items, occurrences, axioms, grace, paths, seasons, Now queue, facts, stats, notification plan) |
 | 02 | Data Layer & Services — `2026-12-14-mizan-02-data-services.md` | Ready | 01 | Drift event log, repositories, live Now queue, location, notifications, backup, l10n scaffold |
 | 03 | Visual Prototype — `2026-12-14-mizan-03-visual-prototype.md` | Ready | 01 | Clickable prototype + screenshots + `Docs/prototype/REVIEW.md` → **STOP for owner review** |
-| 04 | Design System & Screens | To write after the gate | 02, 03 + owner feedback | The real app on both platforms |
-| 05 | Content Library | To write after 01 (can run alongside 04) | 01 | Full paths, seasons, presets and copy in AR + EN |
+| 04 | Design System & Screens — `2026-12-14-mizan-04-design-system-screens.md` | Written, awaiting owner review | 02, 03, **05** + owner feedback | The real app on both platforms |
+| 05 | Content Library — `2026-12-14-mizan-05-content-library.md` | Written, awaiting owner review; **runs before 04** | 01 | Full paths, seasons, presets and copy in AR + EN |
 | 06 | Widgets, Platform Polish & Release Prep | To write after 04 | 04 | Widgets, adhan audio, accessibility and performance pass, release checklist |
 
 ## Gate: owner prototype review (after plan 03)
