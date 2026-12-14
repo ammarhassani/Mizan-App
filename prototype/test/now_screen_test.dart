@@ -745,16 +745,23 @@ void main() {
     expect(const S(Lang.ar).missedDose(at(8, 0)), 'هل أخذت جرعة الساعة ٨:٠٠؟');
   });
 
+  /// The 20:00 dose has just come due under Isha; the morning one answered.
+  ScrubberState isha() => stateAt(20, 5)
+    ..log(
+      item('metformin'),
+      EventKind.taken,
+      occurrenceKey: key(item('metformin')),
+    );
+
+  /// Slabs filled with the accent, light theme.
+  Finder accentSlabs() => find.byWidgetPredicate(
+    (w) => w is Slab && w.fill == MizanTokens.defaults().light.accent,
+  );
+
   testWidgets('20:05: the dose due now is written beneath the open prayer', (
     tester,
   ) async {
-    // The morning dose answered; the 20:00 one has just come due.
-    final s = stateAt(20, 5)
-      ..log(
-        item('metformin'),
-        EventKind.taken,
-        occurrenceKey: key(item('metformin')),
-      );
+    final s = isha();
     expect(s.queue.cards.take(2).map((c) => (c.level, c.occurrenceKey)), [
       (Ladder.prayer, key(prayer(PrayerId.isha))),
       (Ladder.criticalIntake, key(item('metformin'), 1)),
@@ -765,37 +772,21 @@ void main() {
     expect(find.text('Isha'), findsOneWidget);
     expect(below, findsOneWidget);
     final opening = tester.getRect(find.byKey(skyKey));
-    final dose = tester.getRect(below);
-    expect(dose.top, greaterThan(opening.bottom));
-    expect(dose.top, greaterThan(tester.getRect(find.byKey(primary)).bottom));
+    final head = tester.getRect(below);
+    final dose = head.expandToInclude(tester.getRect(find.text('Not sure')));
+    expect(head.top, greaterThan(opening.bottom));
+    expect(head.top, greaterThan(tester.getRect(find.byKey(primary)).bottom));
     expect(opening.height, greaterThan(dose.height));
     expect(
       find.descendant(of: below, matching: find.text('Metformin')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: below, matching: find.text('500 mg at 20:00')),
-      findsOneWidget,
-    );
-    // Fully usable there: its own three slabs, Taken the accent one.
-    final accent = MizanTokens.defaults().light.accent;
-    expect(
-      find.descendant(
-        of: below,
-        matching: find.byWidgetPredicate((w) => w is Slab && w.fill == accent),
-      ),
-      findsOneWidget,
-    );
-    final taken = find.descendant(of: below, matching: find.text('Taken'));
-    expect(taken.hitTestable(), findsOneWidget);
-    expect(
-      find.descendant(of: below, matching: find.text('Skipped')).hitTestable(),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: below, matching: find.text('Not sure')).hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.text('500 mg at 20:00'), findsOneWidget);
+    // Fully usable there: its own three slabs.
+    final taken = find.text('Taken');
+    for (final label in ['Taken', 'Skipped', 'Not sure']) {
+      expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+    }
     // The Then line does not repeat it.
     expect(find.text('Then: Metformin'), findsNothing);
 
@@ -808,15 +799,127 @@ void main() {
     expect(below, findsNothing);
   });
 
+  testWidgets('prayer first: Prayed is the one accent, the dose beneath is '
+      'plain with Taken first', (tester) async {
+    await pump(tester, isha());
+    expect(accentSlabs(), findsOneWidget);
+    expect(
+      find.descendant(of: accentSlabs(), matching: find.text('Prayed')),
+      findsOneWidget,
+    );
+    final taken = tester.getRect(find.text('Taken'));
+    final skipped = tester.getRect(find.text('Skipped'));
+    expect(
+      Directionality.of(tester.element(find.text('Taken'))) ==
+              TextDirection.ltr
+          ? taken.left < skipped.left
+          : taken.left > skipped.left,
+      isTrue,
+    );
+    // On its own, the critical card's Taken is still the accent.
+    await pump(tester, stateAt(8, 5));
+    expect(
+      find.descendant(of: accentSlabs(), matching: find.text('Taken')),
+      findsOneWidget,
+    );
+  });
+
+  for (final (name, make) in [
+    ('Isha at 20:05', isha),
+    ('Dhuhr at 12:00, at work', () => stateAt(12, 0)),
+  ]) {
+    for (final lang in Lang.values) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('$name: the dose beneath is never hidden '
+            '(${lang.name}, ${scale}x)', (tester) async {
+          await pump(tester, make(), lang: lang, scale: scale);
+          final taken = lang == Lang.en ? 'Taken' : 'أخذتها';
+          final f = find.text(taken).hitTestable();
+          expect(f, findsOneWidget);
+          final screen = const Rect.fromLTWH(0, 0, 375, 812);
+          expect(screen.intersect(tester.getRect(f)), tester.getRect(f));
+          // Its name too, and Prayed above it, all at once.
+          expect(find.byKey(beneathKey).hitTestable(), findsOneWidget);
+          expectOnScreen(tester);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets('the prayer name keeps a margin inside its opening', (
+    tester,
+  ) async {
+    for (final lang in Lang.values) {
+      for (final scale in [1.0, 2.0]) {
+        await pump(tester, isha(), lang: lang, scale: scale);
+        final sky = tester.getRect(find.byKey(skyKey));
+        final name = tester.getRect(find.text('العشاء'));
+        final why = '${lang.name} ${scale}x: $name in $sky';
+        expect(name.left, greaterThan(sky.left + sky.width * .1), reason: why);
+        expect(name.right, lessThan(sky.right - sky.width * .1), reason: why);
+        expect(name.top, greaterThanOrEqualTo(sky.top), reason: why);
+        expect(name.bottom, lessThanOrEqualTo(sky.bottom), reason: why);
+        if (lang == Lang.en) {
+          // Beside it, the English name on one line, inside the wall.
+          expect(tester.widget<Text>(find.text('Isha')).maxLines, 1);
+          final head = tester.getRect(find.byKey(headKey));
+          final english = tester.getRect(find.text('Isha'));
+          expect(head.intersect(english), english, reason: why);
+        } else {
+          // Nothing beside it in Arabic: the opening takes the width.
+          expect(sky.width, tester.getRect(find.byKey(headKey)).width);
+        }
+      }
+    }
+  });
+
+  testWidgets('a swipe on the dose beneath never logs Prayed; it still '
+      'answers while the opening closes', (tester) async {
+    final s = isha();
+    await pump(tester, s);
+    final before = List.of(s.events);
+    await tester.fling(find.byKey(beneathKey), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    expect(s.events, before);
+    expect(find.text('Isha'), findsOneWidget);
+
+    await tester.tap(find.byKey(primary)); // Prayed: the plaster starts
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Isha'), findsOneWidget);
+    await tester.tap(find.text('Taken'));
+    await tester.pump();
+    expect(s.events.last.kind, EventKind.taken);
+    expect(s.events.last.occurrenceKey, key(item('metformin'), 1));
+    await tester.pumpAndSettle();
+    expect(
+      s.events.map((e) => (e.kind, e.ref)),
+      containsAll([
+        (EventKind.taken, item('metformin')),
+        (EventKind.done, prayer(PrayerId.isha)),
+      ]),
+    );
+  });
+
+  testWidgets('every dose due goes beneath the prayer, not only the first', (
+    tester,
+  ) async {
+    // The 08:00 dose never answered, and the 20:00 one now due.
+    final s = stateAt(20, 5);
+    await pump(tester, s);
+    expect(find.byKey(beneathKey), findsNWidgets(2));
+    expect(find.text('Taken'), findsNWidgets(2));
+    expect(find.textContaining('Metformin'), findsNWidgets(2));
+    expect(find.textContaining('Then: Metformin'), findsNothing);
+  });
+
   testWidgets('a dose not yet due stays off the prayer; a timed habit never '
       'goes beneath it', (tester) async {
     // At 12:00 the 08:00 dose is due (missed): beneath Dhuhr.
     await pump(tester, stateAt(12, 0));
     expect(find.byKey(beneathKey), findsOneWidget);
-    expect(
-      find.descendant(of: find.byKey(beneathKey), matching: find.text(missed)),
-      findsOneWidget,
-    );
+    expect(find.text(missed), findsOneWidget);
     // Once it is answered, Dhuhr stands alone.
     final s = stateAt(12, 0)
       ..log(

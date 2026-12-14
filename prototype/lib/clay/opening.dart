@@ -8,6 +8,13 @@ import 'marks.dart';
 /// How much of an opening's height its stepped crown takes.
 const crownShare = 0.2;
 
+/// The wall's thickness seen inside the opening's lit edges.
+const revealDepth = 5.0;
+
+/// The margin the name keeps from each side, as a share of the width, on
+/// top of [revealDepth]: it never touches the plaster.
+const nameMargin = 0.12;
+
 /// A prayer: an opening cut in the wall, the live [sky] seen through it,
 /// and [child] (the name) set in the sky below the crown.
 ///
@@ -60,10 +67,14 @@ class PrayerOpening extends StatelessWidget {
             const Spacer(flex: 20),
             Expanded(
               flex: 80,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: child),
+              child: LayoutBuilder(
+                builder: (context, box) => Padding(
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: box.maxWidth * nameMargin + revealDepth,
+                  ),
+                  child: Center(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                  ),
                 ),
               ),
             ),
@@ -107,7 +118,7 @@ class _Plaster extends CustomPainter {
       Path.combine(
         PathOperation.difference,
         shape,
-        shape.shift(const Offset(5, 5)),
+        shape.shift(const Offset(revealDepth, revealDepth)),
       ),
       Paint()..color = reveal,
     );

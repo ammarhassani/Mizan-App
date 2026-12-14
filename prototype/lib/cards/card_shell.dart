@@ -36,7 +36,9 @@ class Look {
   Color get muted => pal.inkSoft;
   Color get accent => pal.accent;
 
-  /// The lip of a cut where the light catches it.
+  /// The lip of a cut where the light catches it. Derived, not a seventh
+  /// token: by day the palest plaster there is (onAccent, the near-white of
+  /// a sunlit edge); at night a lamp barely reaches it, so only the shade.
   Color get lit =>
       brightness == Brightness.light ? pal.onAccent : pal.wallShade;
 
@@ -124,37 +126,48 @@ class Look {
   );
 
   /// A carved slab. [accent] is the one primary action on screen; on a
-  /// shaded panel the slab stands out by its wall-colored face.
+  /// shaded panel the slab stands out by its wall-colored face. Every slab
+  /// is outlined in inkSoft: at night the accent face alone is under 3:1
+  /// on the wall, its outline is not.
   Widget slab(
     String label,
     VoidCallback onTap, {
     Key? key,
     bool accent = false,
     bool small = false,
-  }) => Slab(
-    key: key,
-    onTap: onTap,
-    fill: accent ? pal.accent : wall,
-    pressedFill: accent ? pal.accent : shade,
-    edge: muted,
-    focus: pal.accent,
-    radius: t.radius,
-    minHeight: small ? 44 : 52,
-    padding: EdgeInsetsDirectional.symmetric(
-      horizontal: t.space(small ? 1 : 4),
-      vertical: t.space(2),
-    ),
-    child: Text(
+    bool fit = false,
+    bool? sunk,
+  }) {
+    final words = Text(
       label,
       textAlign: TextAlign.center,
+      maxLines: fit ? 1 : null,
+      softWrap: !fit,
       style: style(
         small ? t.secondary : t.body,
         label,
         weight: FontWeight.w600,
         color: accent ? pal.onAccent : ink,
       ),
-    ),
-  );
+    );
+    return Slab(
+      key: key,
+      onTap: onTap,
+      fill: accent ? pal.accent : wall,
+      pressedFill: accent ? pal.accent : shade,
+      edge: muted,
+      focus: pal.accent,
+      radius: t.radius,
+      minHeight: small ? 44 : 52,
+      sunk: sunk,
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: t.space(small ? 1 : 4),
+        vertical: t.space(2),
+      ),
+      // [fit]: one line that shrinks to the slab, never a word broken.
+      child: fit ? FittedBox(fit: BoxFit.scaleDown, child: words) : words,
+    );
+  }
 
   /// A quiet link: underlined words, a full-height touch target.
   Widget link(String label, VoidCallback onTap, {Key? key, TypeStep? step}) =>
@@ -193,7 +206,6 @@ class CardIn {
     this.ctx,
     this.look,
     this.log,
-    this.seeDay,
     this.claim, {
     required this.now,
   });
@@ -204,7 +216,6 @@ class CardIn {
 
   /// Logs [kind] against this card's occurrence, unguarded: use [act].
   final void Function(EventKind kind) log;
-  final VoidCallback seeDay;
 
   /// Takes this card's one action; false if one is already under way (a
   /// Skip tapped while the card flies off must not log a second kind).
@@ -334,22 +345,25 @@ class SwipeCard extends StatelessWidget {
       t: look.t,
       claim: input.claim,
       onDone: () => input.log(doneKind),
-      child: CardShell(
-        look: look,
-        body: body,
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            narrow(look.slab(s.done, () => act(doneKind), key: primaryKey)),
-            look.gap(1),
-            Wrap(
-              spacing: look.t.space(5),
-              children: [
-                look.link(s.skipToday, () => act(EventKind.skipped)),
-                look.link(s.snooze, () => act(EventKind.snoozed)),
-              ],
-            ),
-          ],
+      builder: (context, lift) => lift(
+        key: cardKey,
+        CardShell(
+          look: look,
+          body: body,
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              narrow(look.slab(s.done, () => act(doneKind), key: primaryKey)),
+              look.gap(1),
+              Wrap(
+                spacing: look.t.space(5),
+                children: [
+                  look.link(s.skipToday, () => act(EventKind.skipped)),
+                  look.link(s.snooze, () => act(EventKind.snoozed)),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -360,13 +374,17 @@ class SwipeCard extends StatelessWidget {
 /// drag settles back; a downward drag resists. With [fly] off (a prayer: an
 /// opening cannot leave its wall) it settles back and [onDone] plays the
 /// prayer's own moment.
+///
+/// [builder] wraps each part that lifts in `lift`: those parts take the
+/// drag and move together, and anything left unwrapped (the dose beneath a
+/// prayer) neither starts a swipe nor moves with one.
 class Swipe extends StatefulWidget {
   const Swipe({
     super.key,
     required this.t,
     required this.claim,
     required this.onDone,
-    required this.child,
+    required this.builder,
     this.fly = true,
   });
   final MizanTokens t;
@@ -374,12 +392,15 @@ class Swipe extends StatefulWidget {
   /// Called as the item commits; false keeps it (another action won).
   final bool Function() claim;
   final VoidCallback onDone;
-  final Widget child;
+  final Widget Function(BuildContext context, Lift lift) builder;
   final bool fly;
 
   @override
   State<Swipe> createState() => _SwipeState();
 }
+
+/// Makes [part] one of the swipe's lifting parts.
+typedef Lift = Widget Function(Widget part, {Key? key});
 
 class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
   late final _dy = AnimationController.unbounded(vsync: this);
@@ -424,34 +445,36 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
     }
   }
 
+  Widget _lift(Widget part, {Key? key}) => IgnorePointer(
+    ignoring: _flying,
+    child: GestureDetector(
+      key: key,
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) {
+        _dy.stop();
+        _raw = _dy.value;
+      },
+      onVerticalDragUpdate: (d) {
+        _raw += d.delta.dy;
+        // A prayer gives a little and no more: the wall holds it.
+        final up = widget.fly ? _raw : _raw / 3;
+        _dy.value = _raw < 0 ? up : _raw / 4;
+      },
+      onVerticalDragEnd: _end,
+      child: AnimatedBuilder(
+        animation: _dy,
+        child: part,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, _dy.value), child: child),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       _h = box.maxHeight;
-      return IgnorePointer(
-        ignoring: _flying,
-        child: GestureDetector(
-          key: cardKey,
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragStart: (_) {
-            _dy.stop();
-            _raw = _dy.value;
-          },
-          onVerticalDragUpdate: (d) {
-            _raw += d.delta.dy;
-            // A prayer gives a little and no more: the wall holds it.
-            final up = widget.fly ? _raw : _raw / 3;
-            _dy.value = _raw < 0 ? up : _raw / 4;
-          },
-          onVerticalDragEnd: _end,
-          child: AnimatedBuilder(
-            animation: _dy,
-            child: widget.child,
-            builder: (context, child) =>
-                Transform.translate(offset: Offset(0, _dy.value), child: child),
-          ),
-        ),
-      );
+      return widget.builder(context, _lift);
     },
   );
 }

@@ -183,17 +183,16 @@ class _NowScreenState extends State<NowScreen>
     ctx,
     look,
     (kind) => _log(look, c.ref, c.occurrenceKey, kind),
-    _seeDay,
     () => _claimed.add(c.occurrenceKey),
     now: widget.state.now,
   );
 
-  Widget _card(NowCard c, DayContext ctx, Look look, NowCard? beneath) {
+  Widget _card(NowCard c, DayContext ctx, Look look, List<NowCard> beneath) {
     final input = _in(c, ctx, look);
     return switch (c.level) {
       Ladder.prayer => PrayerCard(
         input,
-        beneath: beneath == null ? null : _in(beneath, ctx, look),
+        beneath: [for (final d in beneath) _in(d, ctx, look)],
       ),
       Ladder.criticalIntake => CriticalCard(input),
       Ladder.timedTask => TaskCard(input),
@@ -226,18 +225,22 @@ class _NowScreenState extends State<NowScreen>
       final list = q.todaysList;
       _welcomeOwed |= q.welcomeBack;
 
-      // A critical dose due now never waits behind an open prayer: it is
-      // written beneath the opening. The prayer stays first and largest.
-      final second = q.cards.elementAtOrNull(1);
-      final beneath =
-          q.cards.firstOrNull?.level == Ladder.prayer &&
-              second?.level == Ladder.criticalIntake &&
-              !ownStart(second!, ctx)!.isAfter(st.now)
-          ? second
-          : null;
+      // A critical dose due now never waits behind an open prayer: every
+      // one due after the leading prayers is written beneath the opening.
+      // The prayer stays first and largest.
+      final beneath = q.cards.firstOrNull?.level != Ladder.prayer
+          ? const <NowCard>[]
+          : q.cards
+                .skipWhile((c) => c.level == Ladder.prayer)
+                .takeWhile(
+                  (c) =>
+                      c.level == Ladder.criticalIntake &&
+                      !ownStart(c, ctx)!.isAfter(st.now),
+                )
+                .toList();
       (Object, Widget Function()) timed(NowCard c) => (
         c.occurrenceKey,
-        () => _card(c, ctx, look, c == q.cards.first ? beneath : null),
+        () => _card(c, ctx, look, c == q.cards.first ? beneath : const []),
       );
 
       final deck = <(Object, Widget Function())>[
@@ -281,9 +284,9 @@ class _NowScreenState extends State<NowScreen>
         ('end', () => EndCard(look: look, queue: q)),
       ];
       final (top, build) = deck.first;
-      // A prayer's beneath dose is already on the wall: skip it here too.
+      // A prayer's doses beneath are already on the wall: skip them here.
       final next = q.cards
-          .where((c) => c.occurrenceKey != top && c != beneath)
+          .where((c) => c.occurrenceKey != top && !beneath.contains(c))
           .firstOrNull;
       final at = next == null ? null : ownStart(next, ctx);
       final then = next == null
@@ -536,22 +539,13 @@ class _Moment extends StatelessWidget {
             child: Opacity(
               opacity: o.clamp(0.0, 1.0),
               child: IntrinsicWidth(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ShurafatEdge(look.shade),
-                    ColoredBox(
-                      color: look.shade,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.symmetric(
-                          horizontal: t.space(6),
-                          vertical: t.space(4),
-                        ),
-                        child: Center(child: child),
-                      ),
-                    ),
-                  ],
+                child: Recess(
+                  look.shade,
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: t.space(6),
+                    vertical: t.space(4),
+                  ),
+                  child: Center(child: child),
                 ),
               ),
             ),

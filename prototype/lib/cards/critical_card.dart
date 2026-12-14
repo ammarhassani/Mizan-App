@@ -3,6 +3,7 @@ import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../clay/edges.dart';
+import '../clay/slab.dart';
 import '../tokens.dart';
 import 'card_shell.dart';
 
@@ -13,131 +14,35 @@ import 'card_shell.dart';
 /// Unanswered past the follow-up ([kCriticalFollowUp]) it turns passive
 /// (spec §6.6): "Did you take the 08:00 dose?", the three answers equal and
 /// quiet. It asks; it never decides for you.
-///
-/// [compact] is the dose beneath an open prayer: smaller, on a recessed
-/// panel under the opening, its own slabs in one row.
 class CriticalCard extends StatelessWidget {
-  const CriticalCard(this.input, {super.key, this.compact = false});
+  const CriticalCard(this.input, {super.key});
   final CardIn input;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final CardIn(:look, :s, :ctx, :item, :act, :card, :now) = input;
-    final t = look.t;
-    final due = ownStart(card, ctx)!;
-    final passive = !now.isBefore(card.start!.add(kCriticalFollowUp));
-    final dose = item.details['dose'] as num?;
-    final amount = dose == null
-        ? null
-        : s.amount(dose.toDouble(), item.details['doseUnit'] as String? ?? '');
-    final time = input.timingPhrase;
-    final last = ctx.events
-        .forRef(ItemRef.item(item.id))
-        .where((e) => e.kind == EventKind.taken)
-        .fold<LogEvent?>(
-          null,
-          (a, e) =>
-              a == null || e.occurredAtUtc.isAfter(a.occurredAtUtc) ? e : a,
-        );
-    final lastLine = last == null
-        ? null
-        : s.lastTaken(
-            tz.TZDateTime.from(last.occurredAtUtc, ctx.clock.loc.zone),
-            last.mizanDay.daysUntil(ctx.mizanDay),
-          );
-    final question = passive ? s.missedDose(due) : null;
-    final lines = [
-      passive
-          ? amount
-          : switch ((amount, time)) {
-              (final d?, final t?) => s.doseAt(d, t),
-              (final d?, null) => d,
-              (null, final t) => t,
-            },
-      lastLine,
-    ];
-    void taken() => act(EventKind.taken);
-    void skipped() => act(EventKind.doseSkipped);
-    void notSure() => act(EventKind.notSure);
-    // Passive, the three answers are equal: no accent, nothing pressed on.
-    final no = passive ? s.notTaken : s.skipped;
-
-    if (compact) {
-      return Column(
-        key: beneathKey,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ShurafatEdge(look.shade),
-          ColoredBox(
-            color: look.shade,
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                t.space(4),
-                t.space(2),
-                t.space(4),
-                t.space(3),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      look.mark(MizanKind.intake, size: 20),
-                      look.gap(2),
-                      Expanded(
-                        child: look.text(
-                          input.name,
-                          t.title,
-                          weight: FontWeight.w600,
-                          display: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                  // Ink only on the shaded panel: inkSoft is too faint here.
-                  // The question names the dose by its time; the amount is
-                  // on the full card.
-                  look.text(question ?? lines.first ?? '', t.secondary),
-                  if (lastLine != null) look.text(lastLine, t.secondary),
-                  look.gap(2),
-                  _even([
-                    look.slab(s.taken, taken, accent: !passive, small: true),
-                    look.slab(no, skipped, small: true),
-                    look.slab(s.notSure, notSure, small: true),
-                  ], look.gap(2)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
+    final d = _Dose(input), look = input.look, s = input.s;
     return CardShell(
       key: cardKey,
       look: look,
-      body: look.body(
-        look.mark(MizanKind.intake),
-        input.name,
-        lines,
-        lead: question,
-      ),
+      body: look.body(look.mark(MizanKind.intake), input.name, [
+        d.line,
+        d.last,
+      ], lead: d.question),
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (passive) ...[
-            look.slab(s.taken, taken, key: primaryKey),
+          if (d.passive) ...[
+            look.slab(s.taken, d.taken, key: primaryKey),
             look.gap(2),
-            look.slab(no, skipped),
+            look.slab(d.no, d.skipped),
             look.gap(2),
-            look.slab(s.notSure, notSure),
+            look.slab(s.notSure, d.notSure),
           ] else ...[
-            look.slab(s.taken, taken, key: primaryKey, accent: true),
+            look.slab(s.taken, d.taken, key: primaryKey, accent: true),
             look.gap(2),
-            _even([
-              look.slab(no, skipped),
-              look.slab(s.notSure, notSure),
+            even([
+              look.slab(d.no, d.skipped),
+              look.slab(s.notSure, d.notSure),
             ], look.gap(2)),
           ],
         ],
@@ -146,15 +51,109 @@ class CriticalCard extends StatelessWidget {
   }
 }
 
-/// [slabs] side by side, equal in width and height.
-Widget _even(List<Widget> slabs, Widget gap) => IntrinsicHeight(
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, w) in slabs.indexed) ...[
-        if (i > 0) gap,
-        Expanded(child: w),
-      ],
+/// A dose due while a prayer is open, written beneath the opening on a
+/// recessed panel, in parts the prayer lays out: [head] (its name) and
+/// [foot] (its answers) always show; each of [lines] (the question, last
+/// taken) shows whole if there is room. The prayer is the one accent:
+/// these slabs are plain, Taken still first.
+({Widget head, List<Widget> lines, Widget foot}) beneath(CardIn input) {
+  final d = _Dose(input), look = input.look, s = input.s, t = look.t;
+  final side = t.space(4);
+  Widget line(String v) => ColoredBox(
+    color: look.shade,
+    child: Padding(
+      padding: EdgeInsetsDirectional.symmetric(horizontal: side),
+      child: look.text(v, t.secondary),
+    ),
+  );
+  return (
+    head: Recess(
+      look.shade,
+      key: beneathKey,
+      padding: EdgeInsetsDirectional.fromSTEB(side, t.space(1), side, 0),
+      child: Row(
+        children: [
+          look.mark(MizanKind.intake, size: 20),
+          look.gap(2),
+          Expanded(
+            child: look.text(
+              input.name,
+              t.body,
+              weight: FontWeight.w600,
+              display: true,
+            ),
+          ),
+        ],
+      ),
+    ),
+    // The question names the dose by its time; the amount is on the full
+    // card.
+    lines: [
+      if (d.question ?? d.line case final q?) line(q),
+      if (d.last case final last?) line(last),
     ],
-  ),
-);
+    foot: ColoredBox(
+      color: look.shade,
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          side,
+          t.space(1),
+          side,
+          t.space(3),
+        ),
+        child: even([
+          look.slab(s.taken, d.taken, small: true, fit: true),
+          look.slab(d.no, d.skipped, small: true, fit: true),
+          look.slab(s.notSure, d.notSure, small: true, fit: true),
+        ], look.gap(2)),
+      ),
+    ),
+  );
+}
+
+/// What a dose card says and does, on its own or beneath a prayer.
+class _Dose {
+  _Dose(this.input) {
+    final CardIn(:s, :ctx, :item, :card, :now) = input;
+    final due = ownStart(card, ctx)!;
+    passive = !now.isBefore(card.start!.add(kCriticalFollowUp));
+    final dose = item.details['dose'] as num?;
+    final amount = dose == null
+        ? null
+        : s.amount(dose.toDouble(), item.details['doseUnit'] as String? ?? '');
+    final time = input.timingPhrase;
+    final taken = ctx.events
+        .forRef(ItemRef.item(item.id))
+        .where((e) => e.kind == EventKind.taken)
+        .fold<LogEvent?>(
+          null,
+          (a, e) =>
+              a == null || e.occurredAtUtc.isAfter(a.occurredAtUtc) ? e : a,
+        );
+    last = taken == null
+        ? null
+        : s.lastTaken(
+            tz.TZDateTime.from(taken.occurredAtUtc, ctx.clock.loc.zone),
+            taken.mizanDay.daysUntil(ctx.mizanDay),
+          );
+    question = passive ? s.missedDose(due) : null;
+    line = passive
+        ? amount
+        : switch ((amount, time)) {
+            (final d?, final t?) => s.doseAt(d, t),
+            (final d?, null) => d,
+            (null, final t) => t,
+          };
+    // Passive, the three answers are equal: no accent, nothing pressed on.
+    no = passive ? s.notTaken : s.skipped;
+  }
+
+  final CardIn input;
+  late final bool passive;
+  late final String? question, line, last;
+  late final String no;
+
+  void taken() => input.act(EventKind.taken);
+  void skipped() => input.act(EventKind.doseSkipped);
+  void notSure() => input.act(EventKind.notSure);
+}

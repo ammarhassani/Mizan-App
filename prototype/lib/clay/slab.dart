@@ -10,10 +10,14 @@ class Tap extends StatefulWidget {
     required this.focus,
     required this.builder,
     this.radius = 4,
+    this.selected,
   });
   final VoidCallback onTap;
   final Color focus;
   final double radius;
+
+  /// For a choice: whether it is the one chosen (told to screen readers).
+  final bool? selected;
   final Widget Function(BuildContext context, bool pressed) builder;
 
   @override
@@ -30,6 +34,8 @@ class _TapState extends State<Tap> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    selected: widget.selected,
+    inMutuallyExclusiveGroup: widget.selected != null,
     child: FocusableActionDetector(
       mouseCursor: SystemMouseCursors.click,
       onShowFocusHighlight: (v) => setState(() => _ring = v),
@@ -58,8 +64,9 @@ class _TapState extends State<Tap> {
 }
 
 /// A carved slab: a block of plaster standing proud of the wall, its lower
-/// lip showing. Pressed, it sinks: the lip closes and the face darkens to
-/// [pressedFill].
+/// lip showing, its outline in [edge]. Pressed, it sinks: the lip closes and
+/// the face darkens to [pressedFill]. A [sunk] slab stays that way: the
+/// chosen one of a carved choice.
 class Slab extends StatelessWidget {
   const Slab({
     super.key,
@@ -75,12 +82,16 @@ class Slab extends StatelessWidget {
       horizontal: 16,
       vertical: 10,
     ),
+    this.sunk,
   });
   final VoidCallback onTap;
   final Widget child;
   final Color fill, pressedFill, edge, focus;
   final double radius, minHeight;
   final EdgeInsetsGeometry padding;
+
+  /// Null for an action; true or false for a choice, chosen or not.
+  final bool? sunk;
 
   static const _lip = 3.0, _side = 1.5;
 
@@ -89,7 +100,9 @@ class Slab extends StatelessWidget {
     onTap: onTap,
     focus: focus,
     radius: radius,
-    builder: (context, down) {
+    selected: sunk,
+    builder: (context, pressed) {
+      final down = pressed || (sunk ?? false);
       final lip = down ? _side : _lip;
       // The slab sinks by what its lip loses: its height never changes.
       return Padding(
@@ -122,3 +135,16 @@ class Slab extends StatelessWidget {
     },
   );
 }
+
+/// [slabs] side by side, equal in width and height.
+Widget even(List<Widget> slabs, Widget gap) => IntrinsicHeight(
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, w) in slabs.indexed) ...[
+        if (i > 0) gap,
+        Expanded(child: w),
+      ],
+    ],
+  ),
+);

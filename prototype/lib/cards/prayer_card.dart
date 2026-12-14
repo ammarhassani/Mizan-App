@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -10,16 +8,17 @@ import 'critical_card.dart';
 
 /// The prayer is an opening cut in the wall, the live sky inside it and its
 /// name set there in Arabic, whatever the language; in English the English
-/// name stands beside it. Nothing on the Now screen ranks above it. Prayed
-/// (or a swipe up anywhere) closes the opening; there is no Skip or Snooze
-/// on an obligatory prayer (Q10).
+/// name stands beside it. Nothing on the Now screen ranks above it: Prayed
+/// is the one accent. Prayed (or a swipe up on the prayer) closes the
+/// opening; there is no Skip or Snooze on an obligatory prayer (Q10).
 class PrayerCard extends StatefulWidget {
-  const PrayerCard(this.input, {super.key, this.beneath});
+  const PrayerCard(this.input, {super.key, this.beneath = const []});
   final CardIn input;
 
-  /// A critical dose due now: written beneath the opening, smaller, with its
-  /// own slabs. Never hidden behind the prayer, never in its place.
-  final CardIn? beneath;
+  /// Critical doses due now, written beneath the opening, smaller, each
+  /// with its own answers: never hidden behind the prayer, never in its
+  /// place, and outside its swipe.
+  final List<CardIn> beneath;
 
   @override
   State<PrayerCard> createState() => _PrayerCardState();
@@ -70,6 +69,7 @@ class _PrayerCardState extends State<PrayerCard>
         sky: look.sky,
         wall: look.wall,
         reveal: look.shade,
+        // The beat is daylight in either theme: the palest plaster there is.
         lit: t.light.onAccent,
         seam: look.muted,
         duration: t.motion(context, t.slow),
@@ -86,117 +86,181 @@ class _PrayerCardState extends State<PrayerCard>
         ),
       ),
     );
-    // Level with the Arabic name: below the crown, centred in the rest.
-    final english = Column(
-      children: [
-        const Spacer(flex: 20),
-        Expanded(
-          flex: 80,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: s.ar
-                ? null
-                : look.text(
-                    s.prayer(p, jumuah: card.isJumuah),
-                    t.title,
-                    weight: FontWeight.w500,
-                    display: true,
-                  ),
+    // In English the name stands level with the Arabic one, below the
+    // crown, and shrinks rather than break mid-word. In Arabic nothing
+    // stands beside it, so the opening takes the width.
+    final english = s.prayer(p, jumuah: card.isJumuah);
+    final row = s.ar
+        ? opening
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: opening),
+              look.gap(4),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  children: [
+                    const Spacer(flex: 20),
+                    Expanded(
+                      flex: 80,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          english,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: look.style(
+                            t.title,
+                            english,
+                            weight: FontWeight.w500,
+                            display: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+    final note = switch (card.deadline) {
+      final end? => look.text(s.openUntil(end), t.body, color: look.muted),
+      null => null,
+    };
+    final doses = [for (final d in widget.beneath) beneath(d)];
+    // Clipped: a line with no room is set aside out of view.
+    return ClipRect(
+      child: Swipe(
+        t: t,
+        claim: claim,
+        fly: false,
+        onDone: _prayed,
+        builder: (context, lift) => CustomMultiChildLayout(
+          delegate: _Stacked(
+            gap: t.space(4),
+            lines: [for (final d in doses) d.lines.length],
           ),
-        ),
-      ],
-    );
-    final lines = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (card.deadline case final end?) ...[
-          look.text(s.openUntil(end), t.body, color: look.muted),
-          look.gap(2),
-        ],
-        narrow(
-          look.slab(card.acknowledgeOnly ? s.gotIt : s.prayed, () {
-            if (claim()) _prayed();
-          }, key: primaryKey),
-        ),
-      ],
-    );
-    final dose = widget.beneath;
-    return Swipe(
-      t: t,
-      claim: claim,
-      fly: false,
-      onDone: _prayed,
-      child: CustomMultiChildLayout(
-        delegate: _Stacked(gap: t.space(4), minOpening: 96),
-        children: [
-          LayoutId(
-            id: _Part.opening,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 3, child: opening),
-                look.gap(4),
-                Expanded(flex: 2, child: english),
-              ],
-            ),
-          ),
-          LayoutId(id: _Part.lines, child: lines),
-          if (dose != null)
+          children: [
             LayoutId(
-              id: _Part.dose,
-              child: SingleChildScrollView(
-                child: CriticalCard(dose, compact: true),
+              id: _Part.opening,
+              child: lift(row, key: cardKey),
+            ),
+            if (note != null) LayoutId(id: _Part.note, child: lift(note)),
+            LayoutId(
+              id: _Part.prayed,
+              child: lift(
+                narrow(
+                  look.slab(
+                    card.acknowledgeOnly ? s.gotIt : s.prayed,
+                    () {
+                      if (claim()) _prayed();
+                    },
+                    key: primaryKey,
+                    accent: true,
+                  ),
+                ),
               ),
             ),
-        ],
+            for (final (i, d) in doses.indexed) ...[
+              LayoutId(id: (_Part.head, i), child: d.head),
+              for (final (j, l) in d.lines.indexed)
+                LayoutId(id: (_Part.line, i, j), child: l),
+              LayoutId(id: (_Part.foot, i), child: d.foot),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-enum _Part { opening, lines, dose }
+enum _Part { opening, note, prayed, head, line, foot }
 
-/// Top to bottom: the opening, its lines (Open until, Prayed), the dose
-/// beneath. Prayed never leaves the screen and the dose always gets what
-/// is left once the opening has its minimum; the opening then grows into
-/// whatever space remains, up to a limit.
+/// Top to bottom: the opening, its note (Open until), Prayed, then each
+/// dose beneath (its name, its lines, its answers).
+///
+/// What must stay on screen comes first: Prayed, and every dose's name and
+/// answers. What is left goes to the opening up to [_minOpening], then to
+/// the note and the doses' lines in that order, each whole or not at all
+/// (a line with no room is set aside out of view), then to the opening
+/// again up to [_maxOpening].
+// ponytail: checked to 2x text on a 375×812 phone with a work banner (the
+// opening is then ~30 px in Arabic); past that what must stay overflows
+// the bottom. Scroll the whole card if a larger case matters.
 class _Stacked extends MultiChildLayoutDelegate {
-  _Stacked({required this.gap, required this.minOpening});
-  final double gap, minOpening;
+  _Stacked({required this.gap, required this.lines});
+  final double gap;
+
+  /// How many lines each dose beneath has.
+  final List<int> lines;
+
+  static const _minOpening = 96.0, _maxOpening = 360.0;
 
   @override
   void performLayout(Size size) {
-    final w = size.width;
-    final lines = layoutChild(
-      _Part.lines,
-      BoxConstraints(minWidth: w, maxWidth: w, maxHeight: size.height),
+    final full = BoxConstraints(
+      minWidth: size.width,
+      maxWidth: size.width,
+      maxHeight: size.height,
     );
-    var dose = 0.0;
-    if (hasChild(_Part.dose)) {
-      final room = size.height - lines.height - minOpening - 2 * gap;
-      dose = layoutChild(
-        _Part.dose,
-        BoxConstraints(minWidth: w, maxWidth: w, maxHeight: math.max(0, room)),
-      ).height;
+    final half = gap / 2;
+    double lay(Object id) => layoutChild(id, full).height;
+    final prayed = lay(_Part.prayed);
+    final heads = [for (var i = 0; i < lines.length; i++) lay((_Part.head, i))];
+    final feet = [for (var i = 0; i < lines.length; i++) lay((_Part.foot, i))];
+    // Optional, in the order they get room; the note brings its gap.
+    final optional = {
+      if (hasChild(_Part.note)) _Part.note: lay(_Part.note) + half,
+      for (final (i, n) in lines.indexed)
+        for (var j = 0; j < n; j++) (_Part.line, i, j): lay((_Part.line, i, j)),
+    };
+    final must =
+        gap +
+        prayed +
+        [
+          for (var i = 0; i < lines.length; i++) half + heads[i] + feet[i],
+        ].fold(0.0, (a, b) => a + b);
+    final left = size.height - must;
+    final base = left.clamp(0.0, _minOpening);
+    var spare = left - base;
+    final shown = <Object>{};
+    for (final MapEntry(key: id, value: h) in optional.entries) {
+      if (h > spare) break;
+      shown.add(id);
+      spare -= h;
     }
-    final opening =
-        (size.height - lines.height - gap - (dose > 0 ? dose + gap : 0)).clamp(
-          0.0,
-          360.0,
-        );
+    final opening = (base + spare).clamp(0.0, _maxOpening);
     layoutChild(
       _Part.opening,
-      BoxConstraints.tightFor(width: w, height: opening),
+      BoxConstraints.tightFor(width: size.width, height: opening),
     );
     positionChild(_Part.opening, Offset.zero);
-    positionChild(_Part.lines, Offset(0, opening + gap));
-    if (hasChild(_Part.dose)) {
-      positionChild(_Part.dose, Offset(0, opening + gap + lines.height + gap));
+    var y = opening + gap;
+    // Set aside below the clip, out of view.
+    void place(Object id, double h) {
+      final on = shown.contains(id);
+      positionChild(id, Offset(0, on ? y : size.height + 1));
+      if (on) y += h;
+    }
+
+    if (optional[_Part.note] case final h?) place(_Part.note, h);
+    positionChild(_Part.prayed, Offset(0, y));
+    y += prayed;
+    for (final (i, n) in lines.indexed) {
+      y += half;
+      positionChild((_Part.head, i), Offset(0, y));
+      y += heads[i];
+      for (var j = 0; j < n; j++) {
+        place((_Part.line, i, j), optional[(_Part.line, i, j)]!);
+      }
+      positionChild((_Part.foot, i), Offset(0, y));
+      y += feet[i];
     }
   }
 
   @override
   bool shouldRelayout(_Stacked old) =>
-      old.gap != gap || old.minOpening != minOpening;
+      old.gap != gap || old.lines.join() != lines.join();
 }

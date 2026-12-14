@@ -45,19 +45,19 @@ class _MarkPainter extends CustomPainter {
   }
 
   void _draw(Canvas canvas, Size size, Color c) {
-    final w = size.width, h = size.height;
+    final w = size.width, h = size.height, mid = Offset(w / 2, h / 2);
     Offset p(double x, double y) => Offset(w * x, h * y);
-    Path poly(List<Offset> pts, {bool close = false}) {
-      final path = Path()..addPolygon(pts, close);
-      return path;
-    }
-
-    final line = Paint()
+    Path poly(List<Offset> pts, {bool close = false}) =>
+        Path()..addPolygon(pts, close);
+    // A fresh paint per stroke width: a shared one would carry its width
+    // into the next glyph.
+    Paint stroke(double width) => Paint()
       ..color = c
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (w / 12).clamp(1.5, 4.0)
+      ..strokeWidth = width
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter;
+    final line = stroke((w / 12).clamp(1.5, 4.0));
     final fill = Paint()..color = c;
     switch (glyph) {
       case Glyph.opening:
@@ -79,14 +79,8 @@ class _MarkPainter extends CustomPainter {
       case Glyph.diamond:
         // The Sadu "eye": a diamond with a diamond inside.
         canvas
-          ..drawPath(
-            poly([p(.5, .1), p(.9, .5), p(.5, .9), p(.1, .5)], close: true),
-            line,
-          )
-          ..drawPath(
-            poly([p(.5, .36), p(.64, .5), p(.5, .64), p(.36, .5)], close: true),
-            fill,
-          );
+          ..drawPath(eye(mid, w * .4, h * .4), line)
+          ..drawPath(eye(mid, w * .14, h * .14), fill);
       case Glyph.frond:
         // A palm frond: three chevrons up its stem.
         canvas.drawLine(p(.5, .2), p(.5, .92), line);
@@ -103,7 +97,7 @@ class _MarkPainter extends CustomPainter {
       case Glyph.tick:
         canvas.drawPath(
           poly([p(.16, .52), p(.4, .76), p(.86, .24)]),
-          line..strokeWidth = (w / 9).clamp(2.0, 5.0),
+          stroke((w / 9).clamp(2.0, 5.0)),
         );
       case Glyph.back:
         // Points to where reading starts.
@@ -114,10 +108,7 @@ class _MarkPainter extends CustomPainter {
           fill,
         );
       case Glyph.knobs:
-        canvas.drawPath(
-          poly([p(.5, .22), p(.78, .5), p(.5, .78), p(.22, .5)], close: true),
-          line,
-        );
+        canvas.drawPath(eye(mid, w * .28, h * .28), line);
     }
   }
 
@@ -128,6 +119,16 @@ class _MarkPainter extends CustomPainter {
       old.lit != lit ||
       old.dir != dir;
 }
+
+/// A Sadu diamond "eye" centred on [c], [rx] and [ry] from its middle to
+/// its points: the intake mark, the knobs mark and the woven band's eyes.
+Path eye(Offset c, double rx, double ry) => Path()
+  ..addPolygon([
+    c.translate(0, -ry),
+    c.translate(rx, 0),
+    c.translate(0, ry),
+    c.translate(-rx, 0),
+  ], true);
 
 /// A Najdi opening on [r]: a tall rectangle under a stepped triangle,
 /// [steps] steps a side, [crown] tall (a third of the width by default).

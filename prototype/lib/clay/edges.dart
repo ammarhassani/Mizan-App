@@ -40,6 +40,32 @@ class _Shurafat extends CustomPainter {
   bool shouldRepaint(_Shurafat old) => old.color != color;
 }
 
+/// A panel recessed into the wall, in [color] (the wall's shade), with the
+/// shurafat line along its top: Today's list, the dose beneath a prayer,
+/// the completion plaque, the knobs sheet. Ink only on it: inkSoft is too
+/// faint there.
+class Recess extends StatelessWidget {
+  const Recess(this.color, {super.key, required this.child, this.padding});
+  final Color color;
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ShurafatEdge(color),
+      ColoredBox(
+        color: color,
+        child: padding == null
+            ? child
+            : Padding(padding: padding!, child: child),
+      ),
+    ],
+  );
+}
+
 /// A thin Sadu band: two hairlines with a row of diamond "eyes" between,
 /// dividing what is now from what comes after.
 class SaduBand extends StatelessWidget {
@@ -67,6 +93,10 @@ class _Sadu extends CustomPainter {
     final line = Paint()
       ..color = color
       ..strokeWidth = 1;
+    final open = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
     final fill = Paint()..color = color;
     canvas
       ..drawLine(Offset(0, .5), Offset(w, .5), line)
@@ -74,18 +104,8 @@ class _Sadu extends CustomPainter {
     final n = (w / step).floor();
     var x = (w - (n - 1) * step) / 2;
     for (var i = 0; i < n; i++, x += step) {
-      final eye = Path()
-        ..addPolygon([
-          Offset(x, h / 2 - r),
-          Offset(x + r, h / 2),
-          Offset(x, h / 2 + r),
-          Offset(x - r, h / 2),
-        ], true);
       // Alternate solid and open eyes, as a woven band does.
-      canvas.drawPath(
-        eye,
-        i.isEven ? fill : (line..style = PaintingStyle.stroke),
-      );
+      canvas.drawPath(eye(Offset(x, h / 2), r, r), i.isEven ? fill : open);
     }
   }
 

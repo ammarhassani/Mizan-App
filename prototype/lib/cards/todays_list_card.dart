@@ -49,44 +49,41 @@ class TodaysListCard extends StatelessWidget {
             color: look.muted,
           ),
           look.gap(4),
-          ShurafatEdge(look.shade),
-          ColoredBox(
-            color: look.shade,
-            child: Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: t.space(4),
-                vertical: t.space(3),
-              ),
-              child: AnimatedSize(
-                duration: t.motion(context, t.standard),
-                curve: Curves.easeOutCubic,
-                alignment: AlignmentDirectional.topStart,
-                child: open
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (title, kind, entries) in [
-                            (s.intake, MizanKind.intake, list.intake),
-                            (s.habits, MizanKind.habit, list.habits),
-                            (s.tasks, MizanKind.task, list.tasks),
-                          ])
-                            if (entries.isNotEmpty)
-                              _section(title, kind, entries),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (kind, entries) in [
-                            (MizanKind.intake, list.intake),
-                            (MizanKind.habit, list.habits),
-                            (MizanKind.task, list.tasks),
-                          ])
-                            for (final e in entries)
-                              if (!e.done) _row(kind, e, tap: false),
-                        ],
-                      ),
-              ),
+          Recess(
+            look.shade,
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: t.space(4),
+              vertical: t.space(3),
+            ),
+            child: AnimatedSize(
+              duration: t.motion(context, t.standard),
+              curve: Curves.easeOutCubic,
+              alignment: AlignmentDirectional.topStart,
+              child: open
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (title, kind, entries) in [
+                          (s.intake, MizanKind.intake, list.intake),
+                          (s.habits, MizanKind.habit, list.habits),
+                          (s.tasks, MizanKind.task, list.tasks),
+                        ])
+                          if (entries.isNotEmpty)
+                            _section(title, kind, entries),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (kind, entries) in [
+                          (MizanKind.intake, list.intake),
+                          (MizanKind.habit, list.habits),
+                          (MizanKind.task, list.tasks),
+                        ])
+                          for (final e in entries)
+                            if (!e.done) _row(kind, e, tap: false),
+                      ],
+                    ),
             ),
           ),
         ],
