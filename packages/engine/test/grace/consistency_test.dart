@@ -457,4 +457,63 @@ void main() {
       k(23, 23, 23, 23, 2, 23),
     );
   });
+  test('a done month with excused days counts (R76)', () {
+    const start = CivilDate(2026, 6, 1);
+    const today = CivilDate(2026, 12, 14);
+    final beed = one(
+      item(
+        'beed',
+        start: start,
+        repeat: const MonthlyHijriRepeat(13),
+        tags: {kTagFast},
+      ),
+    );
+    final evs = <LogEvent>[], excused = <StatePeriod>[];
+    for (var d = start; d.compareTo(today) < 0; d = d.addDays(1)) {
+      final h = clock.hijriDaytime(d);
+      if (h.day == 13) evs.add(done('beed', d));
+      // Excused Hijri 20..26 every month.
+      if (h.day == 20) {
+        excused.add(
+          StatePeriod(
+            type: StateType.excused,
+            startUtc: DateTime.utc(d.year, d.month, d.day, 9),
+            endUtc: DateTime.utc(d.year, d.month, d.day + 6, 9),
+          ),
+        );
+      }
+    }
+    final r = c(beed, today, evs, periods: excused);
+    expect(r.of, greaterThan(0));
+    expect(r.done, r.of);
+  });
+
+  test('a week with one excused day: done counts, not done is skipped', () {
+    final h = one(
+      item(
+        'w',
+        repeat: const TimesPerRepeat(2, RepeatPeriod.week),
+        start: const CivilDate(2026, 11, 14), // Saturday
+        tags: {kTagPrayer},
+      ),
+    );
+    StatePeriod excusedOn(int day) => StatePeriod(
+      type: StateType.excused,
+      startUtc: DateTime.utc(2026, 11, day, 3),
+      endUtc: DateTime.utc(2026, 11, day, 20),
+    );
+    final evs = [
+      for (final d in [14, 15, 21, 28, 29]) done('w', CivilDate(2026, 11, d)),
+    ];
+    // Week Nov 14: excused Mon, done twice. Week Nov 21: excused Mon, once.
+    expect(
+      c(
+        h,
+        const CivilDate(2026, 12, 5),
+        evs,
+        periods: [excusedOn(16), excusedOn(23)],
+      ),
+      k(2, 2, 2, 2, 2, 2),
+    );
+  });
 }

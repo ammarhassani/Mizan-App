@@ -87,7 +87,8 @@ typedef ConsistencyUnit = ({
 /// of that unit's days is due. Paused, hidden, and optional-but-not-done units
 /// are not eligible, so the window reaches back. A partial unit (the current
 /// one, or one clipped by start/end/pause/archive or an edit) is eligible only
-/// if done.
+/// if done. A done week or month is always eligible; an undone one is not
+/// when any of its days is covered by a state.
 List<ConsistencyUnit> consistencyUnits(
   ItemHistory h,
   CivilDate today, {
@@ -158,16 +159,21 @@ List<ConsistencyUnit> consistencyUnits(
       days: days,
       need: need,
       ok: ok,
-      eligible:
-          cover != Coverage.hidden &&
-          (ok || !(partial || cover == Coverage.optional)),
+      // A day hidden by a state is never judged. A done week/month always
+      // counts; an undone one only when whole and uncovered (R76).
+      eligible: unit == NaturalUnit.day
+          ? cover != Coverage.hidden &&
+                (ok || !(partial || cover == Coverage.optional))
+          : ok || !(partial || cover != Coverage.none),
     ));
   }
   return out;
 }
 
 /// Rolling consistency of habit [h] in its natural unit (spec §6.9), over
-/// the last [window] eligible [consistencyUnits].
+/// the last [window] eligible [consistencyUnits]. [events] must be the
+/// complete effective history: units, runs and reserves start at the habit's
+/// first day.
 Consistency consistencyFor(
   ItemHistory h,
   CivilDate today, {

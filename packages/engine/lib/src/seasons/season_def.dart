@@ -46,6 +46,10 @@ final class SeasonCardDef {
   final Map<String, String>? body;
   final List<String> references;
 
+  /// Item tags (`prayer`, `quran`) that hide the card while excused, by the
+  /// same rule as items.
+  final Set<String> tags;
+
   const SeasonCardDef({
     required this.id,
     required this.layer,
@@ -57,6 +61,7 @@ final class SeasonCardDef {
     this.title = const {},
     this.body,
     this.references = const [],
+    this.tags = const {},
   });
 
   static SeasonCardDef fromJson(Map<String, Object?> j) => SeasonCardDef(
@@ -70,6 +75,7 @@ final class SeasonCardDef {
     title: _map(j['title']),
     body: j['body'] == null ? null : _map(j['body']),
     references: (j['references'] as List).cast<String>().toList(),
+    tags: {...(j['tags'] as List? ?? const []).cast<String>()},
   );
 }
 

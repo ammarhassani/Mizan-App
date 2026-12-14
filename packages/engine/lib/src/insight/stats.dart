@@ -178,7 +178,8 @@ final class PrayerConsistency {
 
 /// Of the last 28 Mizan days not excused, how many had prayer [p] done inside
 /// its window. Muhasabah only: `madeUp` and `acknowledged` never count.
-/// Today is counted only once it has a qualifying `done`.
+/// Today is counted only once it has a qualifying `done`; days before the
+/// first effective event (before the user started) never count (R77).
 PrayerConsistency prayerConsistency(
   PrayerId p,
   CivilDate today, {
@@ -199,9 +200,11 @@ PrayerConsistency prayerConsistency(
         .contains(at);
   });
 
+  final first = events.events.map((e) => e.mizanDay).minOrNull ?? today;
   var ofDays = 0, hit = 0;
   for (var i = 0; i < 400 && ofDays < 28; i++) {
     final d = today.addDays(-i);
+    if (d.compareTo(first) < 0) break;
     if (coverageForPrayer(p, d, periods, clock) == Coverage.hidden) continue;
     final ok = within(d);
     if (i == 0 && !ok) continue;

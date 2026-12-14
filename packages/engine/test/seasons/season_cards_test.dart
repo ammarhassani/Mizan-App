@@ -160,6 +160,50 @@ void main() {
     });
   });
 
+  test('excused hides kahf_friday only when Quran is set aside (R81)', () {
+    const fri = CivilDate(2026, 12, 18);
+    expect(fri.weekday, DateTime.friday);
+    final excused = StatePeriod(
+      type: StateType.excused,
+      startUtc: DateTime.utc(2026, 12, 17, 9),
+    );
+    DayClock withQuran(bool q) => DayClock(
+      loc,
+      PrayerSettings.defaults(
+        method: CalcMethod.ummAlQura,
+      ).copyWith(quranInExcused: q),
+    );
+    expect(pack.cards.singleWhere((c) => c.id == 'kahf_friday').tags, {
+      kTagQuran,
+    });
+    expect(
+      ids(cards(fri, c: withQuran(true), periods: [excused])),
+      isNot(contains('kahf_friday')),
+    );
+    expect(
+      ids(cards(fri, c: withQuran(false), periods: [excused])),
+      contains('kahf_friday'),
+    );
+    expect(ids(cards(fri, c: withQuran(true))), contains('kahf_friday'));
+    final prayer = SeasonPack([
+      const SeasonCardDef(
+        id: 'p',
+        layer: SeasonLayer.weekly,
+        trigger: WeekdayTrigger(DateTime.friday),
+        tags: {kTagPrayer},
+      ),
+    ]);
+    List<SeasonCard> onFri(List<StatePeriod> ps) => seasonCardsFor(
+      fri,
+      pack: prayer,
+      clock: withQuran(false),
+      periods: ps,
+      events: none,
+    );
+    expect(onFri([excused]), isEmpty);
+    expect(onFri(const []), hasLength(1));
+  });
+
   test('shawwal_six disappears after 6 done', () {
     const d = CivilDate(2027, 3, 20);
     expect(clock.hijriDaytime(d).month, 10);
@@ -257,10 +301,15 @@ void main() {
       kind: EventKind.done,
     );
     const day1 = CivilDate(2027, 3, 9);
-    SeasonCard? fresh(CivilDate d, List<LogEvent> e) => freshStartCard(
+    SeasonCard? fresh(
+      CivilDate d,
+      List<LogEvent> e, {
+      List<StatePeriod> periods = const [],
+    }) => freshStartCard(
       d,
       clock: clock,
       events: EffectiveEvents(e),
+      periods: periods,
       habitIds: habits,
     );
     test('only lapsed users, only on Hijri day 1', () {
@@ -269,6 +318,19 @@ void main() {
       expect(fresh(day1, [old, credit(const CivilDate(2027, 3, 5))]), isNull);
       expect(fresh(day1, []), isNull);
       expect(fresh(const CivilDate(2027, 3, 10), [old]), isNull);
+    });
+    test('a state period in the last 7 days is not a lapse (R82)', () {
+      final credits = [
+        for (var d = 1; d <= 27; d++) credit(CivilDate(2027, 2, d)),
+      ];
+      // Excused from 28 Feb until the morning of Hijri day 1.
+      final excused = StatePeriod(
+        type: StateType.excused,
+        startUtc: DateTime.utc(2027, 2, 28, 9),
+        endUtc: DateTime.utc(2027, 3, 9, 3),
+      );
+      expect(fresh(day1, credits, periods: [excused]), isNull);
+      expect(fresh(day1, credits)?.defId, 'fresh_start');
     });
   });
 }

@@ -3,9 +3,11 @@ import 'package:timezone/timezone.dart' as tz;
 import '../calendar/day_clock.dart';
 import '../core/civil_date.dart';
 import '../core/hijri.dart';
+import '../core/time_window.dart';
 import '../grace/state_periods.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
+import '../model/item.dart';
 import 'season_def.dart';
 
 /// No fast on 1 Shawwal (Eid al-Fitr) or 10-13 Dhul Hijjah (Eid al-Adha and
@@ -49,11 +51,18 @@ List<SeasonCard> seasonCardsFor(
   required EffectiveEvents events,
 }) {
   final pd = clock.prayerDay(mizanDay);
+  final quranInExcused = clock.settings.quranInExcused;
   final out = <SeasonCard>[];
   for (final c in pack.cards) {
     final target = c.night ? mizanDay.addDays(1) : mizanDay;
     final h = clock.hijriDaytime(target);
     if (!_matches(c.trigger, target, h)) continue;
+    // Tagged cards hide while excused like items (R81).
+    if ((c.tags.contains(kTagPrayer) ||
+            quranInExcused && c.tags.contains(kTagQuran)) &&
+        excusedOn(target, periods, clock)) {
+      continue;
+    }
     var optional = false;
     if (c.isFast) {
       if (fastForbidden(h)) continue;
@@ -114,13 +123,21 @@ const _credit = {
   EventKind.madeUp,
 };
 
-/// No habit credit in the 7 Mizan days before [today], but some earlier.
+/// No habit credit in the 7 Mizan days before [today], but some earlier,
+/// and no state period (excused, sick, travelling) in those 7 days (R82).
 bool isLapsed(
   EffectiveEvents e,
   CivilDate today, {
+  required List<StatePeriod> periods,
+  required DayClock clock,
   required Set<String> habitIds,
 }) {
   final from = today.addDays(-7);
+  final week = TimeWindow(
+    clock.mizanDayWindow(from).start,
+    clock.mizanDayWindow(today).start,
+  );
+  if (periods.any((p) => p.overlaps(week))) return false;
   final credits = e.events.where(
     (x) =>
         _credit.contains(x.kind) &&
@@ -137,10 +154,18 @@ SeasonCard? freshStartCard(
   CivilDate mizanDay, {
   required DayClock clock,
   required EffectiveEvents events,
+  required List<StatePeriod> periods,
   required Set<String> habitIds,
 }) {
   final h = clock.hijriDaytime(mizanDay);
-  if (h.day != 1 || !isLapsed(events, mizanDay, habitIds: habitIds)) {
+  if (h.day != 1 ||
+      !isLapsed(
+        events,
+        mizanDay,
+        periods: periods,
+        clock: clock,
+        habitIds: habitIds,
+      )) {
     return null;
   }
   final pd = clock.prayerDay(mizanDay);

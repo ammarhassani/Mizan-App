@@ -70,6 +70,8 @@ final class PathProgress {
 /// cumulative rungs sum `done` (no amount = the floor in force that day),
 /// `partial` and `amountAdded` amounts since their start, plus the previous
 /// cumulative rung's excess. Steps reached are never lost within a rung.
+/// [events] must be the complete effective history (from the lookback on,
+/// with every step-up).
 PathProgress pathProgress(
   PathDef def,
   PathEnrollment e, {

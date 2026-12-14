@@ -251,7 +251,7 @@ void main() {
           periods: periods,
           clock: clock,
         ),
-        const PrayerConsistency(8, 28),
+        const PrayerConsistency(8, 10), // since the first event, 12-01
       );
     });
 
@@ -265,7 +265,32 @@ void main() {
           periods: periods,
           clock: clock,
         ),
-        const PrayerConsistency(9, 28),
+        const PrayerConsistency(9, 11),
+      );
+    });
+    test('a new user is judged only since the first event (R77)', () {
+      final fajr = ItemRef.prayer(PrayerId.fajr);
+      final fiveDays = [
+        for (var i = 0; i < 5; i++)
+          ev(
+            'f$i',
+            fajr,
+            EventKind.done,
+            clock
+                .prayerDay(today.addDays(-i))
+                .start[PrayerId.fajr]!
+                .add(const Duration(minutes: 10)),
+          ),
+      ];
+      expect(
+        prayerConsistency(
+          PrayerId.fajr,
+          today,
+          events: EffectiveEvents(fiveDays),
+          periods: const [],
+          clock: clock,
+        ),
+        const PrayerConsistency(5, 5),
       );
     });
   });

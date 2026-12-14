@@ -574,6 +574,21 @@ void main() {
     expect(q.todaysList.intake, [entry('pills', logged: 1, done: true)]);
   });
 
+  test('a habit credited by a bare done is done on Today\'s list (R83)', () {
+    final wird = item('wird', ItemKind.habit, const [
+      AnytimeTiming(AnytimePeriod.day),
+    ]).copyWith(amountType: AmountType.count, unit: 'pages', target: 10);
+    final q = queue(
+      t(14, 10),
+      items: [wird],
+      events: [ev(t(14, 9), const ItemRef.item('wird'), EventKind.done)],
+    );
+    expect(q.todaysList.habits, [
+      entry('wird', logged: 1, target: 10, done: true),
+    ]);
+    expect(q.todaysList.openCount, 0);
+  });
+
   test('the context must be for the Mizan day of now, with one settings', () {
     // 04:00 on the 14th is still the 13th's Mizan day.
     expect(() => queue(t(14, 4), day: d), throwsA(isA<AssertionError>()));

@@ -181,6 +181,22 @@ void main() {
     });
   });
 
+  test('a habit credited by a bare done raises no digest (R83)', () {
+    final wird = item('wird', ItemKind.habit, const [
+      AnytimeTiming(AnytimePeriod.day),
+    ]).copyWith(amountType: AmountType.count, unit: 'pages', target: 10);
+    final done = clock.stamp(
+      id: 'w',
+      at: t(14, 5, 30),
+      ref: const ItemRef.item('wird'),
+      kind: EventKind.done,
+    );
+    final digests = plan(from, [wird], events: [done])
+        .where((n) => n.channel == NotificationChannel.digest)
+        .where((n) => n.id.startsWith('digest|2026-12-14'));
+    expect(digests, isEmpty);
+  });
+
   test('digest with count 0 is skipped', () {
     expect(
       plan(from, []).where((n) => n.channel == NotificationChannel.digest),

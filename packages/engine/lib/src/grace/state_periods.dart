@@ -142,14 +142,16 @@ Coverage coverageForItem(
   (c, p) => _max(c, _periodCoverage(item, p, quranInExcused)),
 );
 
+/// Whether an excused period touches Mizan day [d].
+bool excusedOn(CivilDate d, List<StatePeriod> periods, DayClock clock) =>
+    _onDay(d, periods, clock).any((s) => s.type == StateType.excused);
+
 Coverage coverageForPrayer(
   PrayerId p,
   CivilDate mizanDay,
   List<StatePeriod> periods,
   DayClock clock,
-) => _onDay(mizanDay, periods, clock).any((s) => s.type == StateType.excused)
-    ? Coverage.hidden
-    : Coverage.none;
+) => excusedOn(mizanDay, periods, clock) ? Coverage.hidden : Coverage.none;
 
 Coverage coverageForFastCard(
   CivilDate mizanDay,

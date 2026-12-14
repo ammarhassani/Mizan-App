@@ -101,10 +101,12 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       occurrenceKey: key,
       logged: logged,
       target: target,
-      // R50: a task is done by a `done` today.
-      done: target != null && item.kind != ItemKind.task
-          ? logged >= target
-          : anyDone,
+      // A habit by the one credit rule (R83); R50: a task by a `done` today.
+      done: switch (item.kind) {
+        ItemKind.habit => creditedOn(ctx.items[item.id]!, day, events, clock),
+        ItemKind.task => anyDone,
+        _ => target != null ? logged >= target : anyDone,
+      },
     );
   }
 
@@ -240,7 +242,13 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         periods: periods,
         events: events,
       ),
-      ?freshStartCard(day, clock: clock, events: events, habitIds: habitIds),
+      ?freshStartCard(
+        day,
+        clock: clock,
+        events: events,
+        periods: periods,
+        habitIds: habitIds,
+      ),
     ])
       if (open(s.visibleFrom, s.visibleUntil) &&
           !hidden(occurrenceKey(ItemRef.season(s.defId), day, 0), const {

@@ -10,6 +10,10 @@ final class DayContext {
   final DayClock clock;
   final CivilDate mizanDay;
   final Map<String, ItemHistory> items;
+
+  /// The COMPLETE effective event history, not a window around [mizanDay]:
+  /// consistency, paths, state periods, task roll-forward, welcome back,
+  /// lapse and reward facts all read old events (R80).
   final EffectiveEvents events;
   final SeasonPack seasons;
   final PrayerSettings settings;
