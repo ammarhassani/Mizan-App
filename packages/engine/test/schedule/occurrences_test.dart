@@ -181,6 +181,35 @@ void main() {
     expect(occ[0].key, isNot(occ[1].key));
   });
 
+  test('timing indexes sort numerically (10 after 2)', () {
+    final occ = expand([
+      item('many', [
+        for (var h = 8; h < 19; h++) FixedTiming(ClockRef(h, 0)),
+      ], kind: ItemKind.intake),
+    ]);
+    expect(occ.map((o) => o.index), List.generate(11, (i) => i));
+  });
+
+  test('triggered occurrence past its deadline is dropped', () {
+    final gym = item('gym', const [AnytimeTiming(AnytimePeriod.day)]);
+    final shake = item('shake', const [
+      AfterEventTiming(
+        ItemDoneAnchor('gym'),
+        offset: Duration(minutes: 30),
+        deadline: ClockRef(22, 0),
+      ),
+    ]);
+    final lateDone = clock.stamp(
+      id: 'e1',
+      at: t(14, 23),
+      ref: const ItemRef.item('gym'),
+      kind: EventKind.done,
+    );
+    expect(expand([gym, shake], events: [lateDone]).map((o) => o.ref.id), [
+      'gym',
+    ]);
+  });
+
   test('paused item yields nothing', () {
     expect(
       expand([

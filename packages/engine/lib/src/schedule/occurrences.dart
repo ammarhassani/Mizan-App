@@ -50,7 +50,8 @@ final class Occurrence {
       '${triggered ? ', triggered' : ''})';
 }
 
-/// Concrete occurrences of every due, non-axiom item on [mizanDay], by key.
+/// Concrete occurrences of every due, non-axiom item on [mizanDay],
+/// ordered by item ref then timing index.
 List<Occurrence> expandOccurrences(
   CivilDate mizanDay, {
   required Iterable<ItemHistory> items,
@@ -93,7 +94,7 @@ List<Occurrence> expandOccurrences(
         : tz.TZDateTime.from(e.occurredAtUtc, clock.loc.zone);
   }
 
-  // Fixed/Window spans with end <= start are dropped.
+  // Timed spans with end <= start are dropped.
   (tz.TZDateTime, tz.TZDateTime)? ordered(tz.TZDateTime? s, tz.TZDateTime? e) =>
       s != null && e != null && e.isAfter(s) ? (s, e) : null;
 
@@ -123,7 +124,7 @@ List<Occurrence> expandOccurrences(
             : anchor is PrayerStartAnchor
             ? pd.window(anchor.prayer, travelling: travelling).end
             : dayEnd;
-        return base == null || end == null ? null : (base.add(offset), end);
+        return ordered(base?.add(offset), end);
     }
   }
 
@@ -160,5 +161,8 @@ List<Occurrence> expandOccurrences(
       );
     }
   }
-  return out..sort((a, b) => a.key.compareTo(b.key));
+  return out..sort((a, b) {
+    final c = a.ref.key.compareTo(b.ref.key);
+    return c != 0 ? c : a.index - b.index;
+  });
 }
