@@ -94,6 +94,9 @@ adhan.CalculationParameters _params(PrayerSettings s, adhan.Coordinates c) {
   p.madhab = s.asr == AsrMadhab.hanafi
       ? adhan.Madhab.hanafi
       : adhan.Madhab.shafi;
+  // No sunrise/sunset inside the polar circle: borrow the nearest latitude
+  // that has them (R78).
+  p.polarCircleResolution = adhan.PolarCircleResolution.aqrabBalad;
   p.highLatitudeRule = switch (s.highLat) {
     HighLatRule.recommended => adhan.HighLatitudeRule.recommended(c),
     HighLatRule.middleOfTheNight => adhan.HighLatitudeRule.middleOfTheNight,

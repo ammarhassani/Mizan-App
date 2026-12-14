@@ -23,7 +23,12 @@ final class DayClock {
 
   tz.TZDateTime _fajr(CivilDate d) => prayerDay(d).start[PrayerId.fajr]!;
 
+  /// [t] in this clock's zone: wall-clock fields of another zone would name
+  /// another day (R79).
+  tz.TZDateTime _local(tz.TZDateTime t) => tz.TZDateTime.from(t, loc.zone);
+
   CivilDate mizanDayOf(tz.TZDateTime t) {
+    t = _local(t);
     final c = CivilDate(t.year, t.month, t.day);
     return t.isBefore(_fajr(c)) ? c.addDays(-1) : c;
   }
@@ -35,6 +40,7 @@ final class DayClock {
 
   /// Hijri date flips at Maghrib of the civil day.
   HijriDate hijriAt(tz.TZDateTime t) {
+    t = _local(t);
     final c = CivilDate(t.year, t.month, t.day);
     final afterMaghrib = !t.isBefore(prayerDay(c).start[PrayerId.maghrib]!);
     return hijriOf(

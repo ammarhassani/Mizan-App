@@ -170,6 +170,36 @@ void main() {
     }
   });
 
+  test('inside the polar circle times resolve and stay ordered (R78)', () {
+    for (final loc in const [
+      GeoLocation(69.6492, 18.9553, 'Europe/Oslo'), // Tromso
+      GeoLocation(68.97, 33.07, 'Europe/Moscow'), // Murmansk
+    ]) {
+      for (final date in const [
+        CivilDate(2027, 6, 21),
+        CivilDate(2026, 12, 21),
+      ]) {
+        final p = computePrayerDay(
+          date,
+          loc,
+          PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+        );
+        final seq = [
+          p.start[PrayerId.fajr]!,
+          p.sunrise,
+          p.start[PrayerId.dhuhr]!,
+          p.start[PrayerId.asr]!,
+          p.start[PrayerId.maghrib]!,
+          p.start[PrayerId.isha]!,
+          p.nextFajr,
+        ];
+        for (var i = 1; i < seq.length; i++) {
+          expect(seq[i - 1].isBefore(seq[i]), isTrue, reason: '$loc $seq');
+        }
+      }
+    }
+  });
+
   test('suggestedMethod', () {
     expect(suggestedMethod('SA'), CalcMethod.ummAlQura);
     expect(suggestedMethod('XX'), CalcMethod.muslimWorldLeague);

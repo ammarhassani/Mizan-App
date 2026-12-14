@@ -117,6 +117,15 @@ void main() {
     }
   });
 
+  test('a from instant in another zone plans the same (R79)', () {
+    final local = t(15, 10);
+    final pago = tz.TZDateTime.from(local, tz.getLocation('Pacific/Pago_Pago'));
+    expect(pago.day, 14);
+    final want = plan(local, [met], prefs: allAdhan);
+    expect(want.where((n) => n.at.day == 17), isNotEmpty);
+    expect(plan(pago, [met], prefs: allAdhan), want);
+  });
+
   test('ids are stable across two calls', () {
     final a = plan(from, [met], prefs: allAdhan);
     final b = plan(from, [met], prefs: allAdhan);

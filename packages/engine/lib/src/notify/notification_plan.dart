@@ -155,6 +155,13 @@ List<PlannedNotification> planNotifications({
   Duration horizon = kNotificationHorizon,
   int budget = kNotificationBudget,
 }) {
+  final contexts = <CivilDate, DayContext>{};
+  DayContext ctxOf(CivilDate d) => contexts.putIfAbsent(d, () => contextFor(d));
+  // Days are named in the clock's zone, whatever zone [from] carries (R79).
+  from = tz.TZDateTime.from(
+    from,
+    ctxOf(CivilDate(from.year, from.month, from.day)).clock.loc.zone,
+  );
   final to = from.add(horizon);
   bool inRange(tz.TZDateTime t) => !t.isBefore(from) && t.isBefore(to);
   final all = <PlannedNotification>[];
@@ -169,7 +176,7 @@ List<PlannedNotification> planNotifications({
   final first = CivilDate(from.year, from.month, from.day).addDays(-1);
   final last = CivilDate(to.year, to.month, to.day);
   for (var day = first; day.compareTo(last) <= 0; day = day.addDays(1)) {
-    final ctx = contextFor(day);
+    final ctx = ctxOf(day);
     final clock = ctx.clock;
     final periods = statePeriodsFrom(ctx.events);
     final pd = clock.prayerDay(day);

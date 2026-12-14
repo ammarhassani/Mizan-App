@@ -64,6 +64,24 @@ void main() {
     expect(e.occurredAtUtc, at.toUtc());
   });
 
+  test('an instant in another zone is judged in the clock\'s zone (R79)', () {
+    final ny = tz.getLocation('America/New_York');
+    // 06:00 Riyadh (after Fajr) on 12-15 is 22:00 on 12-14 in New York.
+    final morning = tz.TZDateTime(rz, 2026, 12, 15, 6);
+    expect(clock.mizanDayOf(tz.TZDateTime.from(morning, ny)), d.addDays(1));
+    // 18:00 Riyadh (after Maghrib) is 10:00 in New York.
+    final evening = tz.TZDateTime(rz, 2026, 12, 14, 18);
+    final inNy = tz.TZDateTime.from(evening, ny);
+    expect(clock.hijriAt(inNy), const HijriDate(1448, 7, 6));
+    final e = clock.stamp(
+      id: 'e',
+      at: inNy,
+      ref: ItemRef.prayer(PrayerId.maghrib),
+      kind: EventKind.done,
+    );
+    expect((e.mizanDay, e.hijri), (d, const HijriDate(1448, 7, 6)));
+  });
+
   test('New York DST-change date: 03:30 EDT belongs to previous Mizan day', () {
     final ny = tz.getLocation('America/New_York');
     final c = DayClock(
