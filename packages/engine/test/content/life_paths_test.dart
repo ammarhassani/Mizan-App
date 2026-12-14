@@ -24,7 +24,7 @@ void main() {
 
   test('units and measures', () {
     PathDef p(String id) => PathDef.fromJson(_json('paths/$id.json'));
-    expect(p('walking_steps').unit, 'steps');
+    expect(p('walking_steps').unit, 'days');
     expect(p('reading_pages').unit, 'pages');
     expect(
       p(
@@ -144,7 +144,7 @@ void main() {
         final evs = [
           for (var k = 0; k < (cumulative ? 1 : 14); k++)
             clock.stamp(
-              id: '$id-\$k',
+              id: '$id-$k',
               at: tz.TZDateTime(rz, 2026, 11, 1 + k, 12),
               ref: ItemRef.item(id),
               kind: EventKind.done,

@@ -5,7 +5,7 @@
   "id": "walking_steps",
   "version": 1,
   "habitClass": "life",
-  "unit": "steps",
+  "unit": "days",
   "floors": [
     3,
     4,
