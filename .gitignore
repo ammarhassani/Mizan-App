@@ -60,3 +60,13 @@ fastlane/test_output
 
 # Worktrees
 .worktrees/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins-dependencies
+ios/Pods/
+ios/.symlinks/
+android/.gradle/
+android/local.properties
+*.iml
+.idea/
