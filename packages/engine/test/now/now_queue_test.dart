@@ -1,0 +1,542 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  late tz.Location rz;
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    rz = tz.getLocation('Asia/Riyadh');
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+
+  const d = CivilDate(2026, 12, 14); // Monday
+  const from = CivilDate(2026, 12, 1);
+  tz.TZDateTime t(int day, int hour, [int minute = 0]) =>
+      tz.TZDateTime(rz, 2026, 12, day, hour, minute);
+  PrayerDay pd() => clock.prayerDay(d);
+
+  Item item(
+    String id,
+    ItemKind kind,
+    List<Timing> timings, {
+    RepeatRule repeat = const DailyRepeat(),
+  }) => Item(
+    id: id,
+    kind: kind,
+    name: id,
+    timings: timings,
+    repeat: repeat,
+    startDate: from,
+    habitClass: kind == ItemKind.habit ? HabitClass.life : null,
+  );
+
+  // The owner's day: Work Mon-Thu 07:00-16:00 and what fits around it.
+  final work = item('work', ItemKind.axiom, const [
+    WindowTiming(ClockRef(7, 0), ClockRef(16, 0)),
+  ], repeat: const WeekdaysRepeat({1, 2, 3, 4}));
+  final metformin = item('metformin', ItemKind.intake, const [
+    FixedTiming(ClockRef(8, 0)),
+  ]).copyWith(critical: true);
+  final vitaminD = item('vitamin_d', ItemKind.intake, const [
+    WindowTiming(ClockRef(8, 0), ClockRef(11, 0)),
+  ]);
+  final creatine = item('creatine', ItemKind.intake, const [
+    AnytimeTiming(AnytimePeriod.day),
+  ]);
+  final water = item('water', ItemKind.intake, const [
+    AnytimeTiming(AnytimePeriod.day),
+  ]).copyWith(amountType: AmountType.measure, unit: 'L', target: 3);
+  final gym = item('gym', ItemKind.habit, const [
+    AfterEventTiming(AxiomEndAnchor('work')),
+  ]);
+  final quran = item('quran', ItemKind.habit, const [
+    AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),
+  ]).copyWith(habitClass: HabitClass.worshipVoluntary, tags: {kTagQuran});
+  final doctor = item(
+    'doctor',
+    ItemKind.task,
+    const [FixedTiming(ClockRef(16, 0))],
+    repeat: const OnceRepeat(d),
+  ).copyWith(reminderLead: const Duration(hours: 1));
+  final errand = item('errand', ItemKind.task, const [
+    AnytimeTiming(AnytimePeriod.day),
+  ], repeat: const OnceRepeat(from));
+  final fixture = [
+    work,
+    metformin,
+    vitaminD,
+    creatine,
+    water,
+    gym,
+    quran,
+    doctor,
+    errand,
+  ];
+
+  var n = 0;
+  LogEvent ev(
+    tz.TZDateTime at,
+    ItemRef ref,
+    EventKind kind, {
+    String? key,
+    double? amount,
+    Map<String, Object?> payload = const {},
+  }) => clock.stamp(
+    id: 'e${n++}',
+    at: at,
+    ref: ref,
+    kind: kind,
+    occurrenceKey: key,
+    amount: amount,
+    payload: payload,
+  );
+
+  String key(String id) => occurrenceKey(ItemRef.item(id), d, 0);
+  LogEvent pick(String id, [int minute = 0]) =>
+      ev(t(14, 6, minute), ItemRef.item(id), EventKind.taskPicked);
+  LogEvent took(String id, tz.TZDateTime at) =>
+      ev(at, ItemRef.item(id), EventKind.taken, key: key(id));
+  LogEvent prayed(PrayerId p, tz.TZDateTime at) => ev(
+    at,
+    ItemRef.prayer(p),
+    EventKind.done,
+    key: occurrenceKey(ItemRef.prayer(p), clock.mizanDayOf(at), 0),
+  );
+
+  NowQueue queue(
+    tz.TZDateTime at, {
+    List<Item>? items,
+    List<LogEvent> events = const [],
+    SeasonPack seasons = const SeasonPack([]),
+    PrayerSettings? settings,
+    CivilDate? day,
+  }) => buildNowQueue(
+    at,
+    DayContext(
+      clock: clock,
+      mizanDay: day ?? clock.mizanDayOf(at),
+      items: {
+        for (final i in items ?? fixture)
+          i.id: ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
+      },
+      events: EffectiveEvents(events),
+      seasons: seasons,
+      settings: settings ?? clock.settings,
+    ),
+  );
+  List<String> refs(NowQueue q) => [for (final c in q.cards) c.ref.key];
+
+  NowCard prayerCard(
+    PrayerId p,
+    PrayerId next, {
+    CivilDate day = d,
+    bool isJumuah = false,
+  }) => NowCard(
+    level: Ladder.prayer,
+    ref: ItemRef.prayer(p),
+    occurrenceKey: occurrenceKey(ItemRef.prayer(p), day, 0),
+    start: clock.prayerDay(day).start[p],
+    deadline: clock.prayerDay(day).start[next],
+    isJumuah: isJumuah,
+  );
+  NowCard doctorCard() => NowCard(
+    level: Ladder.timedTask,
+    ref: const ItemRef.item('doctor'),
+    occurrenceKey: key('doctor'),
+    start: t(14, 15),
+    deadline: t(14, 16).add(kFixedGrace),
+  );
+  TodayEntry entry(
+    String id, {
+    double logged = 0,
+    double? target,
+    bool done = false,
+  }) => TodayEntry(
+    ref: ItemRef.item(id),
+    occurrenceKey: key(id),
+    logged: logged,
+    target: target,
+    done: done,
+  );
+
+  test('12:00 in the Dhuhr break: Dhuhr only, banner paused for Dhuhr', () {
+    final q = queue(
+      t(14, 12),
+      events: [pick('errand'), took('metformin', t(14, 8, 10))],
+    );
+    expect(q.cards, [prayerCard(PrayerId.dhuhr, PrayerId.asr)]);
+    expect(
+      q.banner,
+      AxiomBanner('work', until: t(14, 16), pausedFor: PrayerId.dhuhr),
+    );
+  });
+
+  test('08:05: metformin only; vitamin D ends inside work, dropped', () {
+    final events = [
+      pick('errand'),
+      ev(
+        t(13, 9),
+        const ItemRef.item('water'),
+        EventKind.amountAdded,
+        amount: 2,
+      ),
+      ev(t(14, 7, 30), const ItemRef.item('creatine'), EventKind.done),
+      ev(
+        t(14, 7, 40),
+        const ItemRef.item('water'),
+        EventKind.amountAdded,
+        amount: 1,
+      ),
+      ev(
+        t(14, 7, 50),
+        const ItemRef.item('water'),
+        EventKind.partial,
+        amount: .25,
+      ),
+    ];
+    final q = queue(t(14, 8, 5), events: events);
+    expect(q.cards, [
+      NowCard(
+        level: Ladder.criticalIntake,
+        ref: const ItemRef.item('metformin'),
+        occurrenceKey: key('metformin'),
+        start: t(14, 8),
+        deadline: pd().nextFajr,
+      ),
+    ]);
+    expect(q.banner, AxiomBanner('work', until: t(14, 16)));
+    expect(
+      q.todaysList,
+      TodaysList(
+        intake: [
+          entry('creatine', logged: 1, done: true),
+          entry('water', logged: 1.25, target: 3),
+        ],
+        tasks: [entry('errand')],
+      ),
+    );
+    expect(q.todaysList.openCount, 2);
+
+    final allowed = [
+      for (final i in fixture)
+        i.id == 'vitamin_d' ? i.copyWith(allowedDuring: {'work'}) : i,
+    ];
+    expect(refs(queue(t(14, 8, 5), items: allowed, events: events)), [
+      'item:metformin',
+      'item:vitamin_d',
+    ]);
+  });
+
+  test('15:30, Asr logged: the doctor shows during work, Quran waits', () {
+    final q = queue(
+      t(14, 15, 30),
+      events: [
+        pick('errand'),
+        took('metformin', t(14, 8, 10)),
+        prayed(PrayerId.asr, t(14, 14, 50)),
+      ],
+    );
+    expect(q.cards, [doctorCard()]);
+    expect(q.banner, AxiomBanner('work', until: t(14, 16)));
+  });
+
+  test('16:05: doctor, then Quran (Maghrib), then gym (end of day)', () {
+    final asr = prayed(PrayerId.asr, t(14, 14, 50));
+    final q = queue(
+      t(14, 16, 5),
+      events: [pick('errand'), took('metformin', t(14, 8, 10)), asr],
+    );
+    expect(q.cards, [
+      doctorCard(),
+      NowCard(
+        level: Ladder.timedHabit,
+        ref: const ItemRef.item('quran'),
+        occurrenceKey: key('quran'),
+        start: pd().start[PrayerId.asr],
+        deadline: pd().start[PrayerId.maghrib],
+      ),
+      NowCard(
+        level: Ladder.timedHabit,
+        ref: const ItemRef.item('gym'),
+        occurrenceKey: key('gym'),
+        start: t(14, 16),
+        deadline: pd().nextFajr,
+      ),
+    ]);
+    expect(q.banner, isNull);
+    // Unanswered critical intake stays all day, even past its window.
+    final iron = item('iron', ItemKind.intake, const [
+      WindowTiming(ClockRef(8, 0), ClockRef(9, 0)),
+    ]).copyWith(critical: true);
+    expect(
+      refs(queue(t(14, 16, 5), items: [...fixture, iron], events: [asr])),
+      ['item:iron', 'item:metformin', 'item:doctor', 'item:quran', 'item:gym'],
+    );
+  });
+
+  test('no items: Dhuhr until logged, then the end card', () {
+    final open = queue(t(14, 13), items: []);
+    expect(open.cards, [prayerCard(PrayerId.dhuhr, PrayerId.asr)]);
+    expect(open.showEndCard, isFalse);
+
+    final q = queue(
+      t(14, 13),
+      items: [],
+      events: [prayed(PrayerId.dhuhr, t(14, 12))],
+    );
+    expect(q.cards, isEmpty);
+    expect(q.showEndCard, isTrue);
+    expect(q.todaysList, const TodaysList());
+    expect(q.banner, isNull);
+    expect(q.nextPrayer, PrayerId.asr);
+    expect(q.nextPrayerAt, pd().start[PrayerId.asr]);
+
+    final night = queue(
+      t(14, 23),
+      items: [],
+      events: [prayed(PrayerId.isha, t(14, 19))],
+    );
+    expect(night.cards, isEmpty);
+    expect(night.nextPrayer, PrayerId.fajr);
+    expect(night.nextPrayerAt, pd().nextFajr);
+  });
+
+  test('excused at 16:05: no Asr; Quran hidden only by quranInExcused', () {
+    final walk = item('walk', ItemKind.habit, const [
+      AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),
+    ]);
+    final events = [
+      ev(
+        t(14, 6),
+        const ItemRef.none(),
+        EventKind.stateStarted,
+        payload: {'type': 'excused'},
+      ),
+      took('metformin', t(14, 8, 10)),
+    ];
+    List<String> at(bool quranInExcused) => refs(
+      queue(
+        t(14, 16, 5),
+        items: [...fixture, walk],
+        events: events,
+        settings: clock.settings.copyWith(quranInExcused: quranInExcused),
+      ),
+    );
+    expect(at(false), ['item:doctor', 'item:quran', 'item:walk', 'item:gym']);
+    expect(at(true), ['item:doctor', 'item:walk', 'item:gym']);
+  });
+
+  test('a fourth pick is capped; a task due today joins on top', () {
+    Item task(String id, {CivilDate? deadline}) => item(
+      id,
+      ItemKind.task,
+      const [AnytimeTiming(AnytimePeriod.day)],
+      repeat: const OnceRepeat(from),
+    ).copyWith(deadline: deadline);
+    final items = [
+      ...fixture,
+      task('bank'),
+      task('tailor'),
+      task('keys'),
+      task('passport', deadline: d),
+      task('visa', deadline: d.addDays(1)),
+      task('lease', deadline: d.addDays(-2)),
+    ];
+    final picks = [
+      pick('errand', 0),
+      pick('bank', 1),
+      pick('tailor', 2),
+      pick('keys', 3),
+    ];
+    final leaseDone = ev(t(13, 9), const ItemRef.item('lease'), EventKind.done);
+    List<String> tasks(List<LogEvent> events) => [
+      for (final e in queue(
+        t(14, 8, 5),
+        items: items,
+        events: events,
+      ).todaysList.tasks)
+        e.ref.id,
+    ];
+    expect(tasks([...picks, leaseDone]), [
+      'errand',
+      'bank',
+      'tailor',
+      'passport',
+    ]);
+    final unpick = ev(
+      t(14, 7),
+      const ItemRef.item('bank'),
+      EventKind.taskUnpicked,
+    );
+    expect(tasks([...picks, leaseDone, unpick]), [
+      'errand',
+      'tailor',
+      'keys',
+      'passport',
+    ]);
+    // Overdue and still open: it stays, never "overdue".
+    expect(tasks(picks), ['errand', 'bank', 'tailor', 'lease', 'passport']);
+    // Picked and due today: listed once.
+    expect(tasks([pick('passport'), leaseDone]), ['passport']);
+  });
+
+  test('snoozed metformin hides for 15 minutes, then returns', () {
+    final snooze = ev(
+      t(14, 8, 5),
+      const ItemRef.item('metformin'),
+      EventKind.snoozed,
+      key: key('metformin'),
+    );
+    expect(refs(queue(t(14, 8, 19), events: [snooze])), isEmpty);
+    expect(refs(queue(t(14, 8, 20), events: [snooze])), ['item:metformin']);
+  });
+
+  test('a full day: the season card replaces the latest-deadline habit', () {
+    const pack = SeasonPack([
+      SeasonCardDef(
+        id: 'monday',
+        layer: SeasonLayer.weekly,
+        trigger: WeekdayTrigger(DateTime.monday),
+      ),
+    ]);
+    List<Item> habits(int count) => [
+      for (var i = 1; i <= count; i++)
+        item('h$i', ItemKind.habit, [
+          WindowTiming(const ClockRef(12, 0), ClockRef(13 + i, 0)),
+        ]),
+    ];
+    final dhuhr = prayed(PrayerId.dhuhr, t(14, 12));
+    final seasonKey = occurrenceKey(const ItemRef.season('monday'), d, 0);
+
+    final q = queue(
+      t(14, 13),
+      items: habits(5),
+      events: [dhuhr],
+      seasons: pack,
+    );
+    expect(refs(q), [
+      'item:h1',
+      'item:h2',
+      'item:h3',
+      'item:h4',
+      'season:monday',
+    ]);
+    expect(
+      q.cards.last,
+      NowCard(
+        level: Ladder.season,
+        ref: const ItemRef.season('monday'),
+        occurrenceKey: seasonKey,
+        start: pd().start[PrayerId.fajr],
+        deadline: pd().nextFajr,
+      ),
+    );
+    expect(q.todaysList.habits, [entry('h5')]);
+
+    final four = queue(
+      t(14, 13),
+      items: habits(4),
+      events: [dhuhr],
+      seasons: pack,
+    );
+    expect(refs(four), [
+      'item:h1',
+      'item:h2',
+      'item:h3',
+      'item:h4',
+      'season:monday',
+    ]);
+    expect(four.todaysList.habits, isEmpty);
+
+    final done = queue(
+      t(14, 13),
+      items: habits(5),
+      events: [
+        dhuhr,
+        ev(
+          t(14, 12, 30),
+          const ItemRef.season('monday'),
+          EventKind.done,
+          key: seasonKey,
+        ),
+      ],
+      seasons: pack,
+    );
+    expect(refs(done), ['item:h1', 'item:h2', 'item:h3', 'item:h4', 'item:h5']);
+  });
+
+  test('season cards tie on deadline, then go by key', () {
+    const pack = SeasonPack([
+      SeasonCardDef(
+        id: 'z_day',
+        layer: SeasonLayer.weekly,
+        trigger: WeekdayTrigger(DateTime.monday),
+      ),
+      SeasonCardDef(
+        id: 'a_night',
+        layer: SeasonLayer.weekly,
+        trigger: WeekdayTrigger(DateTime.tuesday),
+        night: true,
+      ),
+    ]);
+    final q = queue(
+      t(14, 20),
+      items: [],
+      events: [prayed(PrayerId.isha, t(14, 19))],
+      seasons: pack,
+    );
+    expect(refs(q), ['season:a_night', 'season:z_day']);
+  });
+
+  test('a graduated habit is passive: on Today\'s list, no card', () {
+    final q = queue(
+      t(14, 16, 5),
+      items: [
+        for (final i in fixture)
+          i.id == 'gym' ? i.copyWith(mode: ItemMode.graduated) : i,
+      ],
+      events: [
+        took('metformin', t(14, 8, 10)),
+        prayed(PrayerId.asr, t(14, 14, 50)),
+      ],
+    );
+    expect(refs(q), ['item:doctor', 'item:quran']);
+    expect(q.todaysList.habits, [entry('gym')]);
+  });
+
+  test('welcome back after a two-day gap, not on first launch', () {
+    LogEvent on(int day) =>
+        ev(t(day, 9), const ItemRef.item('creatine'), EventKind.done);
+    expect(queue(t(14, 9), events: [on(11)]).welcomeBack, isTrue);
+    expect(queue(t(14, 9)).welcomeBack, isFalse);
+    expect(queue(t(14, 9), events: [on(13)]).welcomeBack, isFalse);
+  });
+
+  test('Friday Dhuhr is Jumuah unless kept as Dhuhr', () {
+    const fri = CivilDate(2026, 12, 18);
+    NowCard dhuhr(PrayerSettings s) =>
+        queue(t(18, 12, 30), items: [], settings: s).cards.single;
+    expect(
+      dhuhr(clock.settings),
+      prayerCard(PrayerId.dhuhr, PrayerId.asr, day: fri, isJumuah: true),
+    );
+    expect(
+      dhuhr(clock.settings.copyWith(jumuahAsDhuhr: true)).isJumuah,
+      isFalse,
+    );
+    expect(
+      dhuhr(clock.settings.copyWith(logPrayers: false)).acknowledgeOnly,
+      isTrue,
+    );
+  });
+
+  test('the context must be for the Mizan day of now', () {
+    // 04:00 on the 14th is still the 13th's Mizan day.
+    expect(() => queue(t(14, 4), day: d), throwsA(isA<AssertionError>()));
+  });
+}
