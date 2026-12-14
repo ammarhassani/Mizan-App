@@ -148,7 +148,7 @@ void main() {
       r"\b(late|overdue|missed out|don't break|at risk)\b|متأخر|فاتك|لا تقطع|تأخرت|خسرت",
       caseSensitive: false,
     );
-    final arabic = RegExp('[\u0600-\u06FF]');
+    final arabic = RegExp('[\u0621-\u064A]');
     final allowedUrl = RegExp(
       r'https://(old\.)?(binbaz\.org\.sa|binothaimeen\.net|alifta\.gov\.sa)/',
     );
@@ -173,6 +173,9 @@ void main() {
         expect((t[k] as String).trim(), isNotEmpty, reason: '$where: $t');
       }
       expect(arabic.hasMatch(t['ar'] as String), isTrue, reason: '$where: $t');
+      // U+066C, the Arabic thousands separator, is not mapped by the app's
+      // digit setting: spell the number out.
+      expect(t['ar'], isNot(contains('\u066C')), reason: '$where: $t');
       for (final v in t.values) {
         expect(shame.hasMatch(v as String), isFalse, reason: '$where: $v');
       }
@@ -331,6 +334,13 @@ void main() {
         for (final r in refs.toSet())
           if (refs.where((x) => x == r).length > 1) r,
       ], isEmpty);
+    });
+
+    test('the Arabic check wants a letter, not a digit or mark', () {
+      for (final s in ['٣', '١٬٠٠٠', '؟', 'ﷺ']) {
+        expect(arabic.hasMatch(s), isFalse, reason: s);
+      }
+      expect(arabic.hasMatch('٣ آيات'), isTrue);
     });
 
     test('the shame list catches its words', () {

@@ -46,7 +46,7 @@
         { "target": 250, "title": { "en": "250 verses", "ar": "٢٥٠ آية" } },
         { "target": 500, "title": { "en": "500 verses", "ar": "٥٠٠ آية" } },
         { "target": 750, "title": { "en": "750 verses", "ar": "٧٥٠ آية" } },
-        { "target": 1000, "title": { "en": "1,000 verses", "ar": "١٬٠٠٠ آية" } }
+        { "target": 1000, "title": { "en": "1,000 verses", "ar": "ألف آية" } }
       ]
     },
     {
@@ -55,10 +55,10 @@
       "target": 10000,
       "title": { "en": "Ten nights of 1,000 verses", "ar": "عشر ليالٍ بألف آية" },
       "steps": [
-        { "target": 2500, "title": { "en": "2,500 verses", "ar": "٢٬٥٠٠ آية" } },
-        { "target": 5000, "title": { "en": "5,000 verses", "ar": "٥٬٠٠٠ آية" } },
-        { "target": 7500, "title": { "en": "7,500 verses", "ar": "٧٬٥٠٠ آية" } },
-        { "target": 10000, "title": { "en": "10,000 verses", "ar": "١٠٬٠٠٠ آية" } }
+        { "target": 2500, "title": { "en": "2,500 verses", "ar": "ألفان وخمسمئة آية" } },
+        { "target": 5000, "title": { "en": "5,000 verses", "ar": "خمسة آلاف آية" } },
+        { "target": 7500, "title": { "en": "7,500 verses", "ar": "سبعة آلاف وخمسمئة آية" } },
+        { "target": 10000, "title": { "en": "10,000 verses", "ar": "عشرة آلاف آية" } }
       ]
     }
   ]

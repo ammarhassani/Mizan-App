@@ -44,4 +44,19 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('a floor of zero or less is a caller error', () {
+    for (final floor in [0.0, -1.0]) {
+      expect(
+        () => khatmaPlan(pagesRead: 0, daysLeft: 30, floor: floor),
+        throwsArgumentError,
+        reason: '$floor',
+      );
+    }
+  });
+
+  test('the last day of Ramadan passes 1: the rest, capped', () {
+    expect(khatmaPlan(pagesRead: 500, daysLeft: 1, floor: 2).pagesPerDay, 104);
+    expect(khatmaPlan(pagesRead: 0, daysLeft: 1, floor: 2).pagesPerDay, 201);
+  });
 }

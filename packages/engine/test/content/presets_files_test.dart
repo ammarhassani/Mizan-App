@@ -609,7 +609,7 @@ void main() {
   });
 
   test('every preset title is in Arabic and English', () {
-    final arabic = RegExp('[؀-ۿ]');
+    final arabic = RegExp('[\u0621-\u064A]');
     for (final f in ['intake', 'habits', 'tasks']) {
       for (final p
           in (_json('presets/$f.json')['presets'] as List).cast<Map>()) {
