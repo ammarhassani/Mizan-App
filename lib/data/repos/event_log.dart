@@ -108,10 +108,15 @@ class EventLog {
       _db.events,
     )..where((t) => t.id.equals(eventId))).get();
     if (rows.isEmpty) throw ArgumentError.value(eventId, 'eventId', 'unknown');
+    // Never at or before the target: ties sort by random id, and an undo
+    // that sorts first cancels nothing.
+    final after = rows.single.occurredAtUtc + 1;
     await append(
       clock.stamp(
         id: newEventId(),
-        at: at,
+        at: at.microsecondsSinceEpoch >= after
+            ? at
+            : tz.TZDateTime.fromMicrosecondsSinceEpoch(clock.loc.zone, after),
         ref: ItemRef.parse(rows.single.refKey),
         kind: EventKind.undo,
         payload: {'eventId': eventId},

@@ -182,14 +182,8 @@ void main() {
     final taken = (await c.read(eventsProvider.future)).events.single;
     expect(taken.kind, EventKind.taken);
     expect(taken.occurredAtUtc, plainUtc(t(8, 5)));
-    // A real undo comes later; at the very same instant the tie with its
-    // target is broken by id.
-    clock.advance(const Duration(minutes: 1));
-    await actions.undo(taken.id);
-    final q = await eventually(
-      () => seen.skip(2).where((q) => q.cards.isNotEmpty).firstOrNull,
-    );
-    expect(refs(q), ['item:metformin']);
+    await actions.undo(taken.id); // same frozen instant as the dose
+    expect(refs(await emission(seen, 2)), ['item:metformin']);
   });
 
   test(

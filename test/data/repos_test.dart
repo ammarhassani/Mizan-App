@@ -162,6 +162,25 @@ void main() {
       );
     });
 
+    test('undo at the target\'s own instant still drops it', () async {
+      final log = EventLog(db);
+      // 'z' sorts after any hex id, so without the +1 µs the undo would
+      // sort first at the same instant and cancel nothing.
+      final target = ev('z', d1);
+      await log.append(target);
+      await log.undo(
+        'z',
+        clock: clock,
+        at: tz.TZDateTime.from(target.occurredAtUtc, rz),
+      );
+      final all = await log.all();
+      expect(
+        all.last.occurredAtUtc,
+        target.occurredAtUtc.add(const Duration(microseconds: 1)),
+      );
+      expect(EffectiveEvents(all).events, isEmpty);
+    });
+
     test('watchVersion emits on append; deleteAll clears', () async {
       final log = EventLog(db);
       final seen = <int>[];
