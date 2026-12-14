@@ -192,7 +192,7 @@ class _PartEntryState extends State<PartEntry> {
       return const SizedBox.shrink();
     }
     final look = Look.of(context), l = context.l10n;
-    final unit = l.unitName(item.unit ?? '');
+    final unit = item.unit ?? '';
     if (!_open) {
       return look.link(l.logPart, () => setState(() => _open = true));
     }
@@ -215,7 +215,11 @@ class _PartEntryState extends State<PartEntry> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           look.text(
-            l.amountOf(context.qty(logged), context.qty(target), unit),
+            l.amountOf(
+              context.qty(logged),
+              context.qty(target),
+              l.unitName(target, unit),
+            ),
             look.t.body,
           ),
           look.gap(2),
@@ -225,7 +229,7 @@ class _PartEntryState extends State<PartEntry> {
             children: [
               for (final q in adds)
                 look.slab(
-                  l.plusAmount(context.qty(q), unit),
+                  l.plusAmount(context.qty(q), l.unitName(q, unit)),
                   () => widget.input.log(EventKind.partial, amount: q),
                   small: true,
                 ),

@@ -5,7 +5,7 @@ import '../design/clay/slab.dart';
 import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
-import 'app.dart';
+import 'wall.dart';
 
 /// Every other place in the app, each a row on the wall with its carved
 /// mark, grouped by what it is for: the day, looking back, the app.

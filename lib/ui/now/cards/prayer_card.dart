@@ -1,5 +1,7 @@
-import 'package:flutter/foundation.dart' show listEquals;
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' show Theme;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -48,11 +50,23 @@ class _PrayerCardState extends State<PrayerCard>
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
   );
+  final _scroll = ScrollController();
+
+  /// The card is taller than its room and scrolls: then a drag scrolls, and
+  /// only the Prayed slab logs the prayer.
+  var _scrolls = false;
 
   @override
   void dispose() {
     _close.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _measure() {
+    if (!mounted || !_scroll.hasClients) return;
+    final s = _scroll.position.maxScrollExtent > 0;
+    if (s != _scrolls) setState(() => _scrolls = s);
   }
 
   /// The one orchestrated moment: the sky brightens for a beat, plaster
@@ -86,6 +100,13 @@ class _PrayerCardState extends State<PrayerCard>
     );
     final p = PrayerId.values.byName(card.ref.id);
     final arabic = prayerWord(_arabic, p, jumuah: card.isJumuah);
+    final nameStyle = look.style(
+      t.prayerName,
+      arabic,
+      weight: FontWeight.w500,
+      color: look.sky.onSky,
+      display: true,
+    );
     final opening = AnimatedBuilder(
       animation: _close,
       builder: (context, _) => PrayerOpening(
@@ -98,16 +119,7 @@ class _PrayerCardState extends State<PrayerCard>
         seam: look.muted,
         duration: t.motion(context, t.slow),
         close: _close.value,
-        child: Text(
-          arabic,
-          style: look.style(
-            t.prayerName,
-            arabic,
-            weight: FontWeight.w500,
-            color: look.sky.onSky,
-            display: true,
-          ),
-        ),
+        child: Text(arabic, style: nameStyle),
       ),
     );
     // In English the name stands level with the Arabic one, below the
@@ -166,7 +178,6 @@ class _PrayerCardState extends State<PrayerCard>
               for (final l in lines) look.text(l, t.body, color: look.muted),
             ],
           );
-    final doses = [for (final d in widget.beneath) beneath(context, d)];
     final prayed = narrow(
       look.slab(
         l.prayed,
@@ -177,141 +188,112 @@ class _PrayerCardState extends State<PrayerCard>
         accent: true,
       ),
     );
-    // Clipped: a line with no room is set aside out of view.
-    return ClipRect(
-      child: Swipe(
-        claim: claim,
-        fly: false,
-        onDone: _prayed,
-        builder: (context, lift) => CustomMultiChildLayout(
-          delegate: _Stacked(
-            gap: t.space(4),
-            lines: [for (final d in doses) d.lines.length],
-          ),
-          children: [
-            LayoutId(
-              id: _Part.opening,
-              child: lift(row, key: cardKey),
-            ),
-            if (note != null) LayoutId(id: _Part.note, child: lift(note)),
-            LayoutId(
-              id: _Part.prayed,
-              child: lift(
-                widget.combine == null
-                    ? prayed
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [prayed, widget.combine!],
+    final gap = t.space(4), half = SizedBox(height: gap / 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Never below its floor: the name at the size the opening's width
+        // allows. Past that the card scrolls rather than shrink (REVIEW 13).
+        final floor = _floor(
+          arabic,
+          nameStyle,
+          MediaQuery.textScalerOf(context),
+          look.arabic ? box.maxWidth : (box.maxWidth - gap) * 3 / 5,
+        );
+        return Swipe(
+          claim: claim,
+          fly: false,
+          enabled: !_scrolls,
+          onDone: _prayed,
+          builder: (context, lift) => SingleChildScrollView(
+            controller: _scroll,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Spare room goes to the opening, up to [_maxOpening].
+                    Flexible(
+                      child: _Floor(
+                        floor,
+                        math.max(floor, _maxOpening),
+                        child: lift(row, key: cardKey),
                       ),
+                    ),
+                    SizedBox(height: gap),
+                    if (note != null) ...[lift(note), half],
+                    lift(
+                      widget.combine == null
+                          ? prayed
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [prayed, widget.combine!],
+                            ),
+                    ),
+                    // Outside the swipe: a dose is never logged by it.
+                    for (final d in widget.beneath) ...[
+                      half,
+                      beneath(context, d),
+                    ],
+                  ],
+                ),
               ),
             ),
-            for (final (i, d) in doses.indexed) ...[
-              LayoutId(id: (_Part.panel, i), child: d.panel),
-              LayoutId(id: (_Part.head, i), child: d.head),
-              for (final (j, l) in d.lines.indexed)
-                LayoutId(id: (_Part.line, i, j), child: l),
-              LayoutId(id: (_Part.foot, i), child: d.foot),
-            ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-enum _Part { opening, note, prayed, panel, head, line, foot }
+/// The opening never grows past this.
+const _maxOpening = 360.0;
 
-/// Top to bottom: the opening, its note (Open until, 2 rak'ahs), Prayed,
-/// then each dose beneath (its name, its lines, its answers).
-///
-/// What must stay on screen comes first: Prayed, and every dose's name and
-/// answers. What is left goes to the opening up to [_minOpening], then to
-/// the note and the doses' lines in that order, each whole or not at all
-/// (a line with no room is set aside out of view), then to the opening
-/// again up to [_maxOpening].
-// ponytail: checked to 2x Arabic text on a 360×640 phone with a work banner;
-// past that what must stay overflows the bottom. Scroll the whole card if a
-// larger case matters.
-class _Stacked extends MultiChildLayoutDelegate {
-  _Stacked({required this.gap, required this.lines});
-  final double gap;
+/// The opening's floor: the Arabic [name] as large as the opening's [width]
+/// lets it be (never past its own scaled size), in the band below the
+/// crown. The opening never gives it up.
+double _floor(String name, TextStyle style, TextScaler scaler, double width) {
+  final tp = TextPainter(
+    text: TextSpan(text: name, style: style),
+    textDirection: TextDirection.rtl,
+    textScaler: scaler,
+  )..layout();
+  final room = width * (1 - 2 * nameMargin) - 2 * revealDepth;
+  final h = tp.height * math.min(1.0, room / tp.width) / (1 - crownShare);
+  tp.dispose();
+  return h.ceilToDouble();
+}
 
-  /// How many lines each dose beneath has.
-  final List<int> lines;
+/// Holds the opening between [min] and [max]; to an intrinsic-height
+/// measure it is [min] tall, so the opening (which lays its name out by
+/// its size) is never asked.
+class _Floor extends SingleChildRenderObjectWidget {
+  const _Floor(this.min, this.max, {super.child});
+  final double min, max;
 
-  static const _minOpening = 96.0, _maxOpening = 360.0;
-
-  @override
-  void performLayout(Size size) {
-    final full = BoxConstraints(
-      minWidth: size.width,
-      maxWidth: size.width,
-      maxHeight: size.height,
-    );
-    final half = gap / 2;
-    double lay(Object id) => layoutChild(id, full).height;
-    final prayed = lay(_Part.prayed);
-    final heads = [for (var i = 0; i < lines.length; i++) lay((_Part.head, i))];
-    final feet = [for (var i = 0; i < lines.length; i++) lay((_Part.foot, i))];
-    // Optional, in the order they get room; the note brings its gap.
-    final optional = {
-      if (hasChild(_Part.note)) _Part.note: lay(_Part.note) + half,
-      for (final (i, n) in lines.indexed)
-        for (var j = 0; j < n; j++) (_Part.line, i, j): lay((_Part.line, i, j)),
-    };
-    final must =
-        gap +
-        prayed +
-        [
-          for (var i = 0; i < lines.length; i++) half + heads[i] + feet[i],
-        ].fold(0.0, (a, b) => a + b);
-    final left = size.height - must;
-    final base = left.clamp(0.0, _minOpening);
-    var spare = left - base;
-    final shown = <Object>{};
-    for (final MapEntry(key: id, value: h) in optional.entries) {
-      if (h > spare) break;
-      shown.add(id);
-      spare -= h;
-    }
-    final opening = (base + spare).clamp(0.0, _maxOpening);
-    layoutChild(
-      _Part.opening,
-      BoxConstraints.tightFor(width: size.width, height: opening),
-    );
-    positionChild(_Part.opening, Offset.zero);
-    var y = opening + gap;
-    // Set aside below the clip, out of view.
-    void place(Object id, double h) {
-      final on = shown.contains(id);
-      positionChild(id, Offset(0, on ? y : size.height + 1));
-      if (on) y += h;
-    }
-
-    if (optional[_Part.note] case final h?) place(_Part.note, h);
-    positionChild(_Part.prayed, Offset(0, y));
-    y += prayed;
-    for (final (i, n) in lines.indexed) {
-      y += half;
-      final top = y;
-      positionChild((_Part.head, i), Offset(0, y));
-      y += heads[i];
-      for (var j = 0; j < n; j++) {
-        place((_Part.line, i, j), optional[(_Part.line, i, j)]!);
-      }
-      positionChild((_Part.foot, i), Offset(0, y));
-      y += feet[i];
-      // One panel behind the dose's parts, painted first.
-      layoutChild((
-        _Part.panel,
-        i,
-      ), BoxConstraints.tightFor(width: size.width, height: y - top));
-      positionChild((_Part.panel, i), Offset(0, top));
-    }
-  }
+  BoxConstraints get _c => BoxConstraints(minHeight: min, maxHeight: max);
 
   @override
-  bool shouldRelayout(_Stacked old) =>
-      old.gap != gap || !listEquals(old.lines, lines);
+  RenderObject createRenderObject(BuildContext context) => _RenderFloor(_c);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFloor r) =>
+      r.additionalConstraints = _c;
+}
+
+class _RenderFloor extends RenderConstrainedBox {
+  _RenderFloor(BoxConstraints c) : super(additionalConstraints: c);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      additionalConstraints.minHeight;
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      additionalConstraints.minHeight;
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
 }

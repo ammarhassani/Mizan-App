@@ -52,6 +52,19 @@ void main() {
     expect(l.factBestRun(6), 'Longest run: 6');
     expect(l.endCardUntil('Maghrib', '17:06'), 'Done until Maghrib, 17:06');
     expect(l.reminderNamed('Metformin'), 'Reminder: Metformin');
+    // Now screen plurals: an int picks the form, a string carries the
+    // digits as the user writes them.
+    expect(l.khatmaPerDay(1, '1'), '1 page a day');
+    expect(l.khatmaPerDay(22, '22'), '22 pages a day');
+    expect(l.keepPages(1, '1'), 'Keep your 1 page a day');
+    expect(l.yourPace(2, '2'), 'Your pace: 2 pages a day');
+    expect(l.unitName(1, 'pages'), 'page');
+    expect(l.unitName(4, 'pages'), 'pages');
+    expect(l.unitName(1, 'rakahs'), "rak'ah");
+    expect(l.unitName(3, 'mg'), 'mg');
+    expect(l.unitName(2, 'laps'), 'laps'); // the user's own unit
+    expect(l.forMinutes(45, '16:30', '45'), '16:30 for 45 min');
+    expect(l.moreBefore(2, '2', 'Isha'), '2 more before Isha');
   });
 
   testWidgets('Arabic plurals and placeholders interpolate', (tester) async {
@@ -66,5 +79,18 @@ void main() {
     expect(l.factBestRun(6), 'أطول تتابع: 6');
     expect(l.endCardUntil('Maghrib', '17:06'), 'تمّ كل شيء حتى Maghrib، 17:06');
     expect(l.reminderNamed('Metformin'), 'تذكير: Metformin');
+    expect(l.khatmaPerDay(1, '١'), 'صفحة واحدة في اليوم');
+    expect(l.khatmaPerDay(2, '٢'), 'صفحتان في اليوم');
+    expect(l.khatmaPerDay(3, '٣'), '٣ صفحات في اليوم');
+    expect(l.khatmaPerDay(22, '٢٢'), '٢٢ صفحة في اليوم');
+    expect(l.unitName(2, 'pages'), 'صفحتان');
+    expect(l.unitName(5, 'pages'), 'صفحات');
+    expect(l.unitName(12, 'pages'), 'صفحة');
+    expect(l.forMinutes(5, '16:30', '٥'), '16:30 لمدة ٥ دقائق');
+    expect(l.forMinutes(45, '16:30', '٤٥'), '16:30 لمدة ٤٥ دقيقة');
+    expect(l.forMinutes(2, '16:30', '٢'), '16:30 لمدة دقيقتين');
+    expect(l.moreBefore(2, '٢', 'العشاء'), 'بقي أمران قبل العشاء');
+    expect(l.moreBefore(3, '٣', 'العشاء'), 'بقيت ٣ أمور قبل العشاء');
+    expect(l.moreBefore(11, '١١', 'العشاء'), 'بقي ١١ أمرًا قبل العشاء');
   });
 }

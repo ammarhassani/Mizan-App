@@ -10,7 +10,7 @@ import '../../app/ui_providers.dart';
 import '../../design/clay/edges.dart';
 import '../../design/look.dart';
 import '../../design/route.dart';
-import '../app.dart';
+import '../wall.dart';
 import '../menu_screen.dart';
 import 'cards/card_input.dart';
 import 'cards/critical_card.dart';
@@ -93,15 +93,34 @@ class _NowScreenState extends ConsumerState<NowScreen> {
   void _soon() => _push((_) => const ComingSoon());
 
   @override
+  void initState() {
+    super.initState();
+    // Bookkeeping as each view arrives, never during a build.
+    ref.listenManual(nowViewProvider, (_, next) {
+      final q = next.value?.queue;
+      if (q == null) return;
+      // A card that left the queue frees its claim (a snooze comes back).
+      final live = {for (final c in q.cards) c.occurrenceKey};
+      _claimed.retainWhere(live.contains);
+      _ticked.retainWhere(live.contains);
+      if (q.welcomeBack) _welcomeOwed = true;
+    }, fireImmediately: true);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final view = ref.watch(nowViewProvider);
-    final content = ref.watch(contentProvider).value;
-    return switch (view) {
+    final content = ref.watch(contentProvider);
+    return switch ((view, content)) {
       // A later failure keeps the last good wall.
-      AsyncValue(:final value?) when content != null => _wall(value, content),
-      AsyncError() => RecoveryScreen(
+      (AsyncValue(value: final v?), AsyncValue(value: final c?)) => _wall(v, c),
+      // Unreadable data or content, even after the retries: never a bare
+      // wall.
+      (AsyncError(), _) || (_, AsyncError()) => RecoveryScreen(
         exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
-        retry: () => ref.invalidate(nowViewProvider),
+        retry: () => ref
+          ..invalidate(contentProvider)
+          ..invalidate(nowViewProvider),
       ),
       _ => const WallScreen(children: []),
     };
@@ -296,11 +315,6 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     final look = Look.of(context), t = look.t, l = context.l10n;
     final enrolled = ref.watch(enrollmentsProvider).value ?? const {};
     final q = v.queue, ctx = v.ctx, now = v.now;
-    // A card that left the queue frees its claim (a snooze comes back).
-    final live = {for (final c in q.cards) c.occurrenceKey};
-    _claimed.retainWhere(live.contains);
-    _ticked.retainWhere(live.contains);
-    _welcomeOwed |= q.welcomeBack;
 
     final prayers = [
       for (final c in q.cards)
@@ -454,6 +468,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                     line(
                       momentumKey,
                       l.moreBefore(
+                        more,
                         context.n(more),
                         context.prayerName(q.nextPrayer),
                       ),

@@ -90,7 +90,11 @@ class CardInput {
       final at = context.hm(DateTime(2000, 1, 1, a.hour, a.minute));
       return duration == null
           ? at
-          : context.l10n.forMinutes(at, context.n(duration.inMinutes));
+          : context.l10n.forMinutes(
+              duration.inMinutes,
+              at,
+              context.n(duration.inMinutes),
+            );
     }
     return timingPhrase(context);
   }
@@ -198,6 +202,7 @@ class Swipe extends StatefulWidget {
     required this.onDone,
     required this.builder,
     this.fly = true,
+    this.enabled = true,
   });
 
   /// Called as the item commits; false keeps it (another action won).
@@ -205,6 +210,9 @@ class Swipe extends StatefulWidget {
   final VoidCallback onDone;
   final Widget Function(BuildContext context, Lift lift) builder;
   final bool fly;
+
+  /// Off, the parts take no drag (a card that scrolls: a drag scrolls).
+  final bool enabled;
 
   @override
   State<Swipe> createState() => _SwipeState();
@@ -258,17 +266,21 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
     child: GestureDetector(
       key: key,
       behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: (_) {
-        _dy.stop();
-        _raw = _dy.value;
-      },
-      onVerticalDragUpdate: (d) {
-        _raw += d.delta.dy;
-        // A prayer gives a little and no more: the wall holds it.
-        final up = widget.fly ? _raw : _raw / 3;
-        _dy.value = _raw < 0 ? up : _raw / 4;
-      },
-      onVerticalDragEnd: _end,
+      onVerticalDragStart: !widget.enabled
+          ? null
+          : (_) {
+              _dy.stop();
+              _raw = _dy.value;
+            },
+      onVerticalDragUpdate: !widget.enabled
+          ? null
+          : (d) {
+              _raw += d.delta.dy;
+              // A prayer gives a little and no more: the wall holds it.
+              final up = widget.fly ? _raw : _raw / 3;
+              _dy.value = _raw < 0 ? up : _raw / 4;
+            },
+      onVerticalDragEnd: !widget.enabled ? null : _end,
       child: AnimatedBuilder(
         animation: _dy,
         child: part,

@@ -289,8 +289,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String moreBefore(String count, String prayer) {
-    return '$count أخرى قبل $prayer';
+  String moreBefore(int count, String n, String prayer) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقي $n أمر قبل $prayer',
+      many: 'بقي $n أمرًا قبل $prayer',
+      few: 'بقيت $n أمور قبل $prayer',
+      two: 'بقي أمران قبل $prayer',
+      one: 'بقي أمر واحد قبل $prayer',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -317,8 +326,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String forMinutes(String time, String minutes) {
-    return '$time لمدة $minutes دقيقة';
+  String forMinutes(int count, String time, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$time لمدة $minutes دقيقة',
+      many: '$time لمدة $minutes دقيقة',
+      few: '$time لمدة $minutes دقائق',
+      two: '$time لمدة دقيقتين',
+      one: '$time لمدة دقيقة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -353,13 +371,32 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String khatmaPerDay(String pages) {
-    return '$pages صفحة في اليوم';
+  String khatmaPerDay(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$pages صفحة في اليوم',
+      many: '$pages صفحة في اليوم',
+      few: '$pages صفحات في اليوم',
+      two: 'صفحتان في اليوم',
+      one: 'صفحة واحدة في اليوم',
+      zero: 'لا صفحات في اليوم',
+    );
+    return '$_temp0';
   }
 
   @override
-  String keepPages(String pages) {
-    return 'ابقَ على $pages صفحة في اليوم';
+  String keepPages(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ابقَ على $pages صفحة في اليوم',
+      many: 'ابقَ على $pages صفحة في اليوم',
+      few: 'ابقَ على $pages صفحات في اليوم',
+      two: 'ابقَ على صفحتين في اليوم',
+      one: 'ابقَ على صفحة واحدة في اليوم',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -369,23 +406,136 @@ class AppLocalizationsAr extends AppLocalizations {
   String get eidTaperChoose => 'اختر عملًا تحافظ عليه';
 
   @override
-  String unitName(String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'pages': 'صفحات',
-      'verses': 'آيات',
-      'rakahs': 'ركعات',
-      'sessions': 'مرات',
-      'prayers': 'صلوات',
-      'fasts': 'أيام صيام',
-      'visits': 'زيارات',
-      'steps': 'خطوات',
-      'nights': 'ليالٍ',
-      'meals': 'وجبات',
-      'L': 'لتر',
+  String unitName(num count, String unit) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'صفحة',
+      many: 'صفحة',
+      few: 'صفحات',
+      two: 'صفحتان',
+      one: 'صفحة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'آية',
+      many: 'آية',
+      few: 'آيات',
+      two: 'آيتان',
+      one: 'آية',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ركعة',
+      many: 'ركعة',
+      few: 'ركعات',
+      two: 'ركعتان',
+      one: 'ركعة',
+    );
+    String _temp3 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'مرة',
+      many: 'مرة',
+      few: 'مرات',
+      two: 'مرتان',
+      one: 'مرة',
+    );
+    String _temp4 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'صلاة',
+      many: 'صلاة',
+      few: 'صلوات',
+      two: 'صلاتان',
+      one: 'صلاة',
+    );
+    String _temp5 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يوم صيام',
+      many: 'يوم صيام',
+      few: 'أيام صيام',
+      two: 'يوما صيام',
+      one: 'يوم صيام',
+    );
+    String _temp6 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'زيارة',
+      many: 'زيارة',
+      few: 'زيارات',
+      two: 'زيارتان',
+      one: 'زيارة',
+    );
+    String _temp7 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'خطوة',
+      many: 'خطوة',
+      few: 'خطوات',
+      two: 'خطوتان',
+      one: 'خطوة',
+    );
+    String _temp8 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ليلة',
+      many: 'ليلة',
+      few: 'ليالٍ',
+      two: 'ليلتان',
+      one: 'ليلة',
+    );
+    String _temp9 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'وجبة',
+      many: 'وجبة',
+      few: 'وجبات',
+      two: 'وجبتان',
+      one: 'وجبة',
+    );
+    String _temp10 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لتر',
+      many: 'لترًا',
+      few: 'لترات',
+      two: 'لتران',
+      one: 'لتر',
+    );
+    String _temp11 = intl.Intl.selectLogic(unit, {
+      'pages': '$_temp0',
+      'verses': '$_temp1',
+      'rakahs': '$_temp2',
+      'sessions': '$_temp3',
+      'prayers': '$_temp4',
+      'fasts': '$_temp5',
+      'visits': '$_temp6',
+      'steps': '$_temp7',
+      'nights': '$_temp8',
+      'meals': '$_temp9',
+      'L': '$_temp10',
       'ml': 'مل',
       'mg': 'ملغ',
       'other': '$unit',
     });
+    return '$_temp11';
+  }
+
+  @override
+  String yourPace(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'وتيرتك: $pages صفحة في اليوم',
+      many: 'وتيرتك: $pages صفحة في اليوم',
+      few: 'وتيرتك: $pages صفحات في اليوم',
+      two: 'وتيرتك: صفحتان في اليوم',
+      one: 'وتيرتك: صفحة واحدة في اليوم',
+    );
     return '$_temp0';
   }
 }

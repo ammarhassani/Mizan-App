@@ -1,14 +1,18 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/providers.dart';
+import 'package:mizan/app/ui_providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/enrollment_repository.dart';
 import 'package:mizan/data/repos/event_log.dart';
@@ -253,6 +257,8 @@ void main() {
     FakeViewPadding padding = const FakeViewPadding(top: 47, bottom: 34),
     PrayerSettings? settings,
     ContentBundle? bundle,
+    AsyncValue<ContentBundle>? contentValue,
+    List<Override> extra = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -286,7 +292,10 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(fake),
-          contentProvider.overrideWithValue(AsyncData(bundle ?? content)),
+          contentProvider.overrideWithValue(
+            contentValue ?? AsyncData(bundle ?? content),
+          ),
+          ...extra,
         ],
         child: const MizanApp(),
       ),
@@ -315,8 +324,11 @@ void main() {
     await settle(tester);
   }
 
-  /// The head card's primary action is hit-testable inside the screen.
-  void expectOnScreen(WidgetTester tester) {
+  /// The head card's primary action is reachable: scrolled to if the card
+  /// scrolls (a prayer past 2x, REVIEW 13), then hit-testable on screen.
+  Future<void> expectOnScreen(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(primaryKey));
+    await tester.pumpAndSettle();
     final f = find.byKey(primaryKey).hitTestable();
     expect(f, findsOneWidget);
     final r = tester.getRect(f);
@@ -672,11 +684,12 @@ void main() {
         head.top,
         greaterThan(tester.getRect(find.byKey(primaryKey)).bottom),
       );
+      // The dose's own time is in its head: two doses never look alike.
       expect(
-        find.descendant(of: below, matching: find.text('Metformin')),
+        find.descendant(of: below, matching: find.text('Metformin, 20:00')),
         findsOneWidget,
       );
-      expect(find.text('500 mg at 20:00').hitTestable(), findsOneWidget);
+      expect(find.text('500 mg').hitTestable(), findsOneWidget);
       expect(find.text('Open until 23:06').hitTestable(), findsOneWidget);
       for (final label in ['Taken', 'Skipped', 'Not sure']) {
         expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
@@ -726,10 +739,15 @@ void main() {
               scale: scale,
             );
             final taken = find.text(lang == 'en' ? 'Taken' : 'أخذتها');
+            await tester.ensureVisible(taken);
+            await tester.pumpAndSettle();
             expect(taken.hitTestable(), findsOneWidget);
             final r = tester.getRect(taken.hitTestable());
             expect(const Rect.fromLTWH(0, 0, 375, 812).intersect(r), r);
+            await tester.ensureVisible(find.byKey(beneathKey));
+            await tester.pumpAndSettle();
             expect(find.byKey(beneathKey).hitTestable(), findsOneWidget);
+            await expectOnScreen(tester);
             expect(
               find.descendant(
                 of: find.byKey(primaryKey).hitTestable(),
@@ -737,7 +755,6 @@ void main() {
               ),
               findsOneWidget,
             );
-            expectOnScreen(tester);
             expect(tester.takeException(), isNull);
           });
         }
@@ -885,7 +902,7 @@ void main() {
             amountType: AmountType.measure,
             unit: 'pages',
             target: 10,
-            quickAdds: const [2, 4],
+            quickAdds: const [1, 4],
           );
       await pump(
         tester,
@@ -897,6 +914,7 @@ void main() {
       expect(find.text('+4 pages'), findsNothing); // closed until asked
       await tap(tester, find.text('Log part'));
       expect(find.text('0 of 10 pages'), findsOneWidget);
+      expect(find.text('+1 page'), findsOneWidget); // one page, not "pages"
       await tap(tester, find.text('+4 pages'));
       final e = await last(tester);
       expect(
@@ -1247,7 +1265,46 @@ void main() {
       await tap(tester, find.text('Keep your 2 pages a day'));
       final e = await last(tester);
       expect(e.ref, const ItemRef.season('ramadan_khatma'));
+      expect(e.kind, EventKind.skipped);
+      expect(e.payload, {'keepFloor': true});
       expect(find.text('Ramadan khatma'), findsNothing);
+
+      // For the rest of Ramadan the card keeps the user's own pace, with
+      // no offer.
+      final next = at(12, 0, y: 2027, mo: 2, d: 10);
+      final nextDay = clock.mizanDayOf(next);
+      await pump(
+        tester,
+        next,
+        items: [fixture().firstWhere((i) => i.id == 'quran')],
+        events: [
+          ...await logged(tester),
+          prayed(
+            PrayerId.dhuhr,
+            at(11, 55, y: 2027, mo: 2, d: 10),
+            on: nextDay,
+          ),
+          ev(
+            at(5, 0, y: 2027, mo: 2, d: 10),
+            const ItemRef.season('ramadan_fast'),
+            EventKind.done,
+            key: key(const ItemRef.season('ramadan_fast'), 0, nextDay),
+          ),
+        ],
+        enrollments: {
+          'quran': const PathEnrollment(
+            itemId: 'quran',
+            pathId: 'quran_wird',
+            contentVersion: 1,
+            floor: 2,
+            startedOn: CivilDate(2027, 1, 1),
+          ),
+        },
+      );
+      expect(find.text('Ramadan khatma'), findsOneWidget);
+      expect(find.text('Your pace: 2 pages a day'), findsOneWidget);
+      expect(find.textContaining('Keep your'), findsNothing);
+      expect(find.textContaining('pages a day'), findsOneWidget);
     });
 
     testNow('eid_taper opens the taper choice', (tester) async {
@@ -1419,6 +1476,64 @@ void main() {
     expect(find.byType(ComingSoon), findsOneWidget); // Task 6 (R2)
   });
 
+  testNow('content that cannot be read shows the recovery screen, never a '
+      'bare wall', (tester) async {
+    await pump(
+      tester,
+      at(8, 5),
+      contentValue: AsyncError(
+        const FileSystemException('bad asset'),
+        StackTrace.empty,
+      ),
+      // As while the day's loader retries the content: still loading.
+      extra: [nowViewProvider.overrideWith((ref) => const Stream.empty())],
+    );
+    expect(find.byType(RecoveryScreen), findsOneWidget);
+  });
+
+  test('no lateness, guilt, loss or score word in any string of either '
+      'language, and no middle dot', () {
+    final en = RegExp(
+      r'\b(late|overdue|missed|streak|lose|lost|points?|xp|score)\b',
+      caseSensitive: false,
+    );
+    // Whole Arabic words (no letter on either side), with the clitics و ف
+    // ب ل and ال: late, lateness, missed, streak, points. Diacritics are
+    // dropped first, so تأخّر is تأخر.
+    final ar = RegExp(
+      '(?<![ء-ي])(?:[وفبل])?(?:ال)?'
+      '(متأخر[ةا]?|تأخر|تأخير|فات(?:ت|ك|تك)?|فائتة?|سلسلة|سلسلت(?:ك|ي|ه|ها)?|نقاط|نقطة)'
+      '(?![ء-ي])',
+    );
+    String plain(String s) => s.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
+    bool bad(String s) => en.hasMatch(s) || ar.hasMatch(plain(s));
+    for (final s in [
+      'You are late',
+      'Streak lost',
+      '+5 XP',
+      'متأخّر',
+      'فاتتك الصلاة',
+      'الصلاة الفائتة',
+      'سلسلتك',
+      'نقاط',
+    ]) {
+      expect(bad(s), isTrue, reason: s);
+    }
+    for (final s in ['سورة الفاتحة', 'ملفات', 'تأخذ', 'Translate']) {
+      expect(bad(s), isFalse, reason: s);
+    }
+    for (final f in ['app_en.arb', 'app_ar.arb']) {
+      final arb =
+          jsonDecode(File('lib/l10n/$f').readAsStringSync())
+              as Map<String, dynamic>;
+      for (final MapEntry(:key, :value) in arb.entries) {
+        if (key.startsWith('@')) continue;
+        expect(bad(value as String), isFalse, reason: '$f $key: $value');
+        expect(value, isNot(contains('·')), reason: '$f $key');
+      }
+    }
+  });
+
   testNow('copy scan: no lateness, guilt or score words, no middle dot', (
     tester,
   ) async {
@@ -1426,18 +1541,56 @@ void main() {
       r'\b(late|overdue|missed|streak|points?)\b',
       caseSensitive: false,
     );
-    final states = <(tz.TZDateTime, List<LogEvent>)>[
-      (at(8, 5), seed()),
-      (at(10, 30), seed()), // the passive dose
-      (at(12, 0), seed()),
-      (at(16, 5), [...seed(), prayed(PrayerId.asr, at(14, 50))]),
-      (at(20, 5), seed()),
-      (at(8, 5), [...seed(), took('metformin', 0, at(8, 1))]), // the end
-      (at(10, 30), [ev(at(15, 0, d: 11), item('quran'), EventKind.done)]),
+    Item preset(String id, double floor) =>
+        content.presets.toItem(id, id: id, startDate: from, floor: floor);
+    LogEvent state(String type, [Map<String, Object?> more = const {}]) => ev(
+      at(5, 0),
+      const ItemRef.none(),
+      EventKind.stateStarted,
+      payload: {'type': type, ...more},
+    );
+    final states = <(tz.TZDateTime, List<Item>?, List<LogEvent>)>[
+      (at(8, 5), null, seed()),
+      (at(10, 30), null, seed()), // the passive dose
+      (at(12, 0), null, seed()),
+      (at(16, 5), null, [...seed(), prayed(PrayerId.asr, at(14, 50))]),
+      (at(20, 5), null, seed()),
+      (at(8, 5), null, [...seed(), took('metformin', 0, at(8, 1))]), // end
+      (at(10, 30), null, [ev(at(15, 0, d: 11), item('quran'), EventKind.done)]),
+      (at(23, 16), const [], const []), // Pray it now
+      (at(12, 0), null, [...seed(), state('excused')]),
+      (
+        at(12, 0),
+        const [],
+        [
+          state('travelling', {'travelMode': 'staying'}),
+        ],
+      ),
+      (at(5, 30), null, [...seed(), prayed(PrayerId.fajr, at(5, 10))]),
+      (
+        at(6, 0),
+        fixture().where((i) => i.id == 'qiyam').toList(),
+        [
+          prayed(PrayerId.isha, at(18, 40, d: 13), on: day.addDays(-1)),
+          prayed(PrayerId.fajr, at(5, 10)),
+        ],
+      ), // a make-up
+      (
+        at(12, 0),
+        [preset('tasbih_after_prayer', 5), preset('rawatib', 6)],
+        [prayed(PrayerId.dhuhr, at(11, 55))],
+      ), // the After Dhuhr card
     ];
     for (final lang in ['en', 'ar']) {
-      for (final (now, events) in states) {
-        await pump(tester, now, events: events, lang: lang, arabicDigits: true);
+      for (final (now, items, events) in states) {
+        await pump(
+          tester,
+          now,
+          items: items,
+          events: events,
+          lang: lang,
+          arabicDigits: true,
+        );
         for (final t in tester.widgetList<Text>(find.byType(Text))) {
           final s = t.data ?? t.textSpan?.toPlainText() ?? '';
           expect(bad.hasMatch(s), isFalse, reason: s);
@@ -1488,7 +1641,7 @@ void main() {
       for (final lang in ['en', 'ar']) {
         testNow('$name ($lang, 375x812)', (tester) async {
           await pump(tester, now, events: events, lang: lang, scale: 2);
-          expectOnScreen(tester);
+          await expectOnScreen(tester);
           expect(tester.takeException(), isNull);
         });
       }
@@ -1504,10 +1657,119 @@ void main() {
           size: const Size(360, 640),
           padding: const FakeViewPadding(top: 24),
         );
-        expectOnScreen(tester);
+        await expectOnScreen(tester);
         await tap(tester, find.byKey(primaryKey).hitTestable());
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('past 2x a prayer card scrolls rather than shrink (REVIEW 13)', () {
+    /// The opening's floor, worked out here on its own: the name as the
+    /// opening's width scales it (never past its own size), in the band
+    /// below the crown.
+    double floorOf(WidgetTester tester, String name, Rect sky) {
+      final f = find.text(name);
+      final tp = TextPainter(
+        text: TextSpan(text: name, style: tester.widget<Text>(f).style),
+        textDirection: TextDirection.rtl,
+        textScaler: MediaQuery.textScalerOf(tester.element(f)),
+      )..layout();
+      final room = sky.width * (1 - 2 * nameMargin) - 2 * revealDepth;
+      final h = tp.height * math.min(1.0, room / tp.width) / (1 - crownShare);
+      tp.dispose();
+      return h;
+    }
+
+    final cases =
+        <String, (tz.TZDateTime, List<LogEvent>, String, List<String>)>{
+          // Dhuhr at work, the 08:00 dose beneath.
+          'prayer': (at(12, 0), seed(), 'الظهر', ['08:00']),
+          'prayer with a dose beneath': (
+            at(20, 5),
+            [...seed(), took('metformin', 0, at(8, 10))],
+            'العشاء',
+            ['20:00'],
+          ),
+          'Isha with both doses due': (
+            at(20, 5),
+            seed(),
+            'العشاء',
+            ['08:00', '20:00'],
+          ),
+        };
+    for (final MapEntry(key: name, value: (now, events, prayer, times))
+        in cases.entries) {
+      for (final (lang, size, scale) in [
+        ('ar', const Size(360, 640), 2.0),
+        ('en', const Size(375, 812), 2.0),
+        ('en', const Size(375, 812), 3.0),
+      ]) {
+        testNow('$name ($lang, ${size.width.round()}x'
+            '${size.height.round()}, ${scale}x)', (tester) async {
+          await pump(
+            tester,
+            now,
+            events: events,
+            lang: lang,
+            scale: scale,
+            size: size,
+            padding: size.height == 640
+                ? const FakeViewPadding(top: 24)
+                : const FakeViewPadding(top: 47, bottom: 34),
+          );
+          expect(tester.takeException(), isNull); // no overflow
+          final sky = tester.getRect(find.byKey(skyKey));
+          expect(
+            sky.height,
+            greaterThanOrEqualTo(floorOf(tester, prayer, sky) - .5),
+          );
+          final named = tester.getRect(find.text(prayer));
+          expect(sky.intersect(named), named, reason: '$named in $sky');
+
+          final taken = find.text(lang == 'en' ? 'Taken' : 'أخذتها');
+          expect(taken, findsNWidgets(times.length));
+          for (var i = 0; i < times.length; i++) {
+            // Each dose by its own time, then its answer, by scrolling.
+            final head = find.text(
+              lang == 'en'
+                  ? 'Metformin, ${times[i]}'
+                  : 'Metformin، ${times[i]}',
+            );
+            await tester.ensureVisible(head);
+            await tester.pumpAndSettle();
+            expect(head.hitTestable(), findsOneWidget);
+            await tester.ensureVisible(taken.at(i));
+            await tester.pumpAndSettle();
+            expect(taken.at(i).hitTestable(), findsOneWidget);
+          }
+          await expectOnScreen(tester); // Prayed, scrolled to
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testNow('while it scrolls, a drag scrolls: it never logs Prayed', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        at(20, 5),
+        lang: 'ar',
+        scale: 2,
+        size: const Size(360, 640),
+        padding: const FakeViewPadding(top: 24),
+      );
+      final before = (await logged(tester)).length;
+      await tester.fling(
+        find.byKey(cardKey),
+        const Offset(0, -400),
+        2500,
+        warnIfMissed: false,
+      );
+      await settle(tester);
+      expect(await logged(tester), hasLength(before));
+      expect(find.byType(PrayerOpening), findsOneWidget);
+    });
   });
 }

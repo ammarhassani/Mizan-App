@@ -10,7 +10,7 @@ import '../../../app/ui_providers.dart';
 import '../../../design/look.dart';
 import '../../../design/route.dart';
 import '../../../design/tokens.dart';
-import '../../app.dart' show ComingSoon;
+import '../../wall.dart';
 import 'card_input.dart';
 
 /// A Hijri-season card: worship, so the habit's frond (no crescent: the
@@ -61,15 +61,30 @@ class SeasonCard extends ConsumerWidget {
         ctx,
         ref.watch(enrollmentsProvider).value ?? const {},
       );
-      lines.add(l.khatmaPerDay(context.qty(plan.pagesPerDay)));
-      if (floor != null && plan.stretch) {
-        // No pressure: keeping one's own floor ends the card for today.
-        extra.add(
-          look.link(
-            l.keepPages(context.qty(floor)),
-            () => input.act(EventKind.skipped),
-          ),
-        );
+      // Once the user chose their own floor this Ramadan, the card keeps
+      // it, with no offer, until Eid.
+      final kept = ctx.events.forRef(card.ref).any((e) {
+        final eh = ctx.clock.hijriDaytime(e.mizanDay);
+        return e.kind == EventKind.skipped &&
+            e.payload['keepFloor'] == true &&
+            eh.year == h.year &&
+            eh.month == 9;
+      });
+      if (floor != null && kept) {
+        lines.add(l.yourPace(floor.round(), context.qty(floor)));
+      } else {
+        final pages = plan.pagesPerDay;
+        lines.add(l.khatmaPerDay(pages.round(), context.qty(pages)));
+        if (floor != null && plan.stretch) {
+          // No pressure: keeping one's own floor ends the card for today.
+          extra.add(
+            look.link(l.keepPages(floor.round(), context.qty(floor)), () {
+              if (input.claim()) {
+                input.log(EventKind.skipped, payload: {'keepFloor': true});
+              }
+            }),
+          );
+        }
       }
     }
     if (card.ref.id == 'eid_taper') {

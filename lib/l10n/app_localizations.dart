@@ -476,11 +476,11 @@ abstract class AppLocalizations {
   /// **'Then: {what}'**
   String thenOnly(String what);
 
-  /// How many more cards are due before the next prayer (2 or more).
+  /// How many more cards are due before the next prayer (2 or more); n is the number as written.
   ///
   /// In en, this message translates to:
-  /// **'{count} more before {prayer}'**
-  String moreBefore(String count, String prayer);
+  /// **'{count, plural, other{{n} more before {prayer}}}'**
+  String moreBefore(int count, String n, String prayer);
 
   /// Line under the Now screen: open items on Today's list.
   ///
@@ -512,11 +512,11 @@ abstract class AppLocalizations {
   /// **'{start}–{end}'**
   String timeSpan(String start, String end);
 
-  /// A task's own time and length.
+  /// A task's own time and length; count picks the form, minutes is the number as written.
   ///
   /// In en, this message translates to:
-  /// **'{time} for {minutes} min'**
-  String forMinutes(String time, String minutes);
+  /// **'{count, plural, other{{time} for {minutes} min}}'**
+  String forMinutes(int count, String time, String minutes);
 
   /// Where a habit stands on its path.
   ///
@@ -560,17 +560,17 @@ abstract class AppLocalizations {
   /// **'{done} of {max}'**
   String ofCount(String done, String max);
 
-  /// The Ramadan khatma plan.
+  /// The Ramadan khatma plan; count picks the form, pages is the number as written.
   ///
   /// In en, this message translates to:
-  /// **'{pages} pages a day'**
-  String khatmaPerDay(String pages);
+  /// **'{count, plural, =1{{pages} page a day} other{{pages} pages a day}}'**
+  String khatmaPerDay(int count, String pages);
 
   /// Offered when the khatma plan is far above the user's floor; no pressure.
   ///
   /// In en, this message translates to:
-  /// **'Keep your {pages} pages a day'**
-  String keepPages(String pages);
+  /// **'{count, plural, =1{Keep your {pages} page a day} other{Keep your {pages} pages a day}}'**
+  String keepPages(int count, String pages);
 
   /// Title of the fresh-start card on a new Hijri month.
   ///
@@ -584,11 +584,17 @@ abstract class AppLocalizations {
   /// **'Choose a habit to keep'**
   String get eidTaperChoose;
 
-  /// A unit's name; unknown units show as written.
+  /// A unit's name for count of it; a unit the user typed shows as written.
   ///
   /// In en, this message translates to:
-  /// **'{unit, select, pages{pages} verses{verses} rakahs{rak\'ahs} sessions{sessions} prayers{prayers} fasts{fasts} visits{visits} steps{steps} nights{nights} meals{meals} L{L} ml{ml} mg{mg} other{{unit}}}'**
-  String unitName(String unit);
+  /// **'{unit, select, pages{{count, plural, =1{page} other{pages}}} verses{{count, plural, =1{verse} other{verses}}} rakahs{{count, plural, =1{rak\'ah} other{rak\'ahs}}} sessions{{count, plural, =1{session} other{sessions}}} prayers{{count, plural, =1{prayer} other{prayers}}} fasts{{count, plural, =1{fast} other{fasts}}} visits{{count, plural, =1{visit} other{visits}}} steps{{count, plural, =1{step} other{steps}}} nights{{count, plural, =1{night} other{nights}}} meals{{count, plural, =1{meal} other{meals}}} L{{count, plural, =1{L} other{L}}} ml{ml} mg{mg} other{{unit}}}'**
+  String unitName(num count, String unit);
+
+  /// The khatma card once the user chose to keep their own floor this Ramadan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your pace: {pages} page a day} other{Your pace: {pages} pages a day}}'**
+  String yourPace(int count, String pages);
 }
 
 class _AppLocalizationsDelegate

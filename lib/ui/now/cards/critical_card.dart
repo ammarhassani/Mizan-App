@@ -57,14 +57,11 @@ class CriticalCard extends StatelessWidget {
 }
 
 /// A dose due while a prayer is open, written beneath the opening on a
-/// recessed [panel] (one piece, so no seams), in parts the prayer lays out
-/// on it: [head] (its name) and [foot] (its answers) always show; each of
-/// [lines] (the question, last taken) shows whole if there is room. The
-/// prayer is the one accent: these slabs are plain, Taken still first.
-({Widget panel, Widget head, List<Widget> lines, Widget foot}) beneath(
-  BuildContext context,
-  CardInput input,
-) {
+/// recessed panel with a shurafat edge: its name and its own time ("Metformin,
+/// 20:00": two doses never look alike), the question or the amount, when it
+/// was last taken, and its three answers. The prayer is the one accent:
+/// these slabs are plain, Taken still first.
+Widget beneath(BuildContext context, CardInput input) {
   final d = _Dose(context, input), look = Look.of(context), t = look.t;
   final l = context.l10n;
   final side = t.space(4);
@@ -73,51 +70,60 @@ class CriticalCard extends StatelessWidget {
     padding: EdgeInsetsDirectional.symmetric(horizontal: side),
     child: look.text(v, t.secondary),
   );
-  return (
-    panel: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ShurafatEdge(look.shade, height: edge),
-        Expanded(child: ColoredBox(color: look.shade)),
-      ],
-    ),
-    head: Padding(
-      key: beneathKey,
-      padding: EdgeInsetsDirectional.fromSTEB(side, edge + t.space(1), side, 0),
-      child: Row(
-        children: [
-          look.mark(MizanKind.intake, size: 20),
-          look.gap(2),
-          Expanded(
-            child: look.text(
-              input.item.name,
-              t.body,
-              weight: FontWeight.w600,
-              display: true,
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ShurafatEdge(look.shade, height: edge),
+      ColoredBox(
+        color: look.shade,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              key: beneathKey,
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side,
+                t.space(1),
+                side,
+                0,
+              ),
+              child: Row(
+                children: [
+                  look.mark(MizanKind.intake, size: 20),
+                  look.gap(2),
+                  Expanded(
+                    child: look.text(
+                      context.joinList([
+                        input.item.name,
+                        context.hm(input.due!),
+                      ]),
+                      t.body,
+                      weight: FontWeight.w600,
+                      display: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            if (d.question ?? d.amount case final q?) line(q),
+            if (d.last case final last?) line(last),
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side,
+                t.space(1),
+                side,
+                t.space(3),
+              ),
+              child: even([
+                look.slab(l.taken, d.taken, small: true, fit: true),
+                look.slab(d.no, d.skipped, small: true, fit: true),
+                look.slab(l.notSure, d.notSure, small: true, fit: true),
+              ], look.gap(2)),
+            ),
+          ],
+        ),
       ),
-    ),
-    // The question names the dose by its time; the amount is on the full
-    // card.
-    lines: [
-      if (d.question ?? d.line case final q?) line(q),
-      if (d.last case final last?) line(last),
     ],
-    foot: Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        side,
-        t.space(1),
-        side,
-        t.space(3),
-      ),
-      child: even([
-        look.slab(l.taken, d.taken, small: true, fit: true),
-        look.slab(d.no, d.skipped, small: true, fit: true),
-        look.slab(l.notSure, d.notSure, small: true, fit: true),
-      ], look.gap(2)),
-    ),
   );
 }
 
@@ -131,11 +137,11 @@ class _Dose {
     passive = !now.isBefore(due.add(kCriticalFollowUp));
     final dose = item.details['dose'] as num?;
     final unit = item.details['doseUnit'] as String?;
-    final amount = dose == null
+    amount = dose == null
         ? null
         : unit == null
         ? context.qty(dose)
-        : '${context.qty(dose)} ${l.unitName(unit)}';
+        : '${context.qty(dose)} ${l.unitName(dose, unit)}';
     final time = input.timingPhrase(context);
     final taken = ctx.events
         .forRef(ItemRef.item(item.id))
@@ -169,7 +175,7 @@ class _Dose {
   final CardInput input;
   late final bool passive;
   String? last;
-  late final String? question, line;
+  late final String? question, line, amount;
   late final String no;
 
   void taken() => input.act(EventKind.taken);
