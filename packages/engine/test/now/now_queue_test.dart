@@ -149,6 +149,7 @@ void main() {
     occurrenceKey: key('doctor'),
     start: t(14, 15),
     deadline: t(14, 16).add(kFixedGrace),
+    dueAt: t(14, 16),
   );
   TodayEntry entry(
     String id, {
@@ -175,7 +176,7 @@ void main() {
     );
   });
 
-  test('08:05: metformin only; vitamin D ends inside work, dropped', () {
+  test('08:05: metformin only; vitamin D ends inside work, listed', () {
     final events = [
       pick('errand'),
       ev(
@@ -206,6 +207,7 @@ void main() {
         occurrenceKey: key('metformin'),
         start: t(14, 8),
         deadline: pd().nextFajr,
+        dueAt: t(14, 8),
       ),
     ]);
     expect(q.banner, AxiomBanner('work', until: t(14, 16)));
@@ -214,12 +216,14 @@ void main() {
       TodaysList(
         intake: [
           entry('creatine', logged: 1, done: true),
+          // Its window lies wholly inside work: Today's list (REVIEW 19).
+          entry('vitamin_d'),
           entry('water', logged: 1.25, target: 3),
         ],
         tasks: [entry('errand')],
       ),
     );
-    expect(q.todaysList.openCount, 2);
+    expect(q.todaysList.openCount, 3);
 
     final allowed = [
       for (final i in fixture)

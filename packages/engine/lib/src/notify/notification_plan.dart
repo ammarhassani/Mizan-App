@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -9,8 +11,10 @@ import '../model/event.dart';
 import '../model/item.dart';
 import '../now/day_context.dart';
 import '../now/now_queue.dart';
+import '../now/now_types.dart';
 import '../schedule/axioms.dart';
 import '../schedule/occurrences.dart';
+import '../schedule/repeat_eval.dart';
 
 /// Channels in priority order: earlier channels survive the budget first.
 enum NotificationChannel { critical, task, adhan, digest, axiom }
@@ -77,11 +81,15 @@ final class NotificationPrefs {
   final List<PrayerId> digestAfter;
   final bool axiomStartReminder, calmMode;
 
+  /// A passive "muhasabah" reminder at Isha + [kMuhasabahDelay].
+  final bool muhasabahReminder;
+
   NotificationPrefs({
     Map<PrayerId, bool> adhan = const {},
     List<PrayerId>? digestAfter,
     this.axiomStartReminder = false,
     this.calmMode = false,
+    this.muhasabahReminder = false,
   }) : adhan = {for (final p in PrayerId.values) p: adhan[p] ?? false},
        digestAfter = List.unmodifiable({
          ...digestAfter ??
@@ -95,11 +103,13 @@ final class NotificationPrefs {
     List<PrayerId>? digestAfter,
     bool? axiomStartReminder,
     bool? calmMode,
+    bool? muhasabahReminder,
   }) => NotificationPrefs(
     adhan: adhan ?? this.adhan,
     digestAfter: digestAfter ?? this.digestAfter,
     axiomStartReminder: axiomStartReminder ?? this.axiomStartReminder,
     calmMode: calmMode ?? this.calmMode,
+    muhasabahReminder: muhasabahReminder ?? this.muhasabahReminder,
   );
 
   Map<String, Object?> toJson() => {
@@ -107,6 +117,7 @@ final class NotificationPrefs {
     'digestAfter': [for (final p in digestAfter) p.name],
     'axiomStartReminder': axiomStartReminder,
     'calmMode': calmMode,
+    'muhasabahReminder': muhasabahReminder,
   };
 
   static NotificationPrefs fromJson(Map<String, Object?> j) {
@@ -121,6 +132,7 @@ final class NotificationPrefs {
           : [for (final n in digests) PrayerId.values.byName(n as String)],
       axiomStartReminder: j['axiomStartReminder'] as bool? ?? false,
       calmMode: j['calmMode'] as bool? ?? false,
+      muhasabahReminder: j['muhasabahReminder'] as bool? ?? false,
     );
   }
 
@@ -130,18 +142,21 @@ final class NotificationPrefs {
       const MapEquality<PrayerId, bool>().equals(other.adhan, adhan) &&
       const ListEquality<PrayerId>().equals(other.digestAfter, digestAfter) &&
       other.axiomStartReminder == axiomStartReminder &&
-      other.calmMode == calmMode;
+      other.calmMode == calmMode &&
+      other.muhasabahReminder == muhasabahReminder;
   @override
   int get hashCode => Object.hash(
     const MapEquality<PrayerId, bool>().hash(adhan),
     const ListEquality<PrayerId>().hash(digestAfter),
     axiomStartReminder,
     calmMode,
+    muhasabahReminder,
   );
   @override
   String toString() =>
       'NotificationPrefs(adhan: $adhan, digestAfter: $digestAfter, '
-      'axiomStartReminder: $axiomStartReminder, calmMode: $calmMode)';
+      'axiomStartReminder: $axiomStartReminder, calmMode: $calmMode, '
+      'muhasabahReminder: $muhasabahReminder)';
 }
 
 const _answered = {
@@ -283,36 +298,79 @@ List<PlannedNotification> planNotifications({
       final end = i + 1 < digests.length
           ? digests[i + 1].$2
           : clock.mizanDayWindow(day).end;
-      final timedCount = timed.where((e) {
-        final (o, item) = e;
-        final s = o.start!;
-        return !hidden(item) &&
-            (item.kind == ItemKind.habit && item.mode != ItemMode.graduated ||
-                item.kind == ItemKind.intake && !item.critical) &&
-            !s.isBefore(t) &&
-            s.isBefore(end) &&
-            !answered(o.key);
-      }).length;
+      // Open items by occurrence, in queue order: timed habits (unless the
+      // day is already counted), then timed non-critical intake, then
+      // Today's list (an axiom-held item is in both, counted once).
+      final open = <String, Item>{};
+      for (final (o, item)
+          in timed
+              .where((e) {
+                final (o, item) = e;
+                final s = o.start!;
+                return !hidden(item) &&
+                    (item.kind == ItemKind.habit &&
+                            item.mode != ItemMode.graduated &&
+                            !creditedOn(
+                              ctx.items[o.ref.id]!,
+                              day,
+                              ctx.events,
+                              clock,
+                            ) ||
+                        item.kind == ItemKind.intake && !item.critical) &&
+                    !s.isBefore(t) &&
+                    s.isBefore(end) &&
+                    !answered(o.key);
+              })
+              .sorted((a, b) {
+                final k =
+                    NowCard.of(a.$1, a.$2).level.index -
+                    NowCard.of(b.$1, b.$2).level.index;
+                if (k != 0) return k;
+                final e = a.$1.end!.compareTo(b.$1.end!);
+                return e != 0 ? e : a.$1.key.compareTo(b.$1.key);
+              })) {
+        open[o.key] = item;
+      }
       // Open Today's-list entries, minus graduated habits and hidden items.
       final list = buildNowQueue(t, ctx).todaysList;
-      final listCount = [...list.intake, ...list.habits, ...list.tasks].where((
-        e,
-      ) {
+      for (final e in [...list.intake, ...list.habits, ...list.tasks]) {
         final item = ctx.items[e.ref.id]?.at(day);
-        return !e.done &&
+        if (!e.done &&
             item != null &&
             item.mode != ItemMode.graduated &&
-            !hidden(item);
-      }).length;
-      final count = listCount + timedCount;
-      if (count == 0) continue;
+            !hidden(item)) {
+          open.putIfAbsent(e.occurrenceKey, () => item);
+        }
+      }
+      if (open.isEmpty) continue;
       add(
         PlannedNotification(
           id: 'digest|${day.toIso()}|${p.name}',
           channel: NotificationChannel.digest,
           at: t,
           templateId: 'digest',
-          args: {'count': '$count'},
+          args: {
+            'count': '${open.length}',
+            // Red line 4: a critical intake is never named here.
+            'names': jsonEncode(
+              [
+                for (final i in open.values)
+                  if (!i.critical) i.name,
+              ].take(3).toList(),
+            ),
+          },
+          level: InterruptionLevel.passive,
+        ),
+      );
+    }
+
+    if (prefs.muhasabahReminder) {
+      add(
+        PlannedNotification(
+          id: 'muhasabah|${day.toIso()}',
+          channel: NotificationChannel.digest,
+          at: pd.start[PrayerId.isha]!.add(kMuhasabahDelay),
+          templateId: 'muhasabah',
           level: InterruptionLevel.passive,
         ),
       );

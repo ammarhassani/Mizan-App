@@ -3,6 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../core/civil_date.dart';
+import '../core/time_window.dart';
 import '../grace/state_periods.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
@@ -48,6 +49,19 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   // A prayer break is part of its axiom (R56).
   final segment = axiomDay.segmentAt(now), brk = axiomDay.breakAt(now);
   final axiomId = segment?.axiomId ?? brk?.axiomId;
+  // Each axiom's spans today: its segments and breaks, joined.
+  final spans = <(String, TimeWindow)>[];
+  for (final (id, w) in [
+    for (final s in axiomDay.segments) (s.axiomId, s.window),
+    for (final b in axiomDay.breaks) (b.axiomId, b.window),
+  ]..sort((a, b) => a.$2.start.compareTo(b.$2.start))) {
+    final i = spans.lastIndexWhere((s) => s.$1 == id);
+    if (i < 0 || w.start.isAfter(spans[i].$2.end)) {
+      spans.add((id, w));
+    } else if (w.end.isAfter(spans[i].$2.end)) {
+      spans[i] = (id, TimeWindow(spans[i].$2.start, w.end));
+    }
+  }
 
   bool open(tz.TZDateTime start, tz.TZDateTime end) =>
       !now.isBefore(start) && now.isBefore(end);
@@ -74,8 +88,14 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     quranInExcused: settings.quranInExcused,
   );
 
-  // R49: amounts over the item's period; a bare `done` counts 1.
-  TodayEntry entry(Item item, String key, AnytimePeriod period) {
+  // R49: amounts over the item's period; a bare `done` counts 1. An entry
+  // for one timed occurrence counts only what was logged [onKey].
+  TodayEntry entry(
+    Item item,
+    String key,
+    AnytimePeriod period, {
+    bool onKey = false,
+  }) {
     final from = switch (period) {
       AnytimePeriod.day => day,
       AnytimePeriod.week => weekStartOf(day, weekStart),
@@ -83,7 +103,9 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     };
     var logged = 0.0, anyDone = false;
     for (final e in events.forRef(ItemRef.item(item.id))) {
-      if (e.mizanDay.compareTo(from) < 0 || e.mizanDay.compareTo(day) > 0) {
+      if (e.mizanDay.compareTo(from) < 0 ||
+          e.mizanDay.compareTo(day) > 0 ||
+          (onKey && e.occurrenceKey != key)) {
         continue;
       }
       // A critical dose's `taken` counts as `done` (R64).
@@ -148,7 +170,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     );
   }
 
-  for (final o in expandOccurrences(
+  final occurrences = expandOccurrences(
     day,
     items: histories,
     clock: clock,
@@ -156,8 +178,11 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     weekStart: weekStart,
     travelling: road,
     coveredBySick: sick,
-  )) {
-    final item = ctx.items[o.ref.id]!.at(day)!;
+  );
+  bool answered(String key) =>
+      events.forOccurrence(key).any((e) => _answered.contains(e.kind));
+  for (final o in occurrences) {
+    final h = ctx.items[o.ref.id]!, item = h.at(day)!;
     final kind = item.kind, cov = coverage(item);
     if (cov == Coverage.hidden) continue;
     // R50: tasks without a time join only as picks or on their deadline.
@@ -170,30 +195,74 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       );
       continue;
     }
-    final level = item.critical
-        ? Ladder.criticalIntake
-        : switch (kind) {
-            ItemKind.task => Ladder.timedTask,
-            ItemKind.habit => Ladder.timedHabit,
-            _ => Ladder.timedIntake,
-          };
-    // Critical intake stays until answered or the Mizan day ends.
+    final card = NowCard.of(o, item, optional: cov == Coverage.optional);
+    // REVIEW 19: a timed habit or intake whose window lies wholly inside one
+    // axiom's span, not allowed during it, is on Today's list from that
+    // span's start, never a card.
+    if (card.level.index > Ladder.timedTask.index) {
+      final held = spans
+          .where(
+            (s) =>
+                !item.allowedDuring.contains(s.$1) &&
+                !o.start!.isBefore(s.$2.start) &&
+                !o.end!.isAfter(s.$2.end),
+          )
+          .firstOrNull;
+      if (held != null) {
+        if (!now.isBefore(held.$2.start)) {
+          (kind == ItemKind.intake ? intake : habits).add(
+            entry(item, o.key, AnytimePeriod.day, onKey: true),
+          );
+        }
+        continue;
+      }
+    }
+    // Critical intake stays until answered or the Mizan day ends, or until
+    // a later dose of the item is answered. A counted habit stops
+    // prompting (spec §6.7).
     if (!open(o.start!, item.critical ? pd.nextFajr : o.end!) ||
         hidden(o.key, _answered) ||
-        deferred(level, item.allowedDuring)) {
+        deferred(card.level, item.allowedDuring) ||
+        occurrences.any(
+          (x) =>
+              x.ref == o.ref &&
+              x.start != null &&
+              x.start!.isAfter(o.start!) &&
+              answered(x.key),
+        ) ||
+        (kind == ItemKind.habit && creditedOn(h, day, events, clock))) {
       continue;
     }
-    cards.add(
-      NowCard(
-        level: level,
-        ref: o.ref,
-        occurrenceKey: o.key,
-        start: o.start,
-        deadline: o.end,
-        optional: cov == Coverage.optional,
-      ),
-    );
+    cards.add(card);
   }
+
+  // Last night's night wird, unless it was credited or covered: offered
+  // between Fajr and Dhuhr (Muslim 747).
+  final missed = day.addDays(-1);
+  final makeUps = [
+    for (final h in histories)
+      if (isLiveOn(h, day) &&
+          makeUpOpen(h, missed, now, clock) &&
+          isDueOn(
+            h,
+            missed,
+            clock: clock,
+            events: events,
+            all: ctx.items,
+            weekStart: weekStart,
+          ) &&
+          !creditedOn(h, missed, events, clock) &&
+          coverageForItem(
+                h.at(missed)!,
+                missed,
+                periods,
+                clock,
+                quranInExcused: settings.quranInExcused,
+              ) ==
+              Coverage.none &&
+          coverage(h.at(day)!) != Coverage.hidden)
+        MakeUp(ItemRef.item(h.id), missed),
+  ];
 
   // Tasks: picks (capped, in pick order) plus open tasks due by today.
   bool untimedTask(String id) {
@@ -330,5 +399,6 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     nextPrayerAt: next == null ? pd.nextFajr : pd.start[next]!,
     // A gap of at least one missed day (§6.2).
     welcomeBack: lastDay != null && lastDay.compareTo(day.addDays(-1)) < 0,
+    makeUps: makeUps,
   );
 }

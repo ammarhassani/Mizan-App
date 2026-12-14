@@ -206,7 +206,7 @@ void main() {
     final d = plan(from, [
       water,
     ]).where((n) => n.channel == NotificationChannel.digest).first;
-    expect(d.args, {'count': '1'});
+    expect(d.args, {'count': '1', 'names': '["water"]'});
     expect(d.level, InterruptionLevel.passive);
     expect(d.exact, isFalse);
     expect(

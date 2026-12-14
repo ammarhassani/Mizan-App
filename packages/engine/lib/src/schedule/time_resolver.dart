@@ -83,6 +83,12 @@ final class TimeResolver {
   }
 }
 
+/// An event payload's 'H:MM' as a clock time; null when it is not one.
+ClockRef? clockRefOf(Object? v) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch('$v');
+  return m == null ? null : ClockRef(int.parse(m[1]!), int.parse(m[2]!));
+}
+
 /// [a]'s place in the prayer day; a prayer's end is just before the next
 /// prayer. Null for axiom and item anchors.
 int? _order(AnchorRef a) => switch (a) {

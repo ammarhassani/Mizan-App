@@ -348,13 +348,13 @@ void main() {
     await tester.tap(find.byKey(primary)); // Taken
     await tester.pumpAndSettle();
     expect(find.text("Today's list"), findsOneWidget);
-    expect(find.text('4 of 4 left'), findsOneWidget);
+    expect(find.text('5 of 5 left'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('later')));
     await tester.pumpAndSettle();
     expect(find.text('Done until Dhuhr'), findsOneWidget);
     expect(find.text('Then: Dhuhr at 11:48'), findsOneWidget);
-    expect(find.text("Today's list, 4 left"), findsOneWidget);
+    expect(find.text("Today's list, 5 left"), findsOneWidget);
     final before = List.of(s.events);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pumpAndSettle();
@@ -364,7 +364,7 @@ void main() {
     // Today's list stays reachable from the end card.
     await tester.tap(find.byKey(primary));
     await tester.pumpAndSettle();
-    expect(find.text('4 of 4 left'), findsOneWidget);
+    expect(find.text('5 of 5 left'), findsOneWidget);
   });
 
   testWidgets("Today's list: quick-add 250 ml raises water to 0.25 / 3 L", (
@@ -395,7 +395,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(s.events.last.kind, EventKind.done);
     expect(s.events.last.ref, item('creatine'));
-    expect(find.text('3 of 4 left'), findsOneWidget);
+    expect(find.text('4 of 5 left'), findsOneWidget);
   });
 
   testWidgets('welcome back: after the open prayer, warm, dismissible', (
@@ -493,7 +493,7 @@ void main() {
     await pump(tester, s);
     // The dose is already beneath the opening: the next prayer instead.
     expect(then(), 'Then: Asr at 14:47');
-    expect(list(), "Today's list, 4 left");
+    expect(list(), "Today's list, 5 left");
 
     // A card still to come shows its own time (the Doctor at 16:30).
     final t = stateAt(15, 45)..log(prayer(PrayerId.asr), EventKind.done);
@@ -511,7 +511,7 @@ void main() {
 
     await pump(tester, stateAt(12, 0), lang: Lang.ar);
     expect(then(), 'بعدها: العصر الساعة ١٤:٤٧');
-    expect(list(), 'قائمة اليوم، بقي ٤');
+    expect(list(), 'قائمة اليوم، بقي ٥');
   });
 
   testWidgets("a fully ticked Today's list is gone; the end card follows", (
@@ -677,7 +677,7 @@ void main() {
         Directionality.of(tester.element(find.byKey(card))),
         TextDirection.rtl,
       );
-      expect(find.text('بقي ٤ من ٤'), findsOneWidget);
+      expect(find.text('بقي ٥ من ٥'), findsOneWidget);
       await tester.tap(find.byKey(primary));
       await tester.pumpAndSettle();
       expect(find.text(longName), findsOneWidget);

@@ -59,6 +59,10 @@ enum EventKind {
   stateEnded,
   wellbeingCheck,
   undo,
+
+  /// One item occurrence moved on its Mizan day ("Just today"): payload
+  /// `{'start': 'H:MM'}`, its new own time.
+  moved,
 }
 
 /// [t] as a plain UTC `DateTime`: a `TZDateTime` (even in UTC) never equals

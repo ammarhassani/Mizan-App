@@ -41,6 +41,13 @@ void main() {
       planNotifications,
       NotificationPrefs.new,
       kTagFajrSunnah,
+      // Plan 04, Task 1.
+      dayReview,
+      DayReview.new,
+      MakeUp.new,
+      NowCard.of,
+      EventKind.moved,
+      kMuhasabahDelay,
     ];
     expect(refs, everyElement(isNotNull));
   });

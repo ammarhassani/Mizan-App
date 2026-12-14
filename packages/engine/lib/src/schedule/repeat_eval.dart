@@ -39,8 +39,9 @@ bool _due(
   EffectiveEvents events,
   Map<String, ItemHistory> all,
   int weekStart,
-  Set<String> visited,
-) {
+  Set<String> visited, {
+  bool friday = true,
+}) {
   if (!isLiveOn(h, d)) return false;
   final item = h.at(d)!;
   // A timing is structurally absent when its anchor can't happen today: an
@@ -56,7 +57,7 @@ bool _due(
           _due(all[axiomId]!, d, clock, events, all, weekStart, {
             ...visited,
             h.id,
-          }),
+          }, friday: friday),
     ItemDoneAnchor(:final itemId) =>
       events
           .forRef(ItemRef.item(itemId))
@@ -74,7 +75,7 @@ bool _due(
         AfterEventTiming(:final anchor, :final deadline) =>
           happens(anchor) && resolves(deadline),
       } &&
-      !fastTimingHeld(h, item, t, d, clock: clock, events: events);
+      !_held(h, item, t, d, clock, events, friday ? all : null, weekStart);
   final byRule = switch (item.repeat) {
     // Open untimed tasks roll forward; the day they're done is still a due
     // day. A timed one (appointment) is due only on its date (R57).
@@ -108,7 +109,16 @@ bool _due(
     LinkedRepeat(:final itemId) =>
       visited.add(h.id) &&
           all[itemId] != null &&
-          _due(all[itemId]!, d, clock, events, all, weekStart, visited),
+          _due(
+            all[itemId]!,
+            d,
+            clock,
+            events,
+            all,
+            weekStart,
+            visited,
+            friday: friday,
+          ),
   };
   return byRule && item.timings.any(present);
 }
@@ -117,9 +127,9 @@ bool _due(
 /// so that timing is absent today (a non-`fast` item: never). A fast is
 /// held on Eid and Tashriq (Bukhari 1990, Muslim 1141); a voluntary one
 /// from 16 Sha'ban for one who does not already keep it (D5) and in Ramadan,
-/// whose fast is the obligatory one; a [kTagRamadan] one outside Ramadan.
-/// Each timing is judged alone, so suhoor and iftar in one item keep the
-/// last iftar of Ramadan.
+/// whose fast is the obligatory one, and on a lone Friday ([_loneFriday]);
+/// a [kTagRamadan] one outside Ramadan. Each timing is judged alone, so
+/// suhoor and iftar in one item keep the last iftar of Ramadan.
 bool fastTimingHeld(
   ItemHistory h,
   Item item,
@@ -127,7 +137,22 @@ bool fastTimingHeld(
   CivilDate d, {
   required DayClock clock,
   required EffectiveEvents events,
-}) {
+  required Map<String, ItemHistory> all,
+  required int weekStart,
+}) => _held(h, item, t, d, clock, events, all, weekStart);
+
+/// [fastTimingHeld]; with no [all] (judging a neighbour of a Friday) the
+/// lone-Friday rule is skipped, so it never recurses.
+bool _held(
+  ItemHistory h,
+  Item item,
+  Timing t,
+  CivilDate d,
+  DayClock clock,
+  EffectiveEvents events,
+  Map<String, ItemHistory>? all,
+  int weekStart,
+) {
   if (!item.tags.contains(kTagFast)) return false;
   final f = _served(t, d, clock);
   final hj = clock.hijriDaytime(f);
@@ -136,7 +161,39 @@ bool fastTimingHeld(
       (voluntary && _shabanHeld(h, f, hj, events, clock)) ||
       (item.tags.contains(kTagRamadan)
           ? !hj.isRamadan
-          : voluntary && hj.isRamadan);
+          : voluntary &&
+                (hj.isRamadan ||
+                    (all != null &&
+                        _loneFriday(f, hj, clock, events, all, weekStart))));
+}
+
+/// Bukhari 1985: no voluntary fast on Friday [f] alone. It stands when the
+/// user keeps a fast the day before or after: a `fast` item due then, or,
+/// for an "n a week" one, done then. It also stands when the Friday is a
+/// fast kept for its date, a White Day, Arafah or Ashura (Muslim 1144;
+/// Ibn Baz, fatwas 11925 and 14274).
+bool _loneFriday(
+  CivilDate f,
+  HijriDate hj,
+  DayClock clock,
+  EffectiveEvents events,
+  Map<String, ItemHistory> all,
+  int weekStart,
+) {
+  if (f.weekday != DateTime.friday ||
+      (hj.day >= 13 && hj.day <= 15) ||
+      (hj.month == 12 && hj.day == 9) ||
+      (hj.month == 1 && hj.day == 10)) {
+    return false;
+  }
+  bool keeps(CivilDate x) => all.values.any((g) {
+    final i = g.at(x);
+    if (i == null || !i.tags.contains(kTagFast)) return false;
+    return i.repeat is TimesPerRepeat
+        ? creditedOn(g, x, events, clock)
+        : _due(g, x, clock, events, all, weekStart, {}, friday: false);
+  });
+  return !keeps(f.addDays(-1)) && !keeps(f.addDays(1));
 }
 
 /// The day whose fast timing [t] on Mizan day [d] serves: the next day's
@@ -235,13 +292,8 @@ Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
         sums[d] = (sums[d] ?? 0) + (ev.amount ?? 0);
       case EventKind.madeUp:
         final missed = d.addDays(-1);
-        final item = h.at(missed);
-        final p = clock.prayerDay(d).start;
         if (ev.payload['targetMizanDay'] == missed.toIso() &&
-            item != null &&
-            _night(item) &&
-            !ev.occurredAtUtc.isBefore(p[PrayerId.fajr]!) &&
-            ev.occurredAtUtc.isBefore(p[PrayerId.dhuhr]!)) {
+            makeUpOpen(h, missed, ev.occurredAtUtc, clock)) {
           days.add(missed);
         }
       default:
@@ -255,6 +307,13 @@ Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
   return days;
 }
 
-/// A night wird: tagged [kTagNight] (qiyam, witr). An Isha timing alone
-/// (bedtime, Isha's Sunnah) is not one.
-bool _night(Item i) => i.tags.contains(kTagNight);
+/// Whether [h]'s night [missed] can be made up at [at]: it was a night wird
+/// that night, tagged [kTagNight] (qiyam, witr; an Isha timing alone, as
+/// bedtime or Isha's Sunnah, is not one), and [at] is between Fajr and
+/// Dhuhr the next morning (spec §6.9, Muslim 747).
+bool makeUpOpen(ItemHistory h, CivilDate missed, DateTime at, DayClock clock) {
+  final p = clock.prayerDay(missed.addDays(1)).start;
+  return h.at(missed)?.tags.contains(kTagNight) == true &&
+      !at.isBefore(p[PrayerId.fajr]!) &&
+      at.isBefore(p[PrayerId.dhuhr]!);
+}

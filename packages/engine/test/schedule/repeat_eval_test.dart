@@ -392,6 +392,74 @@ void main() {
       expect(due(iftar, eid), isFalse);
     });
 
+    group('no lone-Friday voluntary fast (Bukhari 1985, Muslim 1144)', () {
+      const fri = CivilDate(2026, 12, 18); // 9 Rajab 1448
+      ItemHistory fast(String id, RepeatRule r, {List<Timing>? timings}) => h(
+        id,
+        r,
+        tags: {kTagFast},
+        habitClass: HabitClass.worshipVoluntary,
+        timings: timings ?? const [AnytimeTiming(AnytimePeriod.day)],
+      );
+      final friday = fast('fri', const WeekdaysRepeat({DateTime.friday}));
+
+      test('not due on a Friday with no fast on Thursday or Saturday', () {
+        expect(fri.weekday, DateTime.friday);
+        expect(due(friday, fri), isFalse);
+        expect(due(friday, fri.addDays(7)), isFalse);
+        // A life habit tagged fast, or any habit untagged, is not held.
+        expect(
+          due(h('f', const WeekdaysRepeat({5}), tags: {kTagFast}), fri),
+          isTrue,
+        );
+        expect(
+          due(
+            h(
+              'f',
+              const WeekdaysRepeat({5}),
+              habitClass: HabitClass.worshipVoluntary,
+            ),
+            fri,
+          ),
+          isTrue,
+        );
+      });
+
+      test('due when the user keeps Thursday or Saturday too', () {
+        expect(due(fast('f', const WeekdaysRepeat({5, 6})), fri), isTrue);
+        final thursday = fast('thu', const WeekdaysRepeat({DateTime.thursday}));
+        expect(due(friday, fri, others: [thursday]), isTrue);
+        // A flexible "n a week" counts Thursday only once it is fasted.
+        final twice = fast('twice', const TimesPerRepeat(2, RepeatPeriod.week));
+        expect(due(twice, fri), isFalse);
+        expect(
+          due(
+            twice,
+            fri,
+            events: [ev('t', 'twice', fri.addDays(-1), EventKind.done)],
+          ),
+          isTrue,
+        );
+      });
+
+      test('due on a Friday that is a White Day, Arafah or Ashura', () {
+        for (final (day, hijri) in [
+          (const CivilDate(2027, 11, 12), '1449-06-13'),
+          (const CivilDate(2030, 4, 12), '1451-12-09'),
+          (const CivilDate(2031, 5, 2), '1453-01-10'),
+        ]) {
+          expect(clock.hijriDaytime(day).toIso(), hijri);
+          final f = fast('f', WeekdaysRepeat({day.weekday}));
+          expect(due(f, day), isTrue, reason: hijri);
+        }
+      });
+
+      test('a suhoor for Friday on Thursday night does not loop', () {
+        final s = fast('s', const DailyRepeat(), timings: suhoorAt);
+        expect(due(s, fri.addDays(-1)), isTrue);
+      });
+    });
+
     test('ramadan-tagged fasts are due only for a Ramadan fast', () {
       const tags = {kTagFast, kTagRamadan};
       final ramadan = on(9, 1);

@@ -86,12 +86,8 @@ AxiomDay axiomDayFor(
 
     final blocks = <(tz.TZDateTime, tz.TZDateTime)>[];
     if (ex != null) {
-      ClockRef? hm(Object? v) {
-        final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch('$v');
-        return m == null ? null : ClockRef(int.parse(m[1]!), int.parse(m[2]!));
-      }
-
-      final s = hm(ex.payload['start']), e = hm(ex.payload['end']);
+      final s = clockRefOf(ex.payload['start']);
+      final e = clockRefOf(ex.payload['end']);
       if (s != null && e != null) {
         blocks.add((
           clock.resolveClock(mizanDay, s),
@@ -127,19 +123,13 @@ AxiomDay axiomDayFor(
       for (final (p, ps) in prayers) {
         if (!block.contains(ps)) continue;
         var t = ps;
-        final cfg = breakAt is Map ? breakAt[p.name] : null;
-        if (cfg is String) {
-          final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(cfg);
-          if (m != null) {
-            final c = clock.resolveClock(
-              mizanDay,
-              ClockRef(int.parse(m[1]!), int.parse(m[2]!)),
-            );
-            final w = p == PrayerId.fajr && ps == pd.nextFajr
-                ? TimeWindow(pd.nextFajr, next.sunrise)
-                : pd.fullWindow(p, travelling: travelling);
-            if (w.contains(c) && block.contains(c)) t = c;
-          }
+        final cfg = clockRefOf(breakAt is Map ? breakAt[p.name] : null);
+        if (cfg != null) {
+          final c = clock.resolveClock(mizanDay, cfg);
+          final w = p == PrayerId.fajr && ps == pd.nextFajr
+              ? TimeWindow(pd.nextFajr, next.sunrise)
+              : pd.fullWindow(p, travelling: travelling);
+          if (w.contains(c) && block.contains(c)) t = c;
         }
         final mins = clock.settings.breakMinutes[p] ?? 0;
         final end = t.add(Duration(minutes: mins));

@@ -1,8 +1,12 @@
 import 'package:collection/collection.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/civil_date.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
+import '../model/item.dart';
+import '../model/timing.dart';
+import '../schedule/occurrences.dart';
 
 /// Card levels in priority order (spec §6.1.4). The axiom is a banner and
 /// Today's list a separate field.
@@ -28,6 +32,13 @@ final class NowCard {
   /// A prayer card when prayers are anchors only (no logging).
   final bool acknowledgeOnly;
 
+  /// The occurrence's timing index (0 for prayers and season cards).
+  final int index;
+
+  /// A fixed occurrence's own time ([start] plus the reminder lead); null
+  /// for any other timing. A missed dose is judged from it.
+  final tz.TZDateTime? dueAt;
+
   const NowCard({
     required this.level,
     required this.ref,
@@ -38,7 +49,30 @@ final class NowCard {
     this.isJumuah = false,
     this.shortened = false,
     this.acknowledgeOnly = false,
+    this.index = 0,
+    this.dueAt,
   });
+
+  /// The card for occurrence [o] of [item], at its level on the ladder.
+  factory NowCard.of(Occurrence o, Item item, {bool optional = false}) =>
+      NowCard(
+        level: item.critical
+            ? Ladder.criticalIntake
+            : switch (item.kind) {
+                ItemKind.task => Ladder.timedTask,
+                ItemKind.habit => Ladder.timedHabit,
+                _ => Ladder.timedIntake,
+              },
+        ref: o.ref,
+        occurrenceKey: o.key,
+        start: o.start,
+        deadline: o.end,
+        optional: optional,
+        index: o.index,
+        dueAt: o.timing is FixedTiming
+            ? o.start?.add(item.reminderLead ?? Duration.zero)
+            : null,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -51,7 +85,9 @@ final class NowCard {
       other.optional == optional &&
       other.isJumuah == isJumuah &&
       other.shortened == shortened &&
-      other.acknowledgeOnly == acknowledgeOnly;
+      other.acknowledgeOnly == acknowledgeOnly &&
+      other.index == index &&
+      other.dueAt == dueAt;
   @override
   int get hashCode => Object.hash(
     level,
@@ -63,10 +99,13 @@ final class NowCard {
     isJumuah,
     shortened,
     acknowledgeOnly,
+    index,
+    dueAt,
   );
   @override
   String toString() =>
       'NowCard(${level.name} $occurrenceKey $start..$deadline'
+      '${dueAt == null ? '' : ', due $dueAt'}'
       '${optional ? ', optional' : ''}${isJumuah ? ', jumuah' : ''}'
       '${shortened ? ', shortened' : ''}'
       '${acknowledgeOnly ? ', acknowledgeOnly' : ''})';
@@ -153,6 +192,21 @@ final class AxiomBanner {
       '${pausedFor == null ? '' : ', paused for ${pausedFor!.name}'})';
 }
 
+/// Last night's night wird, still open to make up this morning (Muslim 747).
+final class MakeUp {
+  final ItemRef ref;
+  final CivilDate missedDay;
+  const MakeUp(this.ref, this.missedDay);
+
+  @override
+  bool operator ==(Object other) =>
+      other is MakeUp && other.ref == ref && other.missedDay == missedDay;
+  @override
+  int get hashCode => Object.hash(ref, missedDay);
+  @override
+  String toString() => 'MakeUp($ref ${missedDay.toIso()})';
+}
+
 final class NowQueue {
   final List<NowCard> cards;
   final TodaysList todaysList;
@@ -160,6 +214,7 @@ final class NowQueue {
   final PrayerId nextPrayer;
   final tz.TZDateTime nextPrayerAt;
   final bool welcomeBack;
+  final List<MakeUp> makeUps;
 
   const NowQueue({
     required this.cards,
@@ -168,6 +223,7 @@ final class NowQueue {
     required this.nextPrayer,
     required this.nextPrayerAt,
     this.welcomeBack = false,
+    this.makeUps = const [],
   });
 
   /// "Done until Maghrib": nothing timed is due.
@@ -181,7 +237,8 @@ final class NowQueue {
       other.banner == banner &&
       other.nextPrayer == nextPrayer &&
       other.nextPrayerAt == nextPrayerAt &&
-      other.welcomeBack == welcomeBack;
+      other.welcomeBack == welcomeBack &&
+      const ListEquality<MakeUp>().equals(other.makeUps, makeUps);
   @override
   int get hashCode => Object.hash(
     const ListEquality<NowCard>().hash(cards),
@@ -190,10 +247,12 @@ final class NowQueue {
     nextPrayer,
     nextPrayerAt,
     welcomeBack,
+    const ListEquality<MakeUp>().hash(makeUps),
   );
   @override
   String toString() =>
       'NowQueue($cards, $todaysList, banner: $banner, '
       'next: ${nextPrayer.name} $nextPrayerAt'
-      '${welcomeBack ? ', welcomeBack' : ''})';
+      '${welcomeBack ? ', welcomeBack' : ''}'
+      '${makeUps.isEmpty ? '' : ', makeUps: $makeUps'})';
 }

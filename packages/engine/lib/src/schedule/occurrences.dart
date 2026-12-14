@@ -138,6 +138,32 @@ List<Occurrence> expandOccurrences(
     }
   }
 
+  // "Just today": the latest effective `moved` on [key] gives the
+  // occurrence a new own time (a fixed timing's time, else its start). The
+  // span keeps its length; one open to the day's end stays open to it.
+  (tz.TZDateTime, tz.TZDateTime) moved(
+    String key,
+    Item item,
+    Timing t,
+    (tz.TZDateTime, tz.TZDateTime) s,
+  ) {
+    final to = clockRefOf(
+      events
+          .forOccurrence(key)
+          .where((e) => e.kind == EventKind.moved)
+          .lastOrNull
+          ?.payload['start'],
+    );
+    if (to == null) return s;
+    final lead = t is FixedTiming ? item.reminderLead : null;
+    final shift = clock
+        .resolveClock(mizanDay, to)
+        .difference(s.$1.add(lead ?? Duration.zero));
+    final (start, end) = s;
+    final e = end == day.end ? end : end.add(shift);
+    return ordered(start.add(shift), e.isAfter(day.end) ? day.end : e) ?? s;
+  }
+
   final out = <Occurrence>[];
   for (final h in items) {
     final item = h.at(mizanDay);
@@ -155,15 +181,26 @@ List<Occurrence> expandOccurrences(
     }
     final ref = ItemRef.item(h.id);
     for (final (i, t) in item.timings.indexed) {
-      if (fastTimingHeld(h, item, t, mizanDay, clock: clock, events: events)) {
+      if (fastTimingHeld(
+        h,
+        item,
+        t,
+        mizanDay,
+        clock: clock,
+        events: events,
+        all: all,
+        weekStart: weekStart,
+      )) {
         continue;
       }
-      final s = span(item, t);
-      if (t is! AnytimeTiming && s == null) continue;
+      final key = occurrenceKey(ref, mizanDay, i);
+      final raw = span(item, t);
+      if (t is! AnytimeTiming && raw == null) continue;
+      final s = raw == null ? null : moved(key, item, t, raw);
       out.add(
         Occurrence(
           ref: ref,
-          key: occurrenceKey(ref, mizanDay, i),
+          key: key,
           index: i,
           timing: t,
           start: s?.$1,

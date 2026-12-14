@@ -15,3 +15,4 @@ const Duration kNotificationHorizon = Duration(hours: 48);
 const Duration kDigestDelay = Duration(minutes: 20);
 const Duration kFixedGrace = Duration(hours: 2);
 const int kHeadStartLookbackDays = 28;
+const Duration kMuhasabahDelay = Duration(minutes: 45);
