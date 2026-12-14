@@ -4,7 +4,8 @@ import '../services/notification_service.dart';
 import 'clock.dart';
 
 /// Keeps the pending notifications fresh: [schedule] after any data change
-/// (debounced), [runNow] on app start and resume. Runs never overlap.
+/// (debounced), [runNow] on app start, resume and a permission grant. Runs
+/// never overlap.
 class NotificationScheduler {
   final NotificationService _service;
   final Clock _clock;
@@ -33,6 +34,14 @@ class NotificationScheduler {
       return running;
     }
     return _running = _loop().whenComplete(() => _running = null);
+  }
+
+  /// The only permission prompt, on first need (a critical intake, a timed
+  /// task, adhan; spec §6.14). Plan 04 calls this; a grant schedules at once.
+  Future<bool> ensurePermission() async {
+    final granted = await _service.ensurePermission();
+    if (granted) await runNow();
+    return granted;
   }
 
   Future<void> _loop() async {

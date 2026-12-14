@@ -14,6 +14,9 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   final _actions = StreamController<NotificationAction>.broadcast();
   Map<String, String> _labels = const {};
 
+  @override
+  bool launchHandled = false;
+
   fln.AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
         fln.AndroidFlutterLocalNotificationsPlugin

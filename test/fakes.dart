@@ -1,0 +1,63 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/services/notification_service.dart';
+
+class FakePlatform implements NotificationPlatform {
+  @override
+  bool launchHandled = false;
+  bool granted = true, exactAllowed = true, grantOnRequest = false;
+  int permissionRequests = 0, cancels = 0, initCalls = 0;
+  Duration scheduleDelay = Duration.zero;
+  bool failExact = false;
+  NotificationAction? launch;
+  final scheduled = <ScheduledNotification>[];
+  final _actions = StreamController<NotificationAction>.broadcast();
+
+  @override
+  Stream<NotificationAction> get actions => _actions.stream;
+  void tap(NotificationAction a) => _actions.add(a);
+
+  @override
+  Future<void> init({required Map<String, String> actionLabels}) async =>
+      initCalls++;
+  @override
+  Future<NotificationAction?> launchAction() async => launch;
+  @override
+  Future<bool> permissionGranted() async => granted;
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    if (grantOnRequest) granted = true;
+    return granted;
+  }
+
+  @override
+  Future<bool> exactAlarmsAllowed() async => exactAllowed;
+  @override
+  Future<void> requestExactAlarms() async {}
+  @override
+  Future<void> cancelAll() async {
+    cancels++;
+    scheduled.clear();
+  }
+
+  @override
+  Future<void> schedule(ScheduledNotification n) async {
+    if (scheduleDelay > Duration.zero) {
+      await Future<void>.delayed(scheduleDelay);
+    }
+    if (failExact && n.exact) throw StateError("exact alarm refused");
+    scheduled.add(n);
+  }
+}
+
+/// Polls [probe] until it returns a value.
+Future<T> eventually<T>(T? Function() probe) async {
+  for (var i = 0; i < 500; i++) {
+    final v = probe();
+    if (v != null) return v;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('timed out');
+}

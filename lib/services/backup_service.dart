@@ -8,11 +8,43 @@ import 'package:mizan_engine/mizan_engine.dart';
 import '../data/db/database.dart';
 import '../data/repos/event_log.dart';
 
+/// Why an import failed; plan 04 maps each code to localized text.
+enum ImportError {
+  /// Not a readable JSON file.
+  unreadable,
+
+  /// JSON, but not a Mizan backup.
+  wrongFormat,
+  unsupportedVersion,
+  invalidItem,
+  invalidEvent,
+
+  /// Anything else in the file that does not fit (enrollments, settings,
+  /// duplicate keys).
+  invalidData,
+
+  /// The new database could not be put in place; the old one was kept.
+  swapFailed,
+
+  /// The swap failed half-way; the old data is safe and comes back on the
+  /// next launch.
+  swapFailedRecoverable,
+}
+
 class ImportResult {
-  final String? error;
-  const ImportResult.ok() : error = null;
-  const ImportResult.failed(this.error);
+  final ImportError? error;
+
+  /// Technical detail for logs; never shown to the user.
+  final String? detail;
+  const ImportResult.ok() : error = null, detail = null;
+  const ImportResult.failed(ImportError this.error, this.detail);
   bool get ok => error == null;
+}
+
+class _Invalid implements Exception {
+  final ImportError code;
+  final Object cause;
+  _Invalid(this.code, this.cause);
 }
 
 /// Manual JSON/CSV export and full-restore import. No data leaves the device
@@ -21,12 +53,14 @@ class BackupService {
   /// The live database; read on every call because [reopen] replaces it.
   final MizanDatabase Function() db;
   final File dbFile;
+
+  /// Holds exports only: [deleteAll] empties it.
   final Directory outDir;
   final DateTime Function() now;
 
-  /// Called after an import swapped the files (or failed mid-swap): must
-  /// open a fresh database on [dbFile] (production: invalidate
-  /// `databaseProvider`).
+  /// Called after an import swapped the files (or rolled back): must open a
+  /// fresh database on [dbFile] (production: `backupServiceProvider` prepares
+  /// the file and invalidates `databaseProvider`).
   final Future<void> Function() reopen;
 
   BackupService({
@@ -122,14 +156,16 @@ class BackupService {
   /// Crash recovery: the live file is only renamed away after the temp DB is
   /// complete. If the app dies between the two renames, `mizan.sqlite` is
   /// missing but `mizan.sqlite.pre-import` holds the old data;
-  /// [restorePreImportIfMissing] (run by `openMizanDatabase`) puts it back.
+  /// [prepareDatabaseFile] (run at boot) puts it back.
   Future<ImportResult> importJson(File f) async {
     try {
       if (_tmp.existsSync()) _tmp.deleteSync();
       await _writeTemp(f);
     } catch (e) {
       if (_tmp.existsSync()) _tmp.deleteSync();
-      return ImportResult.failed('Not a valid Mizan backup: $e');
+      return e is _Invalid
+          ? ImportResult.failed(e.code, '${e.cause}')
+          : ImportResult.failed(ImportError.invalidData, '$e');
     }
     String? error;
     try {
@@ -139,48 +175,80 @@ class BackupService {
       try {
         _rename(_tmp, dbFile.path);
       } catch (e) {
-        error = 'Could not replace the database: $e';
+        error = '$e';
         _rename(_pre, dbFile.path); // roll back
       }
     } catch (e) {
-      error ??= 'Could not replace the database: $e';
+      error ??= '$e';
       // Both renames may have failed: do not create a fresh empty DB over
       // the missing file. The next launch's restorePreImportIfMissing
       // recovers .pre-import.
       if (!dbFile.existsSync()) {
-        return ImportResult.failed(
-          '$error. Your data is safe in ${_pre.path} and will be restored '
-          'when the app restarts.',
-        );
+        return ImportResult.failed(ImportError.swapFailedRecoverable, error);
       }
     }
     await reopen();
-    return error == null ? const ImportResult.ok() : ImportResult.failed(error);
+    return error == null
+        ? const ImportResult.ok()
+        : ImportResult.failed(ImportError.swapFailed, error);
+  }
+
+  /// Runs [f], reporting any failure as [code].
+  static T _or<T>(ImportError code, T Function() f) {
+    try {
+      return f();
+    } catch (e) {
+      throw _Invalid(code, e);
+    }
   }
 
   Future<void> _writeTemp(File f) async {
-    final j = jsonDecode(await f.readAsString()) as Map<String, Object?>;
-    if (j['format'] != 'mizan-backup') throw 'format is not mizan-backup';
-    if (j['version'] != 1) throw 'unsupported version ${j['version']}';
-    final revs = <ItemRevisionsCompanion>[];
-    for (final r in (j['itemRevisions'] as List).cast<Map>()) {
-      final item = Item.fromJson((r['item'] as Map).cast<String, Object?>());
-      final errors = item.validate();
-      if (errors.isNotEmpty) throw 'item ${item.id}: ${errors.join('; ')}';
-      revs.add(
-        ItemRevisionsCompanion.insert(
-          itemId: r['itemId'] as String,
-          revision: r['revision'] as int,
-          effectiveFrom: CivilDate.parse(r['effectiveFrom'] as String).toIso(),
-          json: jsonEncode(item.toJson()),
-          createdAtUtc: r['createdAtUtc'] as int,
-        ),
+    final Object? raw;
+    try {
+      raw = jsonDecode(await f.readAsString());
+    } catch (e) {
+      throw _Invalid(ImportError.unreadable, e);
+    }
+    if (raw is! Map || raw['format'] != 'mizan-backup') {
+      throw _Invalid(
+        ImportError.wrongFormat,
+        'format: ${raw is Map ? raw['format'] : raw.runtimeType}',
       );
     }
-    final events = [
-      for (final e in (j['events'] as List).cast<Map>())
-        LogEvent.fromJson(e.cast<String, Object?>()),
-    ];
+    final j = raw.cast<String, Object?>();
+    if (j['version'] != 1) {
+      throw _Invalid(
+        ImportError.unsupportedVersion,
+        'version: ${j['version']}',
+      );
+    }
+    final revs = _or(ImportError.invalidItem, () {
+      final out = <ItemRevisionsCompanion>[];
+      for (final r in (j['itemRevisions'] as List).cast<Map>()) {
+        final item = Item.fromJson((r['item'] as Map).cast<String, Object?>());
+        final errors = item.validate();
+        if (errors.isNotEmpty) throw 'item ${item.id}: ${errors.join('; ')}';
+        out.add(
+          ItemRevisionsCompanion.insert(
+            itemId: r['itemId'] as String,
+            revision: r['revision'] as int,
+            effectiveFrom: CivilDate.parse(
+              r['effectiveFrom'] as String,
+            ).toIso(),
+            json: jsonEncode(item.toJson()),
+            createdAtUtc: r['createdAtUtc'] as int,
+          ),
+        );
+      }
+      return out;
+    });
+    final events = _or(
+      ImportError.invalidEvent,
+      () => [
+        for (final e in (j['events'] as List).cast<Map>())
+          LogEvent.fromJson(e.cast<String, Object?>()),
+      ],
+    );
     final enrollments = [
       for (final e in (j['enrollments'] as List).cast<Map>())
         PathEnrollmentsCompanion.insert(
@@ -213,11 +281,31 @@ class BackupService {
     }
   }
 
-  Future<void> deleteAll() => db().transaction(() async {
-    final d = db();
-    await d.delete(d.itemRevisions).go();
-    await EventLog(d).deleteAll();
-    await d.delete(d.pathEnrollments).go();
-    await d.delete(d.settingsKv).go();
-  });
+  /// Deletes every row and every copy this app made: import/migration
+  /// sidecars of [dbFile] and the exports in [outDir] (which holds nothing
+  /// else).
+  Future<void> deleteAll() async {
+    await db().transaction(() async {
+      final d = db();
+      await d.delete(d.itemRevisions).go();
+      await EventLog(d).deleteAll();
+      await d.delete(d.pathEnrollments).go();
+      await d.delete(d.settingsKv).go();
+    });
+    await db().customStatement('VACUUM'); // freed pages still hold the rows
+    final name = dbFile.uri.pathSegments.last;
+    for (final f in [
+      ...dbFile.parent.listSync().where((f) {
+        final n = f.uri.pathSegments.last;
+        return [
+          '.pre-import',
+          '.bak-v',
+          '.import-tmp',
+        ].any((s) => n.startsWith('$name$s'));
+      }),
+      if (outDir.existsSync()) ...outDir.listSync(),
+    ]) {
+      if (f is File) f.deleteSync();
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -7,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../app/day_context_loader.dart';
 import '../app/now_controller.dart';
+import '../app/providers.dart' show SetupRequired;
 import '../data/repos/settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/digits.dart';
@@ -47,6 +49,11 @@ class ScheduledNotification {
 /// The seam over `flutter_local_notifications`; all logic lives in
 /// [NotificationService].
 abstract class NotificationPlatform {
+  /// Set once [launchAction] was handled. The plugin returns the same launch
+  /// response for the whole process, and the platform lives as long, while
+  /// the service is rebuilt on every database swap.
+  bool launchHandled = false;
+
   /// [actionLabels] maps each [NotificationAction] id to its button text.
   Future<void> init({required Map<String, String> actionLabels});
   Future<bool> permissionGranted();
@@ -80,6 +87,9 @@ class NotificationService {
   final SettingsRepository settings;
   final Future<DayContextLoader> Function() loadDay;
   final Future<LogActions> Function() logActions;
+
+  /// The device's locale; injected for tests.
+  final Locale Function() deviceLocale;
   StreamSubscription<NotificationAction>? _sub;
 
   NotificationService({
@@ -87,12 +97,23 @@ class NotificationService {
     required this.settings,
     required this.loadDay,
     required this.logActions,
-  });
+    Locale Function()? deviceLocale,
+  }) : deviceLocale =
+           deviceLocale ?? (() => PlatformDispatcher.instance.locale);
 
   Stream<NotificationAction> get actions => platform.actions;
 
-  Future<AppLocalizations> _l10n() async =>
-      lookupAppLocalizations(Locale(await settings.languageCode() ?? 'en'));
+  /// The saved language; unset (before onboarding), the device's if the
+  /// app has it, else English.
+  Future<AppLocalizations> _l10n() async {
+    final device = deviceLocale().languageCode;
+    final known = AppLocalizations.supportedLocales.any(
+      (l) => l.languageCode == device,
+    );
+    return lookupAppLocalizations(
+      Locale(await settings.languageCode() ?? (known ? device : 'en')),
+    );
+  }
 
   Future<void> init() async {
     final l = await _l10n();
@@ -107,6 +128,8 @@ class NotificationService {
       },
     );
     // A button tapped while the app was closed arrives only as launch details.
+    if (platform.launchHandled) return;
+    platform.launchHandled = true;
     final launch = await platform.launchAction();
     if (launch != null) await _onAction(launch);
   }
@@ -122,10 +145,17 @@ class NotificationService {
       await platform.permissionGranted() || await platform.requestPermission();
 
   /// Replaces every pending notification with the current plan. Without
-  /// permission it does nothing.
+  /// permission it does nothing. With no location (delete all, before
+  /// onboarding) nothing may fire, so everything is cancelled; a corrupt row
+  /// throws and keeps the last good plan (a medicine reminder keeps firing).
   Future<void> reschedule({required tz.TZDateTime from}) async {
     if (!await platform.permissionGranted()) return;
-    final loader = await loadDay();
+    final DayContextLoader loader;
+    try {
+      loader = await loadDay();
+    } on SetupRequired {
+      return platform.cancelAll();
+    }
     final plan = planNotifications(
       from: from,
       contextFor: loader.load,

@@ -12,6 +12,8 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../fakes.dart';
+
 /// Records every SELECT, so a test can show what a recompute reads.
 class _Spy extends QueryInterceptor {
   final selects = <String>[];
@@ -24,16 +26,6 @@ class _Spy extends QueryInterceptor {
     selects.add(statement);
     return super.runSelect(executor, statement, args);
   }
-}
-
-/// Polls [probe] until it returns a value.
-Future<T> eventually<T>(T? Function() probe) async {
-  for (var i = 0; i < 500; i++) {
-    final v = probe();
-    if (v != null) return v;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-  fail('timed out');
 }
 
 void main() {

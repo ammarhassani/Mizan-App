@@ -13,7 +13,7 @@ import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
-  late Directory dir;
+  late Directory dir, exports;
   late File live;
   late MizanDatabase db;
   late BackupService svc;
@@ -34,11 +34,12 @@ void main() {
   setUp(() {
     dir = Directory.systemTemp.createTempSync('mizan_backup');
     live = File('${dir.path}/mizan.sqlite');
+    exports = Directory('${dir.path}/exports')..createSync();
     db = open();
     svc = BackupService(
       db: () => db,
       dbFile: live,
-      outDir: dir,
+      outDir: exports,
       now: () => DateTime.utc(2026, 12, 14, 8),
       reopen: () async => db = open(),
     );
@@ -97,7 +98,8 @@ void main() {
 
   test('export then import reproduces history and effective events', () async {
     await seed();
-    final f = await svc.exportJson();
+    // Shared out of the app: deleteAll empties the export directory.
+    final f = (await svc.exportJson()).copySync('${dir.path}/shared.json');
     final h = (await ItemRepository(db).loadAll())['h1']!;
     final all = await EventLog(db).all();
     final eff = EffectiveEvents(all).events;
@@ -107,6 +109,7 @@ void main() {
 
     await svc.deleteAll();
     final r = await svc.importJson(f);
+    expect(r.ok, isTrue);
     expect(r.error, isNull);
     final h2 = (await ItemRepository(db).loadAll())['h1']!;
     expect(h2.revisions.length, h.revisions.length);
@@ -141,7 +144,8 @@ void main() {
     await seed();
     final before = await counts();
     final r = await svc.importJson(await tweaked((j) => j['version'] = 99));
-    expect(r.error, isNotNull);
+    expect(r.error, ImportError.unsupportedVersion);
+    expect(r.detail, contains('99'));
     expect(await counts(), before);
     expect(File('${live.path}.pre-import').existsSync(), isFalse);
   });
@@ -152,20 +156,33 @@ void main() {
     final r = await svc.importJson(
       await tweaked((j) => (j['events'] as List)[1] = {'id': 'x'}),
     );
-    expect(r.error, isNotNull);
+    expect(r.error, ImportError.invalidEvent);
     expect(await counts(), before);
     expect(File('${live.path}.import-tmp').existsSync(), isFalse);
     expect(File('${live.path}.pre-import').existsSync(), isFalse);
   });
 
-  test('invalid item and non-JSON are errors, not throws', () async {
+  test('each failure is a code, not text: invalid item, non-JSON, '
+      'missing file, wrong format, bad enrollment', () async {
     await seed();
+    Future<ImportError?> code(File f) async => (await svc.importJson(f)).error;
     final bad = await tweaked(
       (j) => ((j['itemRevisions'] as List)[0] as Map)['item'] = {'id': 'q'},
     );
-    expect((await svc.importJson(bad)).error, isNotNull);
+    expect(await code(bad), ImportError.invalidItem);
     final junk = File('${dir.path}/junk.json')..writeAsStringSync('nope');
-    expect((await svc.importJson(junk)).error, isNotNull);
+    expect(await code(junk), ImportError.unreadable);
+    expect(await code(File('${dir.path}/none.json')), ImportError.unreadable);
+    expect(
+      await code(await tweaked((j) => j['format'] = 'other')),
+      ImportError.wrongFormat,
+    );
+    final list = File('${dir.path}/list.json')..writeAsStringSync('[]');
+    expect(await code(list), ImportError.wrongFormat);
+    expect(
+      await code(await tweaked((j) => (j['enrollments'] as List)[0] = 1)),
+      ImportError.invalidData,
+    );
   });
 
   test('csv: header, one row per event, RFC 4180 quoting', () async {
@@ -187,6 +204,36 @@ void main() {
     await seed();
     await svc.deleteAll();
     expect(await counts(), '[]');
+  });
+
+  test('deleteAll leaves no copy: sidecars, exports and free pages', () async {
+    await seed(payload: {'note': 'SECRET-DOSE-NOTE'});
+    await svc.exportJson();
+    await svc.exportEventsCsv();
+    for (final s in [
+      '.pre-import',
+      '.bak-v1',
+      '.import-tmp',
+      '.import-tmp-journal',
+      '.import-tmp-wal',
+    ]) {
+      File('${live.path}$s').writeAsStringSync('old data');
+    }
+    final other = File('${dir.path}/unrelated.txt')..writeAsStringSync('x');
+    await svc.deleteAll();
+    await db.close();
+    expect(
+      dir.listSync().map((e) => e.uri.pathSegments.lastWhere((s) => s != '')),
+      unorderedEquals(['mizan.sqlite', 'exports', 'unrelated.txt']),
+    );
+    expect(exports.listSync(), isEmpty);
+    expect(other.existsSync(), isTrue);
+    expect(
+      latin1.decode(live.readAsBytesSync()),
+      isNot(contains('SECRET-DOSE-NOTE')),
+      reason: 'VACUUM drops freed pages',
+    );
+    db = open(); // for tearDown
   });
 
   test(
@@ -232,7 +279,7 @@ void main() {
         },
       );
       final r = await s.importJson(f);
-      expect(r.error, contains('restart'));
+      expect(r.error, ImportError.swapFailedRecoverable);
       expect(reopened, 0);
       expect(live.existsSync(), isFalse);
       expect(File('${live.path}.pre-import').existsSync(), isTrue);
@@ -257,7 +304,7 @@ void main() {
         from.renameSync(to);
       },
     );
-    expect((await s.importJson(f)).error, isNotNull);
+    expect((await s.importJson(f)).error, ImportError.swapFailed);
     expect(await counts(), before);
   });
 }

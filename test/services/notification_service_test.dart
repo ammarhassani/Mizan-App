@@ -1,12 +1,14 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/now_controller.dart';
+import 'package:mizan/app/providers.dart' show SetupRequired;
 import 'package:mizan/app/notification_scheduler.dart';
+import 'package:mizan/data/corrupt_data.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
@@ -14,51 +16,7 @@ import 'package:mizan/services/notification_service.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-class FakePlatform implements NotificationPlatform {
-  bool granted = true, exactAllowed = true;
-  int permissionRequests = 0, cancels = 0, initCalls = 0;
-  Duration scheduleDelay = Duration.zero;
-  bool failExact = false;
-  NotificationAction? launch;
-  final scheduled = <ScheduledNotification>[];
-  final _actions = StreamController<NotificationAction>.broadcast();
-
-  @override
-  Stream<NotificationAction> get actions => _actions.stream;
-  void tap(NotificationAction a) => _actions.add(a);
-
-  @override
-  Future<void> init({required Map<String, String> actionLabels}) async =>
-      initCalls++;
-  @override
-  Future<NotificationAction?> launchAction() async => launch;
-  @override
-  Future<bool> permissionGranted() async => granted;
-  @override
-  Future<bool> requestPermission() async {
-    permissionRequests++;
-    return granted;
-  }
-
-  @override
-  Future<bool> exactAlarmsAllowed() async => exactAllowed;
-  @override
-  Future<void> requestExactAlarms() async {}
-  @override
-  Future<void> cancelAll() async {
-    cancels++;
-    scheduled.clear();
-  }
-
-  @override
-  Future<void> schedule(ScheduledNotification n) async {
-    if (scheduleDelay > Duration.zero) {
-      await Future<void>.delayed(scheduleDelay);
-    }
-    if (failExact && n.exact) throw StateError("exact alarm refused");
-    scheduled.add(n);
-  }
-}
+import '../fakes.dart';
 
 void main() {
   late tz.Location rz;
@@ -96,15 +54,17 @@ void main() {
 
   late MizanDatabase db;
   late FakePlatform platform;
+  Object? loadError; // thrown by loadDay when set
   late SettingsRepository settings;
   setUp(() {
     db = MizanDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     platform = FakePlatform();
     settings = SettingsRepository(db);
+    loadError = null;
   });
 
-  NotificationService service(List<Item> items) {
+  NotificationService service(List<Item> items, {Locale? deviceLocale}) {
     final loader = DayContextLoader(
       clock: dayClock,
       items: {
@@ -117,9 +77,10 @@ void main() {
     return NotificationService(
       platform: platform,
       settings: settings,
-      loadDay: () async => loader,
+      loadDay: () async => loadError == null ? loader : throw loadError!,
       logActions: () async =>
           LogActions(EventLog(db), FakeClock(t(8, 5)), dayClock),
+      deviceLocale: () => deviceLocale ?? const Locale('en'),
     );
   }
 
@@ -161,6 +122,41 @@ void main() {
     platform.exactAllowed = false;
     await s.reschedule(from: t(6));
     expect(critical().exact, isFalse);
+  });
+
+  test(
+    'no location (after delete all): every pending alarm is cancelled',
+    () async {
+      final s = service([metformin()]);
+      await s.reschedule(from: t(6));
+      expect(platform.scheduled, isNotEmpty);
+      loadError = const SetupRequired();
+      await s.reschedule(from: t(6));
+      expect(platform.cancels, 2);
+      expect(platform.scheduled, isEmpty);
+    },
+  );
+
+  test(
+    'a corrupt row keeps the existing plan (medicine keeps firing)',
+    () async {
+      final s = service([metformin()]);
+      await s.reschedule(from: t(6));
+      final before = platform.scheduled.length;
+      loadError = CorruptDataException('events', 'x', 'bad');
+      await expectLater(
+        s.reschedule(from: t(6)),
+        throwsA(isA<CorruptDataException>()),
+      );
+      expect(platform.cancels, 1);
+      expect(platform.scheduled.length, before);
+    },
+  );
+
+  test('zero items: everything cancelled, nothing scheduled', () async {
+    await service([]).reschedule(from: t(6));
+    expect(platform.cancels, 1);
+    expect(platform.scheduled, isEmpty);
   });
 
   test('permission denied: no scheduling, no request, no throw', () async {
@@ -254,6 +250,18 @@ void main() {
     expect(digest, isNot(matches(RegExp('[0-9]'))));
   });
 
+  test('no saved language: the device language if ar or en, else en', () async {
+    Future<String> title(Locale l) async {
+      await service([metformin()], deviceLocale: l).reschedule(from: t(6));
+      return critical().title;
+    }
+
+    expect(await title(const Locale('ar', 'SA')), 'تذكير');
+    expect(await title(const Locale('fr')), 'Reminder');
+    await settings.saveLanguageCode('en');
+    expect(await title(const Locale('ar')), 'Reminder');
+  });
+
   test('SKIPPED logs doseSkipped, DONE logs done', () async {
     final s = service([
       metformin(),
@@ -294,6 +302,21 @@ void main() {
     await s.dispose();
   });
 
+  test('the launch action is handled once per process, even when the '
+      'service is rebuilt (DB swap)', () async {
+    final s = service([metformin()]);
+    await s.reschedule(from: t(6));
+    platform.launch = NotificationAction('TAKEN', critical().payload);
+    await s.init();
+    await s.init();
+    final rebuilt = service([metformin()]);
+    await rebuilt.init();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await EventLog(db).all()).length, 1);
+    await s.dispose();
+    await rebuilt.dispose();
+  });
+
   test('non-exact stays inexact even when exact alarms are allowed', () async {
     await service([
       item('call', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
@@ -332,6 +355,22 @@ void main() {
       await sch.runNow();
       await sch.runNow();
       expect(platform.initCalls, 1);
+      expect(platform.scheduled, isNotEmpty);
+      sch.dispose();
+    });
+
+    test('a granted permission prompt schedules at once', () async {
+      platform
+        ..granted = false
+        ..grantOnRequest = true;
+      final sch = NotificationScheduler(
+        service([metformin()]),
+        FakeClock(t(6)),
+      );
+      await sch.runNow();
+      expect(platform.scheduled, isEmpty);
+      expect(await sch.ensurePermission(), isTrue);
+      expect(platform.permissionRequests, 1);
       expect(platform.scheduled, isNotEmpty);
       sch.dispose();
     });
