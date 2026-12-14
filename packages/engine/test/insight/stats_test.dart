@@ -102,6 +102,42 @@ void main() {
     expect(time(mon, sun, off), perDay[0] + perDay[2] + perDay[3]);
   });
 
+  test('a sick day removes that day\'s axiom hours', () {
+    final work = one(
+      base(
+        'work',
+        ItemKind.axiom,
+        timings: const [WindowTiming(ClockRef(7, 0), ClockRef(16, 0))],
+      ).copyWith(repeat: const WeekdaysRepeat({1, 2, 3, 4})),
+    );
+    const mon = CivilDate(2026, 12, 14), wed = CivilDate(2026, 12, 16);
+    const none = ItemRef.none();
+    final sick = EffectiveEvents([
+      clock.stamp(
+        id: 's',
+        at: t(16, 6),
+        ref: none,
+        kind: EventKind.stateStarted,
+        payload: {'type': 'sick'},
+      ),
+      clock.stamp(
+        id: 'e',
+        at: t(16, 20),
+        ref: none,
+        kind: EventKind.stateEnded,
+        payload: {'type': 'sick'},
+      ),
+    ]);
+    final clean = EffectiveEvents(const []);
+    Duration time(CivilDate a, CivilDate b, EffectiveEvents e) =>
+        axiomTime(work, a, b, clock: clock, events: e);
+    expect(time(wed, wed, sick), Duration.zero);
+    expect(
+      time(mon, mon.addDays(6), sick),
+      time(mon, mon.addDays(6), clean) - time(wed, wed, clean),
+    );
+  });
+
   test('task stats: done, appointments kept, rescheduled', () {
     final appt = base(
       'appt',

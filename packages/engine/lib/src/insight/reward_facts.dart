@@ -93,14 +93,9 @@ RewardFact? rewardFactFor(
 
   final off = ctx.settings.hijriOffsetDays;
   final hijri = ctx.clock.hijriDaytime(day);
-  var ramadan = civilOf(HijriDate(hijri.year, 9, 1), offsetDays: off);
-  if (ramadan.compareTo(day) > 0) {
-    ramadan = civilOf(HijriDate(hijri.year - 1, 9, 1), offsetDays: off);
-  }
-  // ponytail: a Hijri year is 354-355 days, so this only misses on the last
-  // day of a 355-day year, which is when the month fact takes over.
-  if (ramadan.daysUntil(day) < 354) {
-    final n = since(ramadan);
+  // Ramadan momentum carries into Shawwal and Dhul Qadah only (R72).
+  if (hijri.month >= 9 && hijri.month <= 11) {
+    final n = since(civilOf(HijriDate(hijri.year, 9, 1), offsetDays: off));
     if (n > 0) return RewardFact('countSinceRamadan', {'n': n});
   }
   final n = since(

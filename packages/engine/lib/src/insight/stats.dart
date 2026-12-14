@@ -80,17 +80,20 @@ Duration axiomTime(
   CivilDate to, {
   required DayClock clock,
   required EffectiveEvents events,
-}) => _days(from, to).fold(Duration.zero, (sum, d) {
-  final day = axiomDayFor(
-    d,
-    axioms: [axiom],
-    clock: clock,
-    events: events,
-    coveredBySick: const {},
-    weekStart: clock.settings.weekStart,
-  );
-  return day.segments.fold(sum, (s, seg) => s + seg.window.length);
-});
+}) {
+  final periods = statePeriodsFrom(events);
+  return _days(from, to).fold(Duration.zero, (sum, d) {
+    final day = axiomDayFor(
+      d,
+      axioms: [axiom],
+      clock: clock,
+      events: events,
+      coveredBySick: sickAxiomIds(d, [axiom], periods, clock),
+      weekStart: clock.settings.weekStart,
+    );
+    return day.segments.fold(sum, (s, seg) => s + seg.window.length);
+  });
+}
 
 final class TaskStats {
   final int done, appointmentsKept, rescheduled;

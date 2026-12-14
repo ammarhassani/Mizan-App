@@ -105,42 +105,40 @@ void main() {
     );
   });
 
-  test('countSinceRamadan when no run record is set', () {
+  test('countSinceMonth in Rajab, with no run record set', () {
+    const day = CivilDate(2026, 12, 14);
+    final h = one(item('gym', day.addDays(-3)));
     // A second completion on the same day changes no run.
-    final evs = [...days(3), done('gym', dec1.addDays(2), tag: 'b')];
-    final fact = factFor(evs, path: false)!;
-    expect(fact.templateId, 'countSinceRamadan');
-    expect(fact.args, {'n': 3});
-  });
-
-  test('countSinceMonth on the last day of a 355-day Hijri year', () {
-    // Ramadan is more than 354 days back only on that day; find one.
-    late CivilDate day;
-    for (var y = 1448; y < 1470; y++) {
-      final a = civilOf(HijriDate(y, 9, 1)),
-          b = civilOf(HijriDate(y + 1, 9, 1));
-      if (a.daysUntil(b) == 355) {
-        day = b.addDays(-1);
-        break;
-      }
-    }
-    final h = one(item('gym', day.addDays(-5)));
     final evs = [
-      for (var i = 0; i < 3; i++) done('gym', day.addDays(-2 + i)),
+      for (var i = -2; i <= 0; i++) done('gym', day.addDays(i)),
       done('gym', day, tag: 'b'),
     ];
-    final fact = factFor(evs, path: false, h: h)!;
-    final first = civilOf(
-      HijriDate(clock.hijriDaytime(day).year, clock.hijriDaytime(day).month, 1),
-    );
-    expect(fact.templateId, 'countSinceMonth');
+    final hj = clock.hijriDaytime(day);
+    expect(hj.month, 7);
+    final first = civilOf(HijriDate(hj.year, 7, 1));
+    final n = {
+      for (final e in evs) e.mizanDay,
+    }.where((d) => d.compareTo(first) >= 0).length;
     expect(
-      fact.args['n'],
-      evs
-          .map((e) => e.mizanDay)
-          .toSet()
-          .where((d) => d.compareTo(first) >= 0)
-          .length,
+      factFor(evs, path: false, h: h),
+      RewardFact('countSinceMonth', {'n': n}),
+    );
+  });
+
+  test('countSinceRamadan in Shawwal counts since 1 Ramadan', () {
+    const day = CivilDate(2027, 3, 15);
+    expect(clock.hijriDaytime(day).month, 10);
+    final h = one(item('gym', const CivilDate(2027, 2, 8)));
+    final evs = [
+      done('gym', const CivilDate(2027, 2, 8)),
+      done('gym', const CivilDate(2027, 2, 20)),
+      done('gym', const CivilDate(2027, 3, 14)),
+      done('gym', day),
+      done('gym', day, tag: 'b'),
+    ];
+    expect(
+      factFor(evs, path: false, h: h),
+      const RewardFact('countSinceRamadan', {'n': 4}),
     );
   });
 
