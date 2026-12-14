@@ -325,7 +325,7 @@ void main() {
       key: isha.occurrenceKey,
     );
     expect(queue(t(15, 0, 40), items: [], events: [late]).cards, isEmpty);
-    // Fajr's time ends at sunrise: no card after it.
+    // Regression guard (passed before D1 too): Fajr ends at sunrise.
     expect(
       queue(pd().sunrise.add(const Duration(minutes: 1)), items: []).cards,
       isEmpty,

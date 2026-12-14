@@ -148,6 +148,79 @@ void main() {
     );
   });
 
+  test('the user\'s Asr offset moves Asr, not twice the shadow (D9)', () {
+    final moved = computePrayerDay(
+      d,
+      riyadh,
+      base.copyWith(adjustments: {PrayerId.asr: 10}),
+    );
+    expect(
+      moved.start[PrayerId.asr]!.difference(day.start[PrayerId.asr]!),
+      const Duration(minutes: 10),
+    );
+    expect(moved.asrChosenEnd, day.asrChosenEnd);
+    // The method's own adjustments still apply (Dubai: Asr +3).
+    const dubaiLoc = GeoLocation(25.2048, 55.2708, 'Asia/Dubai');
+    final dubai = PrayerSettings.defaults(method: CalcMethod.dubai);
+    expect(
+      computePrayerDay(d, dubaiLoc, dubai).asrChosenEnd,
+      computePrayerDay(
+        d,
+        dubaiLoc,
+        dubai.copyWith(asr: AsrMadhab.hanafi),
+      ).start[PrayerId.asr],
+    );
+  });
+
+  test('Isha past the midpoint (high latitude) keeps its time to Fajr', () {
+    // Reykjavik, midsummer, Umm al-Qura: Isha is 90 min after a sunset
+    // just after midnight, later than halfway to the next Fajr.
+    final p = computePrayerDay(
+      const CivilDate(2027, 6, 21),
+      const GeoLocation(64.1466, -21.9426, 'Atlantic/Reykjavik'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+    final mag = p.start[PrayerId.maghrib]!, isha = p.start[PrayerId.isha]!;
+    expect(mag.add(p.nextFajr.difference(mag) ~/ 2).isBefore(isha), isTrue);
+    expect(p.midnight, p.nextFajr);
+    expect(p.window(PrayerId.isha), p.fullWindow(PrayerId.isha));
+  });
+
+  test('midnight can fall after 00:00 (London, 21 June)', () {
+    const london = GeoLocation(51.5074, -0.1278, 'Europe/London');
+    final clock = DayClock(
+      london,
+      PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+    );
+    const june21 = CivilDate(2027, 6, 21);
+    final p = clock.prayerDay(june21);
+    final mag = p.start[PrayerId.maghrib]!;
+    expect(p.midnight, mag.add(p.nextFajr.difference(mag) ~/ 2));
+    expect(p.midnight.day, 22);
+    expectNear(p.midnight, '00:31');
+    final at = tz.TZDateTime(london.zone, 2027, 6, 22, 0, 20);
+    expect(clock.mizanDayOf(at), june21);
+    expect(p.window(PrayerId.isha).contains(at), isTrue);
+    expect(
+      p.window(PrayerId.isha).contains(at.add(const Duration(minutes: 20))),
+      isFalse,
+    );
+  });
+
+  test('midnight across a DST night is halfway in real time', () {
+    // London, 27-28 March 2027: clocks go forward at 01:00 GMT.
+    final p = computePrayerDay(
+      const CivilDate(2027, 3, 27),
+      const GeoLocation(51.5074, -0.1278, 'Europe/London'),
+      PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+    );
+    final mag = p.start[PrayerId.maghrib]!;
+    expect(p.nextFajr.timeZoneOffset, const Duration(hours: 1));
+    expect(p.midnight.difference(mag), p.nextFajr.difference(p.midnight));
+    // Not 23:47, which halving the wall-clock hours would give.
+    expectNear(p.midnight, '23:17', tol: 1);
+  });
+
   test('Isha ends at midnight, halfway from sunset to Fajr (D1)', () {
     final mag = day.start[PrayerId.maghrib]!; // Umm al-Qura: at sunset
     final mid = mag.add(day.nextFajr.difference(mag) ~/ 2);

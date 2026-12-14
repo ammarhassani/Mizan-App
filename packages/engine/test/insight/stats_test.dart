@@ -345,26 +345,43 @@ void main() {
       expect(of(t(13, 16), hanafi), const PrayerConsistency(2, 2));
     });
 
-    test('staying in a city keeps normal windows; the road combines (D2)', () {
-      final asr = ItemRef.prayer(PrayerId.asr);
-      PrayerConsistency of(String mode) => prayerConsistency(
-        PrayerId.asr,
+    test('a traveller who combines is within window in either mode; a '
+        'resident is not (D2, D3)', () {
+      PrayerConsistency of(
+        PrayerId p,
+        tz.TZDateTime at,
+        String mode, {
+        int? plannedDays,
+      }) => prayerConsistency(
+        p,
         today,
         events: EffectiveEvents([
-          // Asr prayed at 13:00, in Dhuhr's time.
-          ev('x', asr, EventKind.done, t(13, 13)),
+          ev('x', ItemRef.prayer(p), EventKind.done, at),
         ]),
         periods: [
           StatePeriod(
             type: StateType.travelling,
             startUtc: t(13, 6).toUtc(),
+            plannedEndUtc: plannedDays == null
+                ? null
+                : t(13 + plannedDays, 6).toUtc(),
             travelMode: TravelMode.values.byName(mode),
           ),
         ],
         clock: clock,
       );
-      expect(of('road'), const PrayerConsistency(1, 1));
-      expect(of('staying'), const PrayerConsistency(0, 1));
+      // Asr prayed at 13:00, in Dhuhr's time; Isha at 18:00, in Maghrib's.
+      for (final (p, at) in [
+        (PrayerId.asr, t(13, 13)),
+        (PrayerId.isha, t(13, 18)),
+      ]) {
+        expect(of(p, at, 'road'), const PrayerConsistency(1, 1));
+        expect(of(p, at, 'staying'), const PrayerConsistency(1, 1));
+        expect(
+          of(p, at, 'staying', plannedDays: 10),
+          const PrayerConsistency(0, 1),
+        );
+      }
     });
 
     test('a new user is judged only since the first event (R77)', () {

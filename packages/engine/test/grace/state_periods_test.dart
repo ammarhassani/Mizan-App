@@ -159,6 +159,25 @@ void main() {
       expect(isTravelling(after, ps), isTrue);
     });
 
+    test('an end and a start at the same instant close the old period, '
+        'whatever their IDs sort to', () {
+      // The start's ID sorts before the end's, so the log replays the start
+      // first; the end must still close the Road period, not the new one.
+      final ps = periods([
+        ev('a', EventKind.stateStarted, noon(13), {'type': 'travelling'}),
+        ev('m', EventKind.stateStarted, noon(14), {
+          'type': 'travelling',
+          'travelMode': 'staying',
+        }),
+        ev('z', EventKind.stateEnded, noon(14), {'type': 'travelling'}),
+      ]);
+      expect(ps.first.travelMode, TravelMode.road);
+      expect(ps.first.endUtc, noon(14));
+      expect(ps.last.travelMode, TravelMode.staying);
+      expect(ps.last.endUtc, isNull);
+      expect(onTheRoad(tz.TZDateTime.utc(2026, 12, 15, 9), ps), isFalse);
+    });
+
     test('the planned end survives an early close', () {
       final ps = periods([
         ev('a', EventKind.stateStarted, noon(13), {
@@ -274,6 +293,53 @@ void main() {
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 13, 9), [t]), isTrue);
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 13, 8), [t]), isFalse);
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 14, 9), [t]), isFalse);
+  });
+
+  group('a resident traveller (D3)', () {
+    StatePeriod staying(int days) => StatePeriod(
+      type: StateType.travelling,
+      startUtc: noon(13),
+      endUtc: noon(13 + days),
+      plannedEndUtc: noon(13 + days),
+      travelMode: TravelMode.staying,
+    );
+    DayClock noLimit() => DayClock(
+      clock.loc,
+      clock.settings.copyWith(travelStayRule: TravelStayRule.noLimit),
+    );
+
+    test('is Staying more than 4 days, under Ibn Baz\'s rule only', () {
+      expect(isResident(staying(5), TravelStayRule.ibnBaz4Days), isTrue);
+      expect(isResident(staying(4), TravelStayRule.ibnBaz4Days), isFalse);
+      expect(isResident(staying(5), TravelStayRule.noLimit), isFalse);
+      final road = StatePeriod(
+        type: StateType.travelling,
+        startUtc: noon(13),
+        plannedEndUtc: noon(20),
+      );
+      expect(isResident(road, TravelStayRule.ibnBaz4Days), isFalse);
+    });
+
+    test('fasts as a resident does: fasting is not optional', () {
+      expect(cov(monday, [staying(5)]), Coverage.none);
+      expect(coverageForFastCard(d, [staying(5)], clock), Coverage.none);
+      expect(cov(monday, [staying(4)]), Coverage.optional);
+      expect(coverageForFastCard(d, [staying(4)], clock), Coverage.optional);
+      expect(
+        coverageForItem(
+          monday,
+          d,
+          [staying(5)],
+          noLimit(),
+          quranInExcused: false,
+        ),
+        Coverage.optional,
+      );
+      expect(
+        coverageForFastCard(d, [staying(5)], noLimit()),
+        Coverage.optional,
+      );
+    });
   });
 
   group('shortensAt (D3)', () {

@@ -176,14 +176,17 @@ PrayerDay? _tryDay(
   }
   final sunset = conv(t.sunset);
   final mid = sunset.add(nextFajr.difference(sunset) ~/ 2);
-  // Twice the shadow is where Hanafi Asr starts (D9).
+  // Twice the shadow is where Hanafi Asr starts (D9): the method's own
+  // adjustments apply, the user's minute offsets do not.
   final twice = s.asr == AsrMadhab.shafii
       ? conv(
           adhan.PrayerTimes(
             coordinates: coords,
             date: DateTime(date.year, date.month, date.day),
-            calculationParameters: _params(s, coords)
-              ..madhab = adhan.Madhab.hanafi,
+            calculationParameters: _params(
+              s.copyWith(adjustments: const {}),
+              coords,
+            )..madhab = adhan.Madhab.hanafi,
             precision: false,
           ).asr,
         )

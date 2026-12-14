@@ -230,6 +230,46 @@ void main() {
       expect(ids(cards(thu, events: e)), isNot(contains('fast_thursday')));
     });
 
+    test('an undone log does not count', () {
+      final undone = clock.stamp(
+        id: 'undo',
+        at: tz.TZDateTime(tz.getLocation('Asia/Riyadh'), 2027, 1, 11, 11),
+        ref: ItemRef.season('fast_monday'),
+        kind: EventKind.undo,
+        payload: {
+          'eventId': 'fast_monday ${const CivilDate(2027, 1, 11).toIso()}',
+        },
+      );
+      final e = EffectiveEvents([
+        ...mondays([4, 11]).events,
+        undone,
+      ]);
+      expect(ids(cards(mon, events: e)), isNot(contains('fast_monday')));
+    });
+
+    test('follows the Hijri offset', () {
+      // Offset -1: Monday 2027-02-08 is 30 Sha'ban, not 1 Ramadan, and the
+      // 28 days end at Monday 2027-01-25 (16 Sha'ban).
+      final back = DayClock(
+        loc,
+        PrayerSettings.defaults(
+          method: CalcMethod.ummAlQura,
+        ).copyWith(hijriOffsetDays: -1),
+      );
+      const feb8 = CivilDate(2027, 2, 8);
+      expect(back.hijriDaytime(feb8), const HijriDate(1448, 8, 30));
+      expect(ids(cards(feb8, c: back)), isNot(contains('fast_monday')));
+      expect(
+        ids(cards(feb8, c: back, events: mondays([11, 18]))),
+        contains('fast_monday'),
+      );
+      // Without the offset that day is Ramadan's.
+      expect(
+        ids(cards(feb8, events: mondays([11, 18]))),
+        allOf(contains('ramadan_fast'), isNot(contains('fast_monday'))),
+      );
+    });
+
     test('once, or more than 28 days before, is not regular', () {
       expect(
         ids(cards(mon, events: mondays([11]))),
@@ -253,9 +293,9 @@ void main() {
     final kahf = cards(fri).singleWhere((c) => c.defId == 'kahf_friday');
     expect(kahf.visibleFrom, pd.start[PrayerId.fajr]);
     expect(kahf.visibleUntil, pd.start[PrayerId.maghrib]);
-    // Never from Thursday night.
+    // Regression guard (passed before D4 too): never from Thursday night.
     expect(ids(cards(fri.addDays(-1))), isNot(contains('kahf_friday')));
-    // Other day cards still run to the next Fajr.
+    // Regression guard: other day cards still run to the next Fajr.
     final fast = cards(
       const CivilDate(2026, 12, 14),
     ).singleWhere((c) => c.defId == 'fast_monday');

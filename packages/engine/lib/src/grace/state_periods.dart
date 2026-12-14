@@ -99,10 +99,13 @@ List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
         ),
       );
     } else if (ev.kind == EventKind.stateEnded) {
-      // Close the latest period of this type still open at this instant.
+      // Close the latest period of this type still open at this instant and
+      // started before it: a start stamped at the same instant (a mode
+      // change) may replay first when its ID sorts first.
       for (var i = starts.length - 1; i >= 0; i--) {
         final s = starts[i];
         if (s.type == type &&
+            s.startUtc.isBefore(ev.occurredAtUtc) &&
             (s.endUtc == null || s.endUtc!.isAfter(ev.occurredAtUtc))) {
           starts[i] = StatePeriod(
             type: type,
@@ -125,7 +128,12 @@ List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
 
 Coverage _max(Coverage a, Coverage b) => a.index >= b.index ? a : b;
 
-Coverage _periodCoverage(Item item, StatePeriod p, bool quranInExcused) {
+Coverage _periodCoverage(
+  Item item,
+  StatePeriod p,
+  bool quranInExcused,
+  TravelStayRule rule,
+) {
   if (p.removedItemIds.contains(item.id)) return Coverage.none;
   final excused = p.type == StateType.excused;
   if (p.addedItemIds.contains(item.id)) {
@@ -144,7 +152,7 @@ Coverage _periodCoverage(Item item, StatePeriod p, bool quranInExcused) {
           ? Coverage.optional
           : Coverage.none;
     case StateType.travelling:
-      return fast ? Coverage.optional : Coverage.none;
+      return fast && !isResident(p, rule) ? Coverage.optional : Coverage.none;
   }
 }
 
@@ -165,7 +173,10 @@ Coverage coverageForItem(
   required bool quranInExcused,
 }) => _onDay(mizanDay, periods, clock).fold(
   Coverage.none,
-  (c, p) => _max(c, _periodCoverage(item, p, quranInExcused)),
+  (c, p) => _max(
+    c,
+    _periodCoverage(item, p, quranInExcused, clock.settings.travelStayRule),
+  ),
 );
 
 /// Whether an excused period touches Mizan day [d].
@@ -187,7 +198,11 @@ Coverage coverageForFastCard(
   Coverage.none,
   (c, p) => _max(
     c,
-    p.type == StateType.excused ? Coverage.hidden : Coverage.optional,
+    p.type == StateType.excused
+        ? Coverage.hidden
+        : isResident(p, clock.settings.travelStayRule)
+        ? Coverage.none
+        : Coverage.optional,
   ),
 );
 
@@ -203,21 +218,31 @@ bool onTheRoad(tz.TZDateTime t, List<StatePeriod> periods) => periods.any(
       p.contains(t),
 );
 
-/// Whether Dhuhr, Asr and Isha are shortened to 2 rak'ahs at [t] (D3):
-/// while travelling, unless under [TravelStayRule.ibnBaz4Days] a Staying
-/// period planned for more than 4 days makes the user a resident.
+/// A Travelling period that counts as resident (D3): Staying, planned for
+/// more than 4 days, under [TravelStayRule.ibnBaz4Days]. A resident prays in
+/// full, gets no combining credit, and fasts as at home.
+bool isResident(StatePeriod p, TravelStayRule rule) {
+  final planned = p.plannedEndUtc?.difference(p.startUtc);
+  return p.type == StateType.travelling &&
+      rule == TravelStayRule.ibnBaz4Days &&
+      p.travelMode == TravelMode.staying &&
+      planned != null &&
+      // ponytail: "more than 4 days" is more than 96 hours from the start,
+      // not a count of 20 prayers.
+      planned > const Duration(days: 4);
+}
+
+/// Travelling and not resident at [t], in either mode: Dhuhr, Asr and Isha
+/// are shortened to 2 rak'ahs (D3), and a prayer combined into its
+/// partner's time still counts as within window (D2).
 bool shortensAt(
   tz.TZDateTime t,
   List<StatePeriod> periods,
   TravelStayRule rule,
-) => periods.any((p) {
-  if (p.type != StateType.travelling || !p.contains(t)) return false;
-  final planned = p.plannedEndUtc?.difference(p.startUtc);
-  return rule == TravelStayRule.noLimit ||
-      p.travelMode == TravelMode.road ||
-      planned == null ||
-      planned <= const Duration(days: 4);
-});
+) => periods.any(
+  (p) =>
+      p.type == StateType.travelling && p.contains(t) && !isResident(p, rule),
+);
 
 Set<String> sickAxiomIds(
   CivilDate d,

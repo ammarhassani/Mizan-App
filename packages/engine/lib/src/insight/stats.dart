@@ -197,7 +197,12 @@ PrayerConsistency prayerConsistency(
     final at = tz.TZDateTime.from(e.occurredAtUtc, clock.loc.zone);
     return clock
         .prayerDay(d)
-        .window(p, travelling: onTheRoad(at, periods))
+        // Combining is allowed to any non-resident traveller, staying or
+        // not; only the default view keeps normal windows when staying (D2).
+        .window(
+          p,
+          travelling: shortensAt(at, periods, clock.settings.travelStayRule),
+        )
         .contains(at);
   });
 
