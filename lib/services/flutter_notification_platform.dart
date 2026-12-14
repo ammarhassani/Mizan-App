@@ -94,6 +94,16 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   }
 
   @override
+  Future<NotificationAction?> launchAction() async {
+    final d = await _plugin.getNotificationAppLaunchDetails();
+    final r = d?.notificationResponse;
+    if (d == null || !d.didNotificationLaunchApp || r?.actionId == null) {
+      return null;
+    }
+    return NotificationAction(r!.actionId!, r.payload);
+  }
+
+  @override
   Future<bool> permissionGranted() async {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return (await _ios?.checkPermissions())?.isEnabled ?? false;

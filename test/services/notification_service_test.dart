@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/now_controller.dart';
+import 'package:mizan/app/notification_scheduler.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
@@ -15,7 +16,10 @@ import 'package:timezone/timezone.dart' as tz;
 
 class FakePlatform implements NotificationPlatform {
   bool granted = true, exactAllowed = true;
-  int permissionRequests = 0, cancels = 0;
+  int permissionRequests = 0, cancels = 0, initCalls = 0;
+  Duration scheduleDelay = Duration.zero;
+  bool failExact = false;
+  NotificationAction? launch;
   final scheduled = <ScheduledNotification>[];
   final _actions = StreamController<NotificationAction>.broadcast();
 
@@ -24,7 +28,10 @@ class FakePlatform implements NotificationPlatform {
   void tap(NotificationAction a) => _actions.add(a);
 
   @override
-  Future<void> init({required Map<String, String> actionLabels}) async {}
+  Future<void> init({required Map<String, String> actionLabels}) async =>
+      initCalls++;
+  @override
+  Future<NotificationAction?> launchAction() async => launch;
   @override
   Future<bool> permissionGranted() async => granted;
   @override
@@ -44,7 +51,13 @@ class FakePlatform implements NotificationPlatform {
   }
 
   @override
-  Future<void> schedule(ScheduledNotification n) async => scheduled.add(n);
+  Future<void> schedule(ScheduledNotification n) async {
+    if (scheduleDelay > Duration.zero) {
+      await Future<void>.delayed(scheduleDelay);
+    }
+    if (failExact && n.exact) throw StateError("exact alarm refused");
+    scheduled.add(n);
+  }
 }
 
 void main() {
@@ -239,5 +252,126 @@ void main() {
     final digest = title(NotificationChannel.digest);
     expect(digest, matches(RegExp('[٠-٩]')));
     expect(digest, isNot(matches(RegExp('[0-9]'))));
+  });
+
+  test('SKIPPED logs doseSkipped, DONE logs done', () async {
+    final s = service([
+      metformin(),
+      item('call', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
+    ]);
+    await s.init();
+    await s.reschedule(from: t(6));
+    final task = platform.scheduled.firstWhere(
+      (n) => n.channel == NotificationChannel.task,
+    );
+    expect(task.actionIds, ['DONE']);
+    platform.tap(NotificationAction('SKIPPED', critical().payload));
+    platform.tap(NotificationAction('DONE', task.payload));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final kinds = [for (final e in await EventLog(db).all()) e.kind];
+    expect(kinds, unorderedEquals([EventKind.doseSkipped, EventKind.done]));
+    await s.dispose();
+  });
+
+  test('a bad action payload is ignored, never thrown', () async {
+    final s = service([metformin()]);
+    await s.init();
+    platform.tap(const NotificationAction('TAKEN', 'not json'));
+    platform.tap(const NotificationAction('TAKEN', '{"ref":"bogus"}'));
+    platform.tap(const NotificationAction('TAKEN', '{"ref":"item:x"}'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(await EventLog(db).all(), isEmpty);
+    await s.dispose();
+  });
+
+  test('a launch action (app was closed) is logged exactly once', () async {
+    final s = service([metformin()]);
+    await s.reschedule(from: t(6));
+    platform.launch = NotificationAction('TAKEN', critical().payload);
+    await s.init();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await EventLog(db).all()).single.kind, EventKind.taken);
+    await s.dispose();
+  });
+
+  test('non-exact stays inexact even when exact alarms are allowed', () async {
+    await service([
+      item('call', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
+    ]).reschedule(from: t(6));
+    expect(
+      platform.scheduled
+          .firstWhere((n) => n.channel == NotificationChannel.task)
+          .exact,
+      isFalse,
+    );
+  });
+
+  test('a failing exact schedule retries inexact and continues', () async {
+    platform.failExact = true;
+    await service([
+      metformin(),
+      item('call', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
+    ]).reschedule(from: t(6));
+    final crit = platform.scheduled.where(
+      (n) => n.channel == NotificationChannel.critical,
+    );
+    expect(crit, isNotEmpty);
+    expect(crit.every((n) => !n.exact), isTrue);
+    expect(
+      platform.scheduled.any((n) => n.channel == NotificationChannel.task),
+      isTrue,
+    );
+  });
+
+  group('scheduler', () {
+    test('first run inits the service exactly once', () async {
+      final sch = NotificationScheduler(
+        service([metformin()]),
+        FakeClock(t(6)),
+      );
+      await sch.runNow();
+      await sch.runNow();
+      expect(platform.initCalls, 1);
+      expect(platform.scheduled, isNotEmpty);
+      sch.dispose();
+    });
+
+    test('overlapping runs leave only the latest plan pending', () async {
+      var items = [
+        item('alpha', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
+        item('beta', ItemKind.task, const FixedTiming(ClockRef(15, 0))),
+      ];
+      DayContextLoader loaderOf() => DayContextLoader(
+        clock: dayClock,
+        items: {
+          for (final i in items)
+            i.id: ItemHistory(i.id, [ItemRevision(start, i)]),
+        },
+        events: EffectiveEvents(const []),
+        seasons: const SeasonPack([]),
+      );
+      final svc = NotificationService(
+        platform: platform,
+        settings: settings,
+        loadDay: () async => loaderOf(),
+        logActions: () async =>
+            LogActions(EventLog(db), FakeClock(t(8, 5)), dayClock),
+      );
+      final sch = NotificationScheduler(svc, FakeClock(t(6)));
+      platform.scheduleDelay = const Duration(milliseconds: 20);
+      final a = sch.runNow();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      items = [items[1]];
+      final b = sch.runNow();
+      await Future.wait([a, b]);
+      final titles = [for (final n in platform.scheduled) n.title];
+      expect(titles, isNotEmpty);
+      expect(
+        titles.every((x) => x.contains('beta')),
+        isTrue,
+        reason: '$titles',
+      );
+      sch.dispose();
+    });
   });
 }

@@ -125,14 +125,16 @@ final notificationPlatformProvider = Provider<NotificationPlatform>(
   (ref) => FlutterNotificationPlatform(),
 );
 
-final notificationServiceProvider = Provider(
-  (ref) => NotificationService(
+final notificationServiceProvider = Provider((ref) {
+  final s = NotificationService(
     platform: ref.watch(notificationPlatformProvider),
     settings: ref.watch(settingsRepositoryProvider),
     loadDay: () => ref.read(dayContextLoaderProvider.future),
     logActions: () => ref.read(logActionsProvider.future),
-  ),
-);
+  );
+  ref.onDispose(s.dispose);
+  return s;
+});
 
 /// Reschedules on start and on any items/events/settings change (the loader
 /// rebuilds on all three); [DeviceTimeZone.onResume] runs it on resume.
@@ -143,6 +145,6 @@ final notificationSchedulerProvider = Provider((ref) {
   );
   ref.onDispose(s.dispose);
   ref.listen(dayContextLoaderProvider, (_, _) => s.schedule());
-  s.schedule();
+  unawaited(s.runNow()); // start: init the plugin, then schedule
   return s;
 });

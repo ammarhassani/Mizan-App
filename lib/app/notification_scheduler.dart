@@ -4,12 +4,14 @@ import '../services/notification_service.dart';
 import 'clock.dart';
 
 /// Keeps the pending notifications fresh: [schedule] after any data change
-/// (debounced), [runNow] on app start and resume.
+/// (debounced), [runNow] on app start and resume. Runs never overlap.
 class NotificationScheduler {
   final NotificationService _service;
   final Clock _clock;
   final Duration debounce;
   Timer? _timer;
+  Future<void>? _running;
+  bool _dirty = false, _inited = false;
 
   NotificationScheduler(
     this._service,
@@ -22,14 +24,31 @@ class NotificationScheduler {
     _timer = Timer(debounce, runNow);
   }
 
-  Future<void> runNow() async {
+  /// A call during a run queues exactly one rerun and shares its future.
+  Future<void> runNow() {
     _timer?.cancel();
-    try {
-      await _service.reschedule(from: _clock.now());
-    } catch (_) {
-      // ponytail: no location yet, or no plugin (tests, desktop). Nothing
-      // to schedule; the next change retries. Log it if this ever hides a bug.
+    final running = _running;
+    if (running != null) {
+      _dirty = true;
+      return running;
     }
+    return _running = _loop().whenComplete(() => _running = null);
+  }
+
+  Future<void> _loop() async {
+    do {
+      _dirty = false;
+      try {
+        if (!_inited) {
+          await _service.init();
+          _inited = true;
+        }
+        await _service.reschedule(from: _clock.now());
+      } catch (_) {
+        // ponytail: no location yet, or no plugin (tests, desktop). Nothing
+        // to schedule; the next change retries. Log it if this ever hides a bug.
+      }
+    } while (_dirty);
   }
 
   void dispose() => _timer?.cancel();

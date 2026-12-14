@@ -55,6 +55,9 @@ abstract class NotificationPlatform {
   Future<bool> requestPermission();
   Future<bool> exactAlarmsAllowed();
   Future<void> requestExactAlarms();
+
+  /// The button that launched the app from a closed state, if any.
+  Future<NotificationAction?> launchAction();
   Future<void> cancelAll();
   Future<void> schedule(ScheduledNotification n);
   Stream<NotificationAction> get actions;
@@ -93,6 +96,9 @@ class NotificationService {
 
   Future<void> init() async {
     final l = await _l10n();
+    // Subscribe first, so no tap is dropped while the platform starts.
+    await _sub?.cancel();
+    _sub = platform.actions.listen(_onAction);
     await platform.init(
       actionLabels: {
         NotificationAction.taken: l.taken,
@@ -100,8 +106,9 @@ class NotificationService {
         NotificationAction.done: l.done,
       },
     );
-    await _sub?.cancel();
-    _sub = platform.actions.listen(_onAction);
+    // A button tapped while the app was closed arrives only as launch details.
+    final launch = await platform.launchAction();
+    if (launch != null) await _onAction(launch);
   }
 
   Future<void> dispose() async => _sub?.cancel();
@@ -131,32 +138,37 @@ class NotificationService {
     for (final n in plan) {
       // The plugin refuses a time that has already passed.
       if (!n.at.isAfter(from)) continue;
-      await platform.schedule(
-        ScheduledNotification(
-          id: notificationId(n.id),
-          channel: n.channel,
-          at: n.at,
-          title: _title(n, l, arabic),
-          payload: n.ref == null
-              ? null
-              : jsonEncode({
-                  'ref': n.ref!.key,
-                  'occurrenceKey': n.occurrenceKey,
-                }),
-          level: n.level,
-          exact: n.exact && exactOk,
-          actionIds: switch (n.channel) {
-            NotificationChannel.critical when n.ref != null => const [
-              NotificationAction.taken,
-              NotificationAction.skipped,
-            ],
-            NotificationChannel.task when n.ref != null => const [
-              NotificationAction.done,
-            ],
-            _ => const [],
-          },
-        ),
+      ScheduledNotification make(bool exact) => ScheduledNotification(
+        id: notificationId(n.id),
+        channel: n.channel,
+        at: n.at,
+        title: _title(n, l, arabic),
+        payload: n.ref == null
+            ? null
+            : jsonEncode({'ref': n.ref!.key, 'occurrenceKey': n.occurrenceKey}),
+        level: n.level,
+        exact: exact,
+        actionIds: switch (n.channel) {
+          NotificationChannel.critical when n.ref != null => const [
+            NotificationAction.taken,
+            NotificationAction.skipped,
+          ],
+          NotificationChannel.task when n.ref != null => const [
+            NotificationAction.done,
+          ],
+          _ => const [],
+        },
       );
+      final exact = n.exact && exactOk;
+      try {
+        await platform.schedule(make(exact));
+      } catch (_) {
+        // One refusal (say, exact alarms revoked mid-run) must not drop the
+        // rest: retry this one inexact, then move on.
+        try {
+          if (exact) await platform.schedule(make(false));
+        } catch (_) {}
+      }
     }
   }
 
@@ -201,8 +213,8 @@ class NotificationService {
         ref: ItemRef.parse(p['ref'] as String),
         occurrenceKey: key,
       );
-    } on FormatException {
-      return; // a payload we did not write
+    } catch (_) {
+      return; // a payload we did not write, or a log failure: never unhandled
     }
   }
 }
