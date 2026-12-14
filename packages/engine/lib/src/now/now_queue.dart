@@ -32,7 +32,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   final settings = clock.settings;
   final histories = ctx.items.values;
   final periods = statePeriodsFrom(events);
-  final travelling = isTravelling(now, periods);
+  final road = onTheRoad(now, periods);
   final sick = sickAxiomIds(day, histories, periods, clock);
   final weekStart = settings.weekStart;
   final pd = clock.prayerDay(day);
@@ -43,7 +43,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     events: events,
     coveredBySick: sick,
     weekStart: weekStart,
-    travelling: travelling,
+    travelling: road,
   );
   // A prayer break is part of its axiom (R56).
   final segment = axiomDay.segmentAt(now), brk = axiomDay.breakAt(now);
@@ -114,18 +114,21 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   final intake = <TodayEntry>[], habits = <TodayEntry>[];
 
   for (final p in PrayerId.values) {
-    final w = pd.window(p, travelling: travelling);
+    final w = pd.window(p, travelling: road);
     final ref = ItemRef.prayer(p);
     // Past its chosen end (Isha after midnight, Asr after twice the shadow)
     // the prayer is still owed: the card stays until its whole time ends, its
     // deadline passed, like critical intake past its window (D1, D9).
-    if (!pd.fullWindow(p, travelling: travelling).contains(now) ||
+    if (!pd.fullWindow(p, travelling: road).contains(now) ||
         coverageForPrayer(p, day, periods, clock) == Coverage.hidden ||
         events
             .forRef(ref)
             .any((e) => e.mizanDay == day && _prayed.contains(e.kind))) {
       continue;
     }
+    // On the road there is no Jumu'ah; staying in a city there is (D2).
+    final jumuah =
+        p == PrayerId.dhuhr && pd.isFriday && !settings.jumuahAsDhuhr && !road;
     cards.add(
       NowCard(
         level: Ladder.prayer,
@@ -133,12 +136,13 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         occurrenceKey: occurrenceKey(ref, day, 0),
         start: w.start,
         deadline: w.end,
-        // Jumu'ah is not required of a traveller (R65).
-        isJumuah:
-            p == PrayerId.dhuhr &&
-            pd.isFriday &&
-            !settings.jumuahAsDhuhr &&
-            !travelling,
+        isJumuah: jumuah,
+        // Shown as "2 rak'ahs" (D3); Jumu'ah is two already.
+        shortened:
+            !jumuah &&
+            p != PrayerId.fajr &&
+            p != PrayerId.maghrib &&
+            shortensAt(now, periods, settings.travelStayRule),
         acknowledgeOnly: !settings.logPrayers,
       ),
     );
@@ -150,7 +154,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     clock: clock,
     events: events,
     weekStart: weekStart,
-    travelling: travelling,
+    travelling: road,
     coveredBySick: sick,
   )) {
     final item = ctx.items[o.ref.id]!.at(day)!;

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/data/corrupt_data.dart';
@@ -259,6 +261,23 @@ void main() {
         NotificationPrefs.defaults().toJson(),
       );
     });
+
+    test(
+      'prayer settings saved before travelStayRule still load (D3)',
+      () async {
+        final ps = PrayerSettings.defaults(
+          method: CalcMethod.karachi,
+        ).copyWith(asr: AsrMadhab.hanafi, quranInExcused: true);
+        final old = ps.toJson()..remove('travelStayRule');
+        await db.customStatement(
+          'INSERT INTO settings_kv (key, json) VALUES (?, ?)',
+          ['prayerSettings', jsonEncode(old)],
+        );
+        final back = await SettingsRepository(db).prayerSettings();
+        expect(back, ps);
+        expect(back!.travelStayRule, TravelStayRule.ibnBaz4Days);
+      },
+    );
 
     test('round trip', () async {
       final s = SettingsRepository(db);

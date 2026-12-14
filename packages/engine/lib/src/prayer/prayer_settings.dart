@@ -30,6 +30,11 @@ enum CalcMethod {
 
 enum AsrMadhab { shafii, hanafi }
 
+/// How long a Travelling "Staying" period may last and still shorten (D3).
+/// [ibnBaz4Days]: planned for more than 4 days is resident (the cautious
+/// view, and the default). [noLimit]: Ibn Uthaymeen's view.
+enum TravelStayRule { ibnBaz4Days, noLimit }
+
 enum HighLatRule {
   recommended,
   middleOfTheNight,
@@ -81,6 +86,7 @@ final class PrayerSettings {
   final bool logPrayers;
   final bool quranInExcused;
   final int weekStart;
+  final TravelStayRule travelStayRule;
 
   const PrayerSettings({
     required this.method,
@@ -94,6 +100,7 @@ final class PrayerSettings {
     required this.logPrayers,
     required this.quranInExcused,
     required this.weekStart,
+    this.travelStayRule = TravelStayRule.ibnBaz4Days,
   });
 
   factory PrayerSettings.defaults({required CalcMethod method}) =>
@@ -127,6 +134,7 @@ final class PrayerSettings {
     bool? logPrayers,
     bool? quranInExcused,
     int? weekStart,
+    TravelStayRule? travelStayRule,
   }) => PrayerSettings(
     method: method ?? this.method,
     asr: asr ?? this.asr,
@@ -143,6 +151,7 @@ final class PrayerSettings {
     logPrayers: logPrayers ?? this.logPrayers,
     quranInExcused: quranInExcused ?? this.quranInExcused,
     weekStart: weekStart ?? this.weekStart,
+    travelStayRule: travelStayRule ?? this.travelStayRule,
   );
 
   Map<String, Object?> toJson() => {
@@ -157,6 +166,7 @@ final class PrayerSettings {
     'logPrayers': logPrayers,
     'quranInExcused': quranInExcused,
     'weekStart': weekStart,
+    'travelStayRule': travelStayRule.name,
   };
 
   factory PrayerSettings.fromJson(Map<String, Object?> j) => PrayerSettings(
@@ -171,6 +181,10 @@ final class PrayerSettings {
     logPrayers: j['logPrayers'] as bool,
     quranInExcused: j['quranInExcused'] as bool,
     weekStart: j['weekStart'] as int,
+    // Absent in settings saved before D3.
+    travelStayRule:
+        TravelStayRule.values.asNameMap()[j['travelStayRule']] ??
+        TravelStayRule.ibnBaz4Days,
   );
 
   static const _eq = MapEquality<PrayerId, int>();
@@ -188,7 +202,8 @@ final class PrayerSettings {
       other.jumuahAsDhuhr == jumuahAsDhuhr &&
       other.logPrayers == logPrayers &&
       other.quranInExcused == quranInExcused &&
-      other.weekStart == weekStart;
+      other.weekStart == weekStart &&
+      other.travelStayRule == travelStayRule;
 
   @override
   int get hashCode => Object.hash(
@@ -203,5 +218,6 @@ final class PrayerSettings {
     logPrayers,
     quranInExcused,
     weekStart,
+    travelStayRule,
   );
 }

@@ -206,6 +206,7 @@ int onTimeUnits(
       travelling: periods.any(
         (p) =>
             p.type == StateType.travelling &&
+            p.travelMode == TravelMode.road &&
             p.overlaps(clock.mizanDayWindow(d)),
       ),
       coveredBySick: sickAxiomIds(d, items, periods, clock),

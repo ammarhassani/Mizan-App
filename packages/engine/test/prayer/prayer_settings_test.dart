@@ -22,12 +22,21 @@ void main() {
       logPrayers: false,
       quranInExcused: true,
       weekStart: DateTime.saturday,
+      travelStayRule: TravelStayRule.noLimit,
     );
     final back2 = PrayerSettings.fromJson(
       jsonDecode(jsonEncode(custom.toJson())) as Map<String, Object?>,
     );
     expect(back2, custom);
     expect(back2.hashCode, custom.hashCode);
+  });
+
+  test('settings saved before travelStayRule load with Ibn Baz\'s rule', () {
+    final s = PrayerSettings.defaults(method: CalcMethod.ummAlQura);
+    expect(s.travelStayRule, TravelStayRule.ibnBaz4Days);
+    final old = jsonDecode(jsonEncode(s.toJson())) as Map<String, Object?>
+      ..remove('travelStayRule');
+    expect(PrayerSettings.fromJson(old), s);
   });
 
   test('travelCombining turns off only on a change to Hanafi (R91)', () {

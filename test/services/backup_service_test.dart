@@ -140,6 +140,63 @@ void main() {
     return out;
   }
 
+  test('travel mode and stay rule survive a backup; old data still loads '
+      '(D2, D3)', () async {
+    LogEvent travel(String id, int day, Map<String, Object?> extra) =>
+        clock.stamp(
+          id: id,
+          at: tz.TZDateTime(rz, 2026, 12, day, 6),
+          ref: const ItemRef.none(),
+          kind: EventKind.stateStarted,
+          payload: {'type': 'travelling', ...extra},
+        );
+    LogEvent end(String id, int day) => clock.stamp(
+      id: id,
+      at: tz.TZDateTime(rz, 2026, 12, day, 5),
+      ref: const ItemRef.none(),
+      kind: EventKind.stateEnded,
+      payload: {'type': 'travelling'},
+    );
+    final planned = DateTime.utc(2026, 12, 20).toIso8601String();
+    await EventLog(db).appendAll([
+      travel('old', 1, {}), // written before travel modes existed
+      end('oldEnd', 3),
+      travel('stay', 10, {'travelMode': 'staying', 'plannedEndUtc': planned}),
+    ]);
+    await SettingsRepository(db).savePrayerSettings(
+      PrayerSettings.defaults(
+        method: CalcMethod.ummAlQura,
+      ).copyWith(travelStayRule: TravelStayRule.noLimit),
+    );
+    final f = (await svc.exportJson()).copySync('${dir.path}/shared.json');
+
+    await svc.deleteAll();
+    expect((await svc.importJson(f)).ok, isTrue);
+    final ps = statePeriodsFrom(EffectiveEvents(await EventLog(db).all()));
+    expect(
+      [for (final p in ps) p.travelMode],
+      [TravelMode.road, TravelMode.staying],
+    );
+    expect(ps.last.plannedEndUtc, DateTime.parse(planned));
+    // The import reopened the database: read through the new one.
+    expect(
+      (await SettingsRepository(db).prayerSettings())!.travelStayRule,
+      TravelStayRule.noLimit,
+    );
+
+    // A backup made before D3 has no stay rule: Ibn Baz's is the default.
+    final old = await tweaked(
+      (j) => ((j['settings'] as Map)['prayerSettings'] as Map).remove(
+        'travelStayRule',
+      ),
+    );
+    expect((await svc.importJson(old)).ok, isTrue);
+    expect(
+      (await SettingsRepository(db).prayerSettings())!.travelStayRule,
+      TravelStayRule.ibnBaz4Days,
+    );
+  });
+
   test('wrong version is rejected; live DB unchanged', () async {
     await seed();
     final before = await counts();

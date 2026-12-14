@@ -574,19 +574,83 @@ void main() {
     );
   });
 
-  LogEvent travelFrom(tz.TZDateTime at) => ev(
+  LogEvent travelFrom(
+    tz.TZDateTime at, {
+    String? mode,
+    tz.TZDateTime? plannedEnd,
+  }) => ev(
     at,
     const ItemRef.none(),
     EventKind.stateStarted,
-    payload: {'type': 'travelling'},
+    payload: {
+      'type': 'travelling',
+      'travelMode': ?mode,
+      'plannedEndUtc': ?plannedEnd?.toUtc().toIso8601String(),
+    },
   );
 
-  test('a traveller\'s Friday Dhuhr stays Dhuhr (R65)', () {
+  test('on the road, Friday Dhuhr stays Dhuhr, combined (D2)', () {
     final q = queue(t(18, 12, 30), items: [], events: [travelFrom(t(18, 6))]);
-    final dhuhr = q.cards.firstWhere(
-      (c) => c.ref == ItemRef.prayer(PrayerId.dhuhr),
+    expect(refs(q), ['prayer:dhuhr', 'prayer:asr']);
+    expect(q.cards.first.isJumuah, isFalse);
+  });
+
+  test('staying in a city: Jumu\'ah, and Asr keeps its own window (D2)', () {
+    final staying = [travelFrom(t(18, 6), mode: 'staying')];
+    final q = queue(t(18, 12, 30), items: [], events: staying);
+    expect(refs(q), ['prayer:dhuhr']);
+    expect(q.cards.single.isJumuah, isTrue);
+    expect(q.cards.single.shortened, isFalse); // Jumu'ah is not qasr
+    expect(
+      queue(
+        t(18, 12, 30),
+        items: [],
+        events: staying,
+        settings: clock.settings.copyWith(jumuahAsDhuhr: true),
+      ).cards.single.isJumuah,
+      isFalse,
     );
-    expect(dhuhr.isJumuah, isFalse);
+    // Not combined on other days either.
+    final mon = [travelFrom(t(14, 6), mode: 'staying')];
+    expect(refs(queue(t(14, 13), items: [], events: mon)), ['prayer:dhuhr']);
+    expect(refs(queue(t(14, 20), items: [], events: mon)), ['prayer:isha']);
+  });
+
+  test('Dhuhr, Asr and Isha are shortened while travelling (D3)', () {
+    // Every prayer's card over the day: shortened or not.
+    Map<String, bool> shortened(
+      List<LogEvent> events, [
+      PrayerSettings? settings,
+    ]) => {
+      for (final h in [6, 13, 15, 18, 20])
+        for (final c in queue(
+          t(14, h),
+          items: [],
+          events: events,
+          settings: settings,
+        ).cards)
+          c.ref.id: c.shortened,
+    };
+    const qasr = {
+      'fajr': false,
+      'dhuhr': true,
+      'asr': true,
+      'maghrib': false,
+      'isha': true,
+    };
+    expect(shortened([travelFrom(t(14, 4))]), qasr);
+    expect(shortened([travelFrom(t(14, 4), mode: 'staying')]), qasr);
+    expect(shortened(const []).values, everyElement(isFalse));
+    // Staying more than four days: resident under Ibn Baz's rule.
+    final long = [travelFrom(t(14, 4), mode: 'staying', plannedEnd: t(24, 4))];
+    expect(shortened(long).values, everyElement(isFalse));
+    expect(
+      shortened(
+        long,
+        clock.settings.copyWith(travelStayRule: TravelStayRule.noLimit),
+      ),
+      qasr,
+    );
   });
 
   test('combined prayers while travelling come in order (R63)', () {

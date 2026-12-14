@@ -197,7 +197,7 @@ PrayerConsistency prayerConsistency(
     final at = tz.TZDateTime.from(e.occurredAtUtc, clock.loc.zone);
     return clock
         .prayerDay(d)
-        .window(p, travelling: isTravelling(at, periods))
+        .window(p, travelling: onTheRoad(at, periods))
         .contains(at);
   });
 

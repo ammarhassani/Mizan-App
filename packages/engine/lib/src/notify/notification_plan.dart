@@ -188,7 +188,7 @@ List<PlannedNotification> planNotifications({
     final pd = clock.prayerDay(day);
     final histories = ctx.items.values;
     final sick = sickAxiomIds(day, histories, periods, clock);
-    final travelling = isTravelling(clock.mizanDayWindow(day).start, periods);
+    final travelling = onTheRoad(clock.mizanDayWindow(day).start, periods);
     final occs = expandOccurrences(
       day,
       items: histories,

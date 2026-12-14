@@ -22,6 +22,9 @@ final class NowCard {
   final tz.TZDateTime? start, deadline;
   final bool optional, isJumuah;
 
+  /// Dhuhr, Asr or Isha while travelling: prayed as 2 rak'ahs (D3).
+  final bool shortened;
+
   /// A prayer card when prayers are anchors only (no logging).
   final bool acknowledgeOnly;
 
@@ -33,6 +36,7 @@ final class NowCard {
     this.deadline,
     this.optional = false,
     this.isJumuah = false,
+    this.shortened = false,
     this.acknowledgeOnly = false,
   });
 
@@ -46,6 +50,7 @@ final class NowCard {
       other.deadline == deadline &&
       other.optional == optional &&
       other.isJumuah == isJumuah &&
+      other.shortened == shortened &&
       other.acknowledgeOnly == acknowledgeOnly;
   @override
   int get hashCode => Object.hash(
@@ -56,12 +61,14 @@ final class NowCard {
     deadline,
     optional,
     isJumuah,
+    shortened,
     acknowledgeOnly,
   );
   @override
   String toString() =>
       'NowCard(${level.name} $occurrenceKey $start..$deadline'
       '${optional ? ', optional' : ''}${isJumuah ? ', jumuah' : ''}'
+      '${shortened ? ', shortened' : ''}'
       '${acknowledgeOnly ? ', acknowledgeOnly' : ''})';
 }
 

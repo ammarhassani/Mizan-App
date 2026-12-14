@@ -123,6 +123,54 @@ void main() {
       expect(ps, isEmpty);
     });
 
+    test('travel mode: road unless staying; old periods read as road (D2)', () {
+      final ps = periods([
+        ev('a', EventKind.stateStarted, noon(1), {'type': 'travelling'}),
+        ev('b', EventKind.stateEnded, noon(2), {'type': 'travelling'}),
+        ev('c', EventKind.stateStarted, noon(3), {
+          'type': 'travelling',
+          'travelMode': 'staying',
+        }),
+        ev('d', EventKind.stateEnded, noon(4), {'type': 'travelling'}),
+        ev('e', EventKind.stateStarted, noon(5), {
+          'type': 'travelling',
+          'travelMode': 'bogus',
+        }),
+      ]);
+      expect(
+        [for (final x in ps) x.travelMode],
+        [TravelMode.road, TravelMode.staying, TravelMode.road],
+      );
+    });
+
+    test('the mode changes by ending the period and starting another', () {
+      final ps = periods([
+        ev('a', EventKind.stateStarted, noon(13), {'type': 'travelling'}),
+        ev('b', EventKind.stateEnded, noon(14), {'type': 'travelling'}),
+        ev('c', EventKind.stateStarted, noon(14), {
+          'type': 'travelling',
+          'travelMode': 'staying',
+        }),
+      ]);
+      final before = tz.TZDateTime.utc(2026, 12, 13, 12);
+      final after = tz.TZDateTime.utc(2026, 12, 14, 12);
+      expect(onTheRoad(before, ps), isTrue);
+      expect(onTheRoad(after, ps), isFalse);
+      expect(isTravelling(after, ps), isTrue);
+    });
+
+    test('the planned end survives an early close', () {
+      final ps = periods([
+        ev('a', EventKind.stateStarted, noon(13), {
+          'type': 'travelling',
+          'plannedEndUtc': noon(20).toIso8601String(),
+        }),
+        ev('b', EventKind.stateEnded, noon(15), {'type': 'travelling'}),
+      ]);
+      expect(ps.single.endUtc, noon(15));
+      expect(ps.single.plannedEndUtc, noon(20));
+    });
+
     test('added/removed parsed', () {
       final ps = periods([
         ev('a', EventKind.stateStarted, noon(13), {
@@ -226,6 +274,45 @@ void main() {
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 13, 9), [t]), isTrue);
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 13, 8), [t]), isFalse);
     expect(isTravelling(tz.TZDateTime.utc(2026, 12, 14, 9), [t]), isFalse);
+  });
+
+  group('shortensAt (D3)', () {
+    final at = tz.TZDateTime.utc(2026, 12, 14, 9);
+    StatePeriod travel(TravelMode mode, {int? plannedDays}) => StatePeriod(
+      type: StateType.travelling,
+      startUtc: noon(13),
+      endUtc: plannedDays == null ? null : noon(13 + plannedDays),
+      plannedEndUtc: plannedDays == null ? null : noon(13 + plannedDays),
+      travelMode: mode,
+    );
+    bool shortens(
+      StatePeriod t, [
+      TravelStayRule r = TravelStayRule.ibnBaz4Days,
+    ]) => shortensAt(at, [t], r);
+
+    test('on the road, always', () {
+      expect(shortens(travel(TravelMode.road)), isTrue);
+      expect(shortens(travel(TravelMode.road, plannedDays: 10)), isTrue);
+    });
+
+    test('staying: 4 days or less, or no set end, still shortens', () {
+      expect(shortens(travel(TravelMode.staying)), isTrue);
+      expect(shortens(travel(TravelMode.staying, plannedDays: 4)), isTrue);
+    });
+
+    test('staying more than 4 days is resident under Ibn Baz only', () {
+      final long = travel(TravelMode.staying, plannedDays: 5);
+      expect(shortens(long), isFalse);
+      expect(shortens(long, TravelStayRule.noLimit), isTrue);
+    });
+
+    test('not travelling, or sick: no', () {
+      expect(shortensAt(at, const [], TravelStayRule.noLimit), isFalse);
+      expect(
+        shortensAt(at, [p(StateType.sick)], TravelStayRule.noLimit),
+        isFalse,
+      );
+    });
   });
 
   test('sickAxiomIds', () {

@@ -345,6 +345,28 @@ void main() {
       expect(of(t(13, 16), hanafi), const PrayerConsistency(2, 2));
     });
 
+    test('staying in a city keeps normal windows; the road combines (D2)', () {
+      final asr = ItemRef.prayer(PrayerId.asr);
+      PrayerConsistency of(String mode) => prayerConsistency(
+        PrayerId.asr,
+        today,
+        events: EffectiveEvents([
+          // Asr prayed at 13:00, in Dhuhr's time.
+          ev('x', asr, EventKind.done, t(13, 13)),
+        ]),
+        periods: [
+          StatePeriod(
+            type: StateType.travelling,
+            startUtc: t(13, 6).toUtc(),
+            travelMode: TravelMode.values.byName(mode),
+          ),
+        ],
+        clock: clock,
+      );
+      expect(of('road'), const PrayerConsistency(1, 1));
+      expect(of('staying'), const PrayerConsistency(0, 1));
+    });
+
     test('a new user is judged only since the first event (R77)', () {
       final fajr = ItemRef.prayer(PrayerId.fajr);
       final fiveDays = [

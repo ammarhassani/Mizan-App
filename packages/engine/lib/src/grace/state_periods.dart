@@ -6,16 +6,28 @@ import '../core/time_window.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
+import '../prayer/prayer_settings.dart';
 
 enum StateType { excused, sick, travelling }
 
 /// Declared so `index` gives strength.
 enum Coverage { none, optional, hidden }
 
+/// A Travelling period's mode (D2). [road]: combined windows and no
+/// Jumu'ah. [staying] in a city: normal windows and the Jumu'ah card.
+/// Stored as `travelMode` on `stateStarted`; absent (older data) is [road].
+/// To change it, end the period and start a new one.
+enum TravelMode { road, staying }
+
 final class StatePeriod {
   final StateType type;
   final DateTime startUtc;
   final DateTime? endUtc;
+
+  /// The end planned at the start, kept when the period is closed early:
+  /// the length of stay is judged by the intention (D3).
+  final DateTime? plannedEndUtc;
+  final TravelMode travelMode;
   final Set<String> addedItemIds;
   final Set<String> removedItemIds;
 
@@ -23,10 +35,13 @@ final class StatePeriod {
     required this.type,
     required DateTime startUtc,
     DateTime? endUtc,
+    DateTime? plannedEndUtc,
+    this.travelMode = TravelMode.road,
     this.addedItemIds = const {},
     this.removedItemIds = const {},
   }) : startUtc = plainUtc(startUtc),
-       endUtc = endUtc == null ? null : plainUtc(endUtc);
+       endUtc = endUtc == null ? null : plainUtc(endUtc),
+       plannedEndUtc = plannedEndUtc == null ? null : plainUtc(plannedEndUtc);
 
   /// [startUtc, endUtc ?? +inf) intersects [w.start, w.end).
   bool overlaps(TimeWindow w) =>
@@ -44,15 +59,19 @@ final class StatePeriod {
       other.type == type &&
       other.startUtc == startUtc &&
       other.endUtc == endUtc &&
+      other.plannedEndUtc == plannedEndUtc &&
+      other.travelMode == travelMode &&
       other.addedItemIds.length == addedItemIds.length &&
       other.addedItemIds.containsAll(addedItemIds) &&
       other.removedItemIds.length == removedItemIds.length &&
       other.removedItemIds.containsAll(removedItemIds);
   @override
-  int get hashCode => Object.hash(type, startUtc, endUtc);
+  int get hashCode => Object.hash(type, startUtc, endUtc, travelMode);
   @override
   String toString() =>
-      'StatePeriod(${type.name} $startUtc..$endUtc +$addedItemIds -$removedItemIds)';
+      'StatePeriod(${type.name}'
+      '${type == StateType.travelling ? ' ${travelMode.name}' : ''} '
+      '$startUtc..$endUtc +$addedItemIds -$removedItemIds)';
 }
 
 Set<String> _ids(Object? v) =>
@@ -65,11 +84,16 @@ List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
     if (type == null) continue;
     if (ev.kind == EventKind.stateStarted) {
       final planned = ev.payload['plannedEndUtc'];
+      final plannedEnd = planned is String ? DateTime.tryParse(planned) : null;
       starts.add(
         StatePeriod(
           type: type,
           startUtc: ev.occurredAtUtc,
-          endUtc: planned is String ? DateTime.tryParse(planned) : null,
+          endUtc: plannedEnd,
+          plannedEndUtc: plannedEnd,
+          travelMode:
+              TravelMode.values.asNameMap()[ev.payload['travelMode']] ??
+              TravelMode.road,
           addedItemIds: _ids(ev.payload['added']),
           removedItemIds: _ids(ev.payload['removed']),
         ),
@@ -86,6 +110,8 @@ List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
             endUtc: s.endUtc == null || ev.occurredAtUtc.isBefore(s.endUtc!)
                 ? ev.occurredAtUtc
                 : s.endUtc,
+            plannedEndUtc: s.plannedEndUtc,
+            travelMode: s.travelMode,
             addedItemIds: s.addedItemIds,
             removedItemIds: s.removedItemIds,
           );
@@ -167,6 +193,31 @@ Coverage coverageForFastCard(
 
 bool isTravelling(tz.TZDateTime t, List<StatePeriod> periods) =>
     periods.any((p) => p.type == StateType.travelling && p.contains(t));
+
+/// Travelling on the road at [t]: the one case where prayers combine and
+/// Friday stays Dhuhr (D2). Pass this, not [isTravelling], as `travelling:`.
+bool onTheRoad(tz.TZDateTime t, List<StatePeriod> periods) => periods.any(
+  (p) =>
+      p.type == StateType.travelling &&
+      p.travelMode == TravelMode.road &&
+      p.contains(t),
+);
+
+/// Whether Dhuhr, Asr and Isha are shortened to 2 rak'ahs at [t] (D3):
+/// while travelling, unless under [TravelStayRule.ibnBaz4Days] a Staying
+/// period planned for more than 4 days makes the user a resident.
+bool shortensAt(
+  tz.TZDateTime t,
+  List<StatePeriod> periods,
+  TravelStayRule rule,
+) => periods.any((p) {
+  if (p.type != StateType.travelling || !p.contains(t)) return false;
+  final planned = p.plannedEndUtc?.difference(p.startUtc);
+  return rule == TravelStayRule.noLimit ||
+      p.travelMode == TravelMode.road ||
+      planned == null ||
+      planned <= const Duration(days: 4);
+});
 
 Set<String> sickAxiomIds(
   CivilDate d,
