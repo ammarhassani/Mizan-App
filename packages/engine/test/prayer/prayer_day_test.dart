@@ -1,0 +1,177 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void expectNear(tz.TZDateTime actual, String hhmm, {int tol = 2}) {
+  final p = hhmm.split(':').map(int.parse).toList();
+  final exp = tz.TZDateTime(
+    actual.location,
+    actual.year,
+    actual.month,
+    actual.day,
+    p[0],
+    p[1],
+  );
+  expect(
+    actual.difference(exp).inMinutes.abs(),
+    lessThanOrEqualTo(tol),
+    reason: 'got $actual expected $hhmm',
+  );
+}
+
+void main() {
+  initEngineTimeZones();
+  const d = CivilDate(2026, 12, 14);
+
+  final cities = <String, (GeoLocation, CalcMethod, List<String>)>{
+    'Riyadh': (
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      CalcMethod.ummAlQura,
+      ['05:06', '06:29', '11:48', '14:47', '17:06', '18:36'],
+    ),
+    'Dubai': (
+      const GeoLocation(25.2048, 55.2708, 'Asia/Dubai'),
+      CalcMethod.dubai,
+      ['05:33', '06:56', '12:16', '15:12', '17:34', '18:54'],
+    ),
+    'Cairo': (
+      const GeoLocation(30.0444, 31.2357, 'Africa/Cairo'),
+      CalcMethod.egyptian,
+      ['05:10', '06:43', '11:50', '14:38', '16:57', '18:20'],
+    ),
+    'New York': (
+      const GeoLocation(40.7128, -74.0060, 'America/New_York'),
+      CalcMethod.northAmerica,
+      ['05:50', '07:12', '11:51', '14:12', '16:29', '17:51'],
+    ),
+  };
+
+  for (final e in cities.entries) {
+    test('${e.key} reference times', () {
+      final (loc, m, r) = e.value;
+      final day = computePrayerDay(d, loc, PrayerSettings.defaults(method: m));
+      expectNear(day.start[PrayerId.fajr]!, r[0]);
+      // adhan_dart's Dubai method shifts sunrise by -3 min (methodAdjustments).
+      expectNear(day.sunrise, r[1], tol: e.key == 'Dubai' ? 3 : 2);
+      expectNear(day.start[PrayerId.dhuhr]!, r[2]);
+      expectNear(day.start[PrayerId.asr]!, r[3]);
+      expectNear(day.start[PrayerId.maghrib]!, r[4]);
+      expectNear(day.start[PrayerId.isha]!, r[5]);
+    });
+  }
+
+  const riyadh = GeoLocation(24.7136, 46.6753, 'Asia/Riyadh');
+  final base = PrayerSettings.defaults(method: CalcMethod.ummAlQura);
+  final day = computePrayerDay(d, riyadh, base);
+
+  test('Hanafi Asr and travelCombining default', () {
+    final s = base.copyWith(asr: AsrMadhab.hanafi);
+    expect(s.travelCombining, isFalse);
+    expect(
+      base
+          .copyWith(asr: AsrMadhab.hanafi, travelCombining: true)
+          .travelCombining,
+      isTrue,
+    );
+    expectNear(computePrayerDay(d, riyadh, s).start[PrayerId.asr]!, '15:31');
+  });
+
+  test('windows', () {
+    expect(day.window(PrayerId.isha).end, day.nextFajr);
+    expect(day.window(PrayerId.fajr).end, day.sunrise);
+    expect(day.window(PrayerId.dhuhr).end, day.start[PrayerId.asr]);
+    expect(day.window(PrayerId.maghrib).end, day.start[PrayerId.isha]);
+    expect(day.isFriday, isFalse); // 2026-12-14 is a Monday
+    expect(
+      computePrayerDay(const CivilDate(2026, 12, 18), riyadh, base).isFriday,
+      isTrue,
+    );
+  });
+
+  test('travelling combines', () {
+    final dhuhr = day.start[PrayerId.dhuhr]!,
+        mag = day.start[PrayerId.maghrib]!;
+    expect(
+      day.window(PrayerId.dhuhr, travelling: true),
+      TimeWindow(dhuhr, mag),
+    );
+    expect(day.window(PrayerId.asr, travelling: true), TimeWindow(dhuhr, mag));
+    expect(
+      day.window(PrayerId.maghrib, travelling: true),
+      TimeWindow(mag, day.nextFajr),
+    );
+    expect(
+      day.window(PrayerId.isha, travelling: true),
+      TimeWindow(mag, day.nextFajr),
+    );
+    final hanafi = computePrayerDay(
+      d,
+      riyadh,
+      base.copyWith(asr: AsrMadhab.hanafi),
+    );
+    expect(
+      hanafi.window(PrayerId.asr, travelling: true),
+      hanafi.window(PrayerId.asr),
+    );
+  });
+
+  test('disliked times', () {
+    final dt = day.dislikedTimes;
+    expect(dt, hasLength(3));
+    expect(
+      dt[0],
+      TimeWindow(
+        day.start[PrayerId.fajr]!,
+        day.sunrise.add(const Duration(minutes: 15)),
+      ),
+    );
+    final dhuhr = day.start[PrayerId.dhuhr]!;
+    expect(
+      dt[1],
+      TimeWindow(dhuhr.subtract(const Duration(minutes: 10)), dhuhr),
+    );
+    expect(
+      dt[2],
+      TimeWindow(day.start[PrayerId.asr]!, day.start[PrayerId.maghrib]!),
+    );
+  });
+
+  test('adjustment shifts a prayer', () {
+    final adj = computePrayerDay(
+      d,
+      riyadh,
+      base.copyWith(adjustments: {PrayerId.dhuhr: 5}),
+    );
+    expect(
+      adj.start[PrayerId.dhuhr]!
+          .difference(day.start[PrayerId.dhuhr]!)
+          .inMinutes,
+      5,
+    );
+  });
+
+  test('Oslo midsummer is ordered', () {
+    final oslo = computePrayerDay(
+      const CivilDate(2027, 6, 21),
+      const GeoLocation(59.9139, 10.7522, 'Europe/Oslo'),
+      PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+    );
+    final seq = [
+      oslo.start[PrayerId.fajr]!,
+      oslo.sunrise,
+      oslo.start[PrayerId.dhuhr]!,
+      oslo.start[PrayerId.asr]!,
+      oslo.start[PrayerId.maghrib]!,
+      oslo.start[PrayerId.isha]!,
+      oslo.nextFajr,
+    ];
+    for (var i = 1; i < seq.length; i++) {
+      expect(seq[i - 1].isBefore(seq[i]), isTrue, reason: '$seq');
+    }
+  });
+
+  test('suggestedMethod', () {
+    expect(suggestedMethod('SA'), CalcMethod.ummAlQura);
+    expect(suggestedMethod('XX'), CalcMethod.muslimWorldLeague);
+  });
+}

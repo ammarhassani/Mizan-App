@@ -10,3 +10,5 @@ export 'src/model/event.dart';
 export 'src/model/item.dart';
 export 'src/model/repeat.dart';
 export 'src/model/timing.dart';
+export 'src/prayer/prayer_day.dart';
+export 'src/prayer/prayer_settings.dart';
