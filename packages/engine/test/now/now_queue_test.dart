@@ -172,7 +172,13 @@ void main() {
     expect(q.cards, [prayerCard(PrayerId.dhuhr, PrayerId.asr)]);
     expect(
       q.banner,
-      AxiomBanner('work', until: t(14, 16), pausedFor: PrayerId.dhuhr),
+      AxiomBanner(
+        'work',
+        until: t(14, 16),
+        pausedFor: PrayerId.dhuhr,
+        // The break's own end: what "On a break until" reads while excused.
+        breakUntil: pd().start[PrayerId.dhuhr]!.add(kPrayerBreak),
+      ),
     );
   });
 

@@ -176,16 +176,25 @@ final class AxiomBanner {
   final String axiomId;
   final tz.TZDateTime until;
   final PrayerId? pausedFor;
-  const AxiomBanner(this.axiomId, {required this.until, this.pausedFor});
+
+  /// The prayer break's own end, while [pausedFor] is set.
+  final tz.TZDateTime? breakUntil;
+  const AxiomBanner(
+    this.axiomId, {
+    required this.until,
+    this.pausedFor,
+    this.breakUntil,
+  });
 
   @override
   bool operator ==(Object other) =>
       other is AxiomBanner &&
       other.axiomId == axiomId &&
       other.until == until &&
-      other.pausedFor == pausedFor;
+      other.pausedFor == pausedFor &&
+      other.breakUntil == breakUntil;
   @override
-  int get hashCode => Object.hash(axiomId, until, pausedFor);
+  int get hashCode => Object.hash(axiomId, until, pausedFor, breakUntil);
   @override
   String toString() =>
       'AxiomBanner($axiomId until $until'

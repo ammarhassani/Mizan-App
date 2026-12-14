@@ -412,6 +412,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
             axiomId,
             until: axiomDay.endOf(axiomId)!,
             pausedFor: segment == null ? brk?.prayer : null,
+            breakUntil: segment == null ? brk?.window.end : null,
           ),
     nextPrayer: next ?? PrayerId.fajr,
     nextPrayerAt: next == null ? pd.nextFajr : pd.start[next]!,
