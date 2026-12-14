@@ -156,14 +156,33 @@ class Look {
 
 /// What a timed card shows and can do: one occurrence from the engine.
 class CardIn {
-  const CardIn(this.card, this.ctx, this.look, this.log, this.seeDay);
+  const CardIn(
+    this.card,
+    this.ctx,
+    this.look,
+    this.log,
+    this.seeDay,
+    this.claim,
+  );
   final NowCard card;
   final DayContext ctx;
   final Look look;
 
-  /// Logs [kind] against this card's occurrence.
+  /// Logs [kind] against this card's occurrence, unguarded: use [act].
   final void Function(EventKind kind) log;
   final VoidCallback seeDay;
+
+  /// Takes this card's one action; false if one is already under way (a
+  /// Skip tapped while the card flies off must not log a second kind).
+  final bool Function() claim;
+
+  void act(EventKind kind) {
+    if (claim()) log(kind);
+  }
+
+  /// Prayers kept as anchors only are acknowledged, not logged as prayed.
+  EventKind get doneKind =>
+      card.acknowledgeOnly ? EventKind.acknowledged : EventKind.done;
 
   S get s => look.s;
   Item get item => ctx.items[card.ref.id]!.at(ctx.mizanDay)!;
@@ -278,11 +297,12 @@ class SwipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CardIn(:look, :s, :log) = input;
+    final CardIn(:look, :s, :act, :doneKind) = input;
     final label = hint ?? s.swipeDone;
     return Swipe(
       t: look.t,
-      onDone: () => log(EventKind.done),
+      claim: input.claim,
+      onDone: () => input.log(doneKind),
       child: CardShell(
         look: look,
         body: body,
@@ -293,7 +313,7 @@ class SwipeCard extends StatelessWidget {
             Semantics(
               button: true,
               label: label,
-              onTap: () => log(EventKind.done),
+              onTap: () => act(doneKind),
               excludeSemantics: true,
               child: MouseRegion(
                 key: primaryKey,
@@ -321,8 +341,8 @@ class SwipeCard extends StatelessWidget {
               alignment: WrapAlignment.center,
               children: [
                 if (skippable) ...[
-                  look.quiet(s.skipToday, () => log(EventKind.skipped)),
-                  look.quiet(s.snooze, () => log(EventKind.snoozed)),
+                  look.quiet(s.skipToday, () => act(EventKind.skipped)),
+                  look.quiet(s.snooze, () => act(EventKind.snoozed)),
                 ],
                 look.quiet(s.seeWholeDay, input.seeDay),
               ],
@@ -340,10 +360,14 @@ class Swipe extends StatefulWidget {
   const Swipe({
     super.key,
     required this.t,
+    required this.claim,
     required this.onDone,
     required this.child,
   });
   final MizanTokens t;
+
+  /// Called as the card starts to fly; false keeps it (another action won).
+  final bool Function() claim;
   final VoidCallback onDone;
   final Widget child;
 
@@ -353,7 +377,7 @@ class Swipe extends StatefulWidget {
 
 class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
   late final _dy = AnimationController.unbounded(vsync: this);
-  var _raw = 0.0, _h = 1.0;
+  var _raw = 0.0, _h = 1.0, _flying = false;
 
   @override
   void dispose() {
@@ -363,7 +387,10 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
 
   void _end(DragEndDetails d) {
     final t = widget.t;
-    if (d.velocity.pixelsPerSecond.dy < -700 || _dy.value < -_h / 4) {
+    final go = d.velocity.pixelsPerSecond.dy < -700 || _dy.value < -_h / 4;
+    if (go && widget.claim()) {
+      // In flight the card takes no more touches: one action per card.
+      setState(() => _flying = true);
       _dy
           .animateTo(
             -_h * 1.2,
@@ -386,27 +413,30 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       _h = box.maxHeight;
-      return GestureDetector(
-        key: cardKey,
-        onVerticalDragStart: (_) {
-          _dy.stop();
-          _raw = _dy.value;
-        },
-        onVerticalDragUpdate: (d) {
-          _raw += d.delta.dy;
-          _dy.value = _raw < 0 ? _raw : _raw / 4;
-        },
-        onVerticalDragEnd: _end,
-        child: AnimatedBuilder(
-          animation: _dy,
-          child: widget.child,
-          builder: (context, child) {
-            final lift = (-_dy.value / _h).clamp(0.0, 1.0);
-            return Transform.translate(
-              offset: Offset(0, _dy.value),
-              child: Transform.scale(scale: 1 + 0.04 * lift, child: child),
-            );
+      return IgnorePointer(
+        ignoring: _flying,
+        child: GestureDetector(
+          key: cardKey,
+          onVerticalDragStart: (_) {
+            _dy.stop();
+            _raw = _dy.value;
           },
+          onVerticalDragUpdate: (d) {
+            _raw += d.delta.dy;
+            _dy.value = _raw < 0 ? _raw : _raw / 4;
+          },
+          onVerticalDragEnd: _end,
+          child: AnimatedBuilder(
+            animation: _dy,
+            child: widget.child,
+            builder: (context, child) {
+              final lift = (-_dy.value / _h).clamp(0.0, 1.0);
+              return Transform.translate(
+                offset: Offset(0, _dy.value),
+                child: Transform.scale(scale: 1 + 0.04 * lift, child: child),
+              );
+            },
+          ),
         ),
       );
     },

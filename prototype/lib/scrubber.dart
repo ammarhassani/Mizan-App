@@ -6,11 +6,16 @@ import 'fixture.dart';
 
 /// The prototype's whole state: a clock you can drag, and the events logged.
 class ScrubberState extends ChangeNotifier {
+  ScrubberState({DayClock? clock}) : clock = clock ?? fixtureClock;
+
+  /// The prayer settings in force; a variant tests other settings.
+  final DayClock clock;
+
   tz.TZDateTime now = tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 14, 12);
   List<LogEvent> events = fixtureSeedEvents();
   int _n = 0;
 
-  DayContext get context => fixtureContext(now, events);
+  DayContext get context => fixtureContext(now, events, clock: clock);
   NowQueue get queue => buildNowQueue(now, context);
 
   /// The Mizan day being scrubbed: Fajr to next Fajr.

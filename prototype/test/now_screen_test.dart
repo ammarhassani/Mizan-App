@@ -183,6 +183,11 @@ void main() {
         occurrenceKey: key(item('metformin')),
       )
       ..log(item('doctor'), EventKind.done, occurrenceKey: key(item('doctor')));
+    // The OS setting, not just MediaQuery: Flutter then runs ordinary
+    // controllers at 5% of their duration.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pump(tester, s, reduceMotion: true);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pump();
@@ -190,8 +195,53 @@ void main() {
     expect(find.text('Quran wird'), findsNothing);
     expect(find.text('Gym'), findsOneWidget);
     expect(find.text('Alhamdulillah'), findsOneWidget);
-    await tester.pumpAndSettle();
+    // Still readable half a second on, gone within the second.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Alhamdulillah'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Alhamdulillah'), findsNothing);
+  });
+
+  testWidgets('one action per card: Skip during the fly-off is ignored', (
+    tester,
+  ) async {
+    final s = stateAt(16, 5)
+      ..log(prayer(PrayerId.asr), EventKind.done)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      );
+    await pump(tester, s);
+    expect(find.text('Doctor'), findsOneWidget);
+    final before = s.events.length;
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pump(const Duration(milliseconds: 50)); // mid-flight
+    await tester.tap(find.text('Skip today').first, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(s.events, hasLength(before + 1));
+    expect(s.events.last.kind, EventKind.done);
+    expect(s.events.last.occurrenceKey, key(item('doctor')));
+  });
+
+  testWidgets('prayers as anchors only: the swipe acknowledges', (
+    tester,
+  ) async {
+    final s = ScrubberState(
+      clock: DayClock(
+        fixtureClock.loc,
+        fixtureClock.settings.copyWith(logPrayers: false),
+      ),
+    )..setTime(at(12, 0));
+    expect(s.queue.cards.first.acknowledgeOnly, isTrue);
+    await pump(tester, s);
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    expect(s.events.last.kind, EventKind.acknowledged);
+    expect(s.events.last.ref, prayer(PrayerId.dhuhr));
+    expect(haptics, hasLength(1));
+    expect(find.text('Dhuhr'), findsNothing);
+    expect(find.text('Metformin'), findsOneWidget);
   });
 
   testWidgets('a short drag springs back and logs nothing', (tester) async {

@@ -141,14 +141,17 @@ List<LogEvent> fixtureSeedEvents() => [
   ),
 ];
 
-DayContext fixtureContext(tz.TZDateTime now, List<LogEvent> events) =>
-    DayContext(
-      clock: fixtureClock,
-      mizanDay: fixtureClock.mizanDayOf(now),
-      items: {
-        for (final i in fixtureItems)
-          i.id: ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
-      },
-      events: EffectiveEvents(events),
-      seasons: fixtureSeasons,
-    );
+DayContext fixtureContext(
+  tz.TZDateTime now,
+  List<LogEvent> events, {
+  DayClock? clock,
+}) => DayContext(
+  clock: clock ?? fixtureClock,
+  mizanDay: fixtureClock.mizanDayOf(now),
+  items: {
+    for (final i in fixtureItems)
+      i.id: ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
+  },
+  events: EffectiveEvents(events),
+  seasons: fixtureSeasons,
+);

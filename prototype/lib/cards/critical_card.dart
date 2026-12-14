@@ -14,7 +14,7 @@ class CriticalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CardIn(:look, :s, :ctx, :item, :log) = input;
+    final CardIn(:look, :s, :ctx, :item, :act) = input;
     final accent = look.accent(MizanKind.intake);
     final dose = item.details['dose'] as num?;
     final unit = item.details['doseUnit'] as String? ?? '';
@@ -48,7 +48,7 @@ class CriticalCard extends StatelessWidget {
           look.solid(
             s.taken,
             accent,
-            () => log(EventKind.taken),
+            () => act(EventKind.taken),
             key: primaryKey,
           ),
           look.gap(2),
@@ -57,12 +57,12 @@ class CriticalCard extends StatelessWidget {
               Expanded(
                 child: look.outline(
                   s.skipped,
-                  () => log(EventKind.doseSkipped),
+                  () => act(EventKind.doseSkipped),
                 ),
               ),
               look.gap(2),
               Expanded(
-                child: look.outline(s.notSure, () => log(EventKind.notSure)),
+                child: look.outline(s.notSure, () => act(EventKind.notSure)),
               ),
             ],
           ),

@@ -48,17 +48,28 @@ class NowScreen extends StatefulWidget {
   State<NowScreen> createState() => _NowScreenState();
 }
 
-const _completions = {EventKind.done, EventKind.taken, EventKind.amountAdded};
+const _completions = {
+  EventKind.done,
+  EventKind.acknowledged,
+  EventKind.taken,
+  EventKind.amountAdded,
+};
 
 class _NowScreenState extends State<NowScreen>
     with SingleTickerProviderStateMixin {
   // The reward moment's whole life, hold included: at most one second.
+  // Preserve: under the OS reduce-motion setting Flutter would otherwise
+  // run it at 5% (45 ms) and the words would never be seen.
   late final _moment = AnimationController(
     vsync: this,
     duration: widget.tokens.reward,
+    animationBehavior: AnimationBehavior.preserve,
   );
   Widget? _momentChild;
   var _welcomed = false, _listAside = false, _listOpen = false;
+
+  /// Occurrences whose one action is under way or done (see [CardIn.claim]).
+  final _claimed = <String>{};
 
   @override
   void dispose() {
@@ -171,6 +182,7 @@ class _NowScreenState extends State<NowScreen>
       look,
       (kind) => _log(look, c.ref, c.occurrenceKey, kind),
       () => _seeDay(look),
+      () => _claimed.add(c.occurrenceKey),
     );
     return switch (c.level) {
       Ladder.prayer => PrayerCard(input),
@@ -200,6 +212,8 @@ class _NowScreenState extends State<NowScreen>
       final look = Look(t, sky, s, brightness);
       // Set aside only until something timed comes due again.
       if (q.cards.isNotEmpty) _listAside = false;
+      // A card that left the queue frees its claim (a snooze comes back).
+      _claimed.retainWhere((k) => q.cards.any((c) => c.occurrenceKey == k));
       final list = q.todaysList;
       final listed =
           list.intake.length + list.habits.length + list.tasks.length;
