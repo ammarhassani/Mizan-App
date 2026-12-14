@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:mizan_prototype/cards/card_shell.dart';
+import 'package:mizan_prototype/clay/slab.dart';
 import 'package:mizan_prototype/knobs_panel.dart';
 import 'package:mizan_prototype/main.dart';
 import 'package:mizan_prototype/now_screen.dart';
@@ -53,9 +54,9 @@ void main() {
   TextDirection dir(WidgetTester tester) =>
       Directionality.of(tester.element(find.byKey(primaryKey)));
 
-  /// The wall: what the Now screen's plumbing Scaffold paints.
+  /// The wall: the Now screen's background.
   Color wall(WidgetTester tester) =>
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
+      tester.widget<ColoredBox>(find.byKey(wallKey)).color;
 
   test('tokens and the export payload survive a JSON round trip', () {
     final st = PrototypeSettings()
@@ -273,9 +274,8 @@ void main() {
     expect(find.text('12:00'), findsNothing);
   });
 
-  testWidgets('Export dialog shows valid JSON; Copy fills the clipboard', (
-    tester,
-  ) async {
+  testWidgets('Export writes the JSON on the sheet; Copy fills the '
+      'clipboard and says so in place', (tester) async {
     String? copied;
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -298,6 +298,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Docs/prototype/chosen-tokens.json'), findsOne);
     expect(find.byKey(knob('download')), findsNothing); // web only
+    expect(find.text('Copied'), findsNothing);
     await tapKnob(tester, knob('copy'));
     await tester.pumpAndSettle();
     final json = jsonDecode(copied!) as Map<String, Object?>;
@@ -311,6 +312,54 @@ void main() {
       find.byWidgetPredicate((w) => w is SelectableText && w.data == copied),
       findsOneWidget,
     );
+    // Inline, on the sheet: no snack bar, no dialog.
+    expect(find.text('Copied'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('a plaster sheet: carved choices, the arc for sliders, and '
+      'closed by Close or a tap above it', (tester) async {
+    final st = await pumpApp(tester);
+    await openPanel(tester);
+    expect(find.byType(BottomSheet), findsNothing);
+    // The chosen tone is sunk and says so.
+    Slab slab(Key k) => tester.widget<Slab>(find.byKey(k));
+    expect(slab(knob('wallTone', 'mud')).sunk, isTrue);
+    expect(slab(knob('wallTone', 'gypsum')).sunk, isFalse);
+    expect(
+      tester.getSemantics(find.byKey(knob('wallTone', 'mud'))),
+      isSemantics(
+        isButton: true,
+        isSelected: true,
+        isInMutuallyExclusiveGroup: true,
+        label: 'Mud',
+      ),
+    );
+    // Motion speed on the sun's arc: a step is 0.1.
+    final arc = tester
+        .widget<Semantics>(
+          find.descendant(
+            of: find.byKey(knob('motionSpeed')),
+            matching: find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.slider == true,
+            ),
+          ),
+        )
+        .properties;
+    expect(arc.value, '1.0×');
+    arc.onIncrease!();
+    await tester.pumpAndSettle();
+    expect(st.tokens.motionSpeed, 1.1);
+    // Close.
+    await tapKnob(tester, knob('close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnobsPanel), findsNothing);
+    // A tap above the sheet closes it too.
+    await openPanel(tester);
+    await tester.tapAt(const Offset(180, 120));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnobsPanel), findsNothing);
   });
 
   test('S has Arabic for every panel string', () {

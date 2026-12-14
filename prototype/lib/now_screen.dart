@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' show Scaffold, Theme;
+import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart' hide SeasonCard;
@@ -30,6 +30,9 @@ const nextKey = ValueKey('nextLine');
 const listLineKey = ValueKey('listLine');
 const knobsKey = ValueKey('knobs');
 const headKey = ValueKey('head');
+
+/// The wall itself: the screen's background.
+const wallKey = ValueKey('wall');
 
 /// The home (spec §6.2): one thing at a time written on the wall, by the
 /// priority ladder, then Today's list, then the end, with nothing behind
@@ -301,132 +304,134 @@ class _NowScreenState extends State<NowScreen>
 
       return Directionality(
         textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-        // Scaffold only as plumbing (sheets and snack bars need one): the
-        // wall is all that shows of it.
-        child: Scaffold(
-          backgroundColor: look.wall,
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: t.space(5),
-                    vertical: t.space(3),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              key: topBarKey,
-                              behavior: HitTestBehavior.opaque,
-                              onLongPress: widget.onKnobs,
-                              child: _Status(
-                                look: look,
-                                now: st.now,
-                                banner: q.banner,
-                                ctx: ctx,
+        child: DefaultTextStyle(
+          style: look.style(t.body, ''),
+          child: ColoredBox(
+            key: wallKey,
+            color: look.wall,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.symmetric(
+                      horizontal: t.space(5),
+                      vertical: t.space(3),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                key: topBarKey,
+                                behavior: HitTestBehavior.opaque,
+                                onLongPress: widget.onKnobs,
+                                child: _Status(
+                                  look: look,
+                                  now: st.now,
+                                  banner: q.banner,
+                                  ctx: ctx,
+                                ),
                               ),
                             ),
-                          ),
-                          if (widget.onKnobs case final knobs?)
-                            Tap(
-                              key: knobsKey,
-                              onTap: knobs,
-                              focus: look.accent,
-                              builder: (_, down) => Semantics(
-                                label: s.knobsTitle,
-                                child: SizedBox.square(
-                                  dimension: 44,
-                                  child: Center(
-                                    child: look.glyph(
-                                      Glyph.knobs,
-                                      size: 22,
-                                      color: down ? look.ink : look.muted,
+                            if (widget.onKnobs case final knobs?)
+                              Tap(
+                                key: knobsKey,
+                                onTap: knobs,
+                                focus: look.accent,
+                                builder: (_, down) => Semantics(
+                                  label: s.knobsTitle,
+                                  child: SizedBox.square(
+                                    dimension: 44,
+                                    child: Center(
+                                      child: look.glyph(
+                                        Glyph.knobs,
+                                        size: 22,
+                                        color: down ? look.ink : look.muted,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                      look.gap(4),
-                      Expanded(
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: AnimatedSwitcher(
-                                key: headKey,
-                                // Reduce motion: a plain crossfade.
-                                duration: reduce ? t.quick : t.standard,
-                                layoutBuilder: (current, previous) => Stack(
-                                  fit: StackFit.expand,
-                                  children: [...previous, ?current],
-                                ),
-                                transitionBuilder: (child, a) => reduce
-                                    ? FadeTransition(opacity: a, child: child)
-                                    : _WriteIn(a, rtl: rtl, child: child),
-                                child: KeyedSubtree(
-                                  key: ValueKey(top),
-                                  child: build(),
-                                ),
-                              ),
-                            ),
-                            _Moment(
-                              controller: _moment,
-                              look: look,
-                              child: _momentChild,
-                            ),
                           ],
                         ),
-                      ),
-                      look.gap(4),
-                      SaduBand(look.muted),
-                      look.gap(2),
-                      KeyedSubtree(
-                        key: nextKey,
-                        child: look.text(
-                          then,
-                          t.secondary,
-                          color: look.muted,
-                          maxLines: 1,
-                        ),
-                      ),
-                      if (open > 0 && top != 'list')
-                        end
-                            // Only once nothing timed is ahead can the list
-                            // come up: then the line opens it.
-                            ? look.link(
-                                s.listLeft(open),
-                                () => setState(() {
-                                  _listAside = false;
-                                  _listOpen = true;
-                                }),
-                                key: primaryKey,
-                              )
-                            : KeyedSubtree(
-                                key: listLineKey,
-                                child: look.text(
-                                  s.listLeft(open),
-                                  t.secondary,
-                                  color: look.muted,
-                                  maxLines: 1,
+                        look.gap(4),
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: AnimatedSwitcher(
+                                  key: headKey,
+                                  // Reduce motion: a plain crossfade.
+                                  duration: reduce ? t.quick : t.standard,
+                                  layoutBuilder: (current, previous) => Stack(
+                                    fit: StackFit.expand,
+                                    children: [...previous, ?current],
+                                  ),
+                                  transitionBuilder: (child, a) => reduce
+                                      ? FadeTransition(opacity: a, child: child)
+                                      : _WriteIn(a, rtl: rtl, child: child),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(top),
+                                    child: build(),
+                                  ),
                                 ),
                               ),
-                      look.link(
-                        s.seeWholeDay,
-                        _seeDay,
-                        key: end && open == 0 ? primaryKey : null,
-                      ),
-                      if (widget.bottom case final bottom?) ...[
+                              _Moment(
+                                controller: _moment,
+                                look: look,
+                                child: _momentChild,
+                              ),
+                            ],
+                          ),
+                        ),
+                        look.gap(4),
+                        SaduBand(look.muted),
                         look.gap(2),
-                        bottom,
+                        KeyedSubtree(
+                          key: nextKey,
+                          child: look.text(
+                            then,
+                            t.secondary,
+                            color: look.muted,
+                            maxLines: 1,
+                          ),
+                        ),
+                        if (open > 0 && top != 'list')
+                          end
+                              // Only once nothing timed is ahead can the list
+                              // come up: then the line opens it.
+                              ? look.link(
+                                  s.listLeft(open),
+                                  () => setState(() {
+                                    _listAside = false;
+                                    _listOpen = true;
+                                  }),
+                                  key: primaryKey,
+                                )
+                              : KeyedSubtree(
+                                  key: listLineKey,
+                                  child: look.text(
+                                    s.listLeft(open),
+                                    t.secondary,
+                                    color: look.muted,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                        look.link(
+                          s.seeWholeDay,
+                          _seeDay,
+                          key: end && open == 0 ? primaryKey : null,
+                        ),
+                        if (widget.bottom case final bottom?) ...[
+                          look.gap(2),
+                          bottom,
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -146,7 +146,7 @@ class Look {
       style: style(
         small ? t.secondary : t.body,
         label,
-        weight: FontWeight.w600,
+        weight: sunk ?? false ? FontWeight.w700 : FontWeight.w600,
         color: accent ? pal.onAccent : ink,
       ),
     );
@@ -155,7 +155,9 @@ class Look {
       onTap: onTap,
       fill: accent ? pal.accent : wall,
       pressedFill: accent ? pal.accent : shade,
-      edge: muted,
+      // A chosen choice is sunk and outlined in ink: at night the sunk face
+      // is lighter than a raised one, so depth alone would not tell.
+      edge: sunk ?? false ? ink : muted,
       focus: pal.accent,
       radius: t.radius,
       minHeight: small ? 44 : 52,
