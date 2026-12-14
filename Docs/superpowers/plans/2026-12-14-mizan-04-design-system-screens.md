@@ -128,6 +128,8 @@ Engine additions (Task 1) go in `packages/engine/lib/src/{now,model,schedule,ins
   - **`dayReview`:** at 22:00 it lists completed prayers, items and seasons as `done`. An unanswered habit whose window has ended is `open`. Excused-hidden prayers appear in neither list.
   - **Digest names:** a digest's `args['names']` is a JSON list of up to 3 item names, in queue order. It **never** includes a critical intake item, even when that item opts into showing its name on the lock screen (red line 4). A test with a critical anytime intake on Today's list asserts that its name is absent.
   - **Muhasabah reminder:** with `muhasabahReminder: true`, one passive notification with `templateId: 'muhasabah'` falls at Isha start + 45 min. Calm mode drops it.
+  - **A counted day stops prompting:** once `creditedOn` is true for a habit that day, `buildNowQueue` drops that habit's remaining timed cards.
+  - **No lone-Friday fast for habits** (spec §6.11, Bukhari 1985): a `fast`-tagged voluntary habit is not due on a Friday when neither Thursday nor Saturday is a fast the user keeps. The exception is a Friday that is also a fast they already keep (White Days, Arafah, Ashura; Muslim 1144). Source the exception in `Docs/fiqh/content-sources.md`.
 - [ ] **Step 2: Run** `cd packages/engine && dart test`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement.**
   - Add the fields and kinds above.
@@ -270,6 +272,10 @@ The behaviour below follows the prototype and the review answers. Port `prototyp
     - An amount habit or intake opens a partial-amount entry ("4 of 10 pages").
     - A timed task shows its own time, not `deadline`.
   - **Make-ups:** each `makeUp` shows on the wall after the current card as "Make up last night's Qiyam". It logs `madeUp` with `targetMizanDay`.
+  - **A counted day stops prompting** (spec §6.7, §6.8): once `creditedOn` is true for a habit today, its remaining timed cards leave the Now queue. For example, tasbih at floor "after one prayer" logged after Fajr prompts no more that day. The user can still log more from the day view. Test this with the rawatib and tasbih presets. This rule lives in the engine's `buildNowQueue`, added test-first in Task 1.
+  - **Grouping by prayer:** habits anchored after the same prayer (rawatib, tasbih, adhkar) show as one "After Dhuhr" card listing each, and each is tickable.
+  - **Fast cards:** a season fast card and an enrolled habit for the same fast show as one card.
+  - **Informational cards:** the Hijri-day-1 cards `new_moon` and `monthly_recap` show as one card.
   - **Status line:**
     - It shows the axiom's own name: "Work until 16:00", "Paused for Dhuhr".
     - While Excused, a prayer break reads "On a break until 12:20", with no prayer named (the plan 01 carry).
