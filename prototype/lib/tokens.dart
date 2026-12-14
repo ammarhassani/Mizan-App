@@ -37,7 +37,21 @@ enum Density {
 enum CardStyle { solid, glass, outline }
 
 const arabicFonts = ['IBM Plex Sans Arabic', 'Readex Pro', 'Noto Naskh Arabic'];
-const latinFonts = ['IBM Plex Sans', 'Noto Serif'];
+const latinFonts = ['IBM Plex Sans', 'Readex Pro', 'Noto Serif'];
+
+/// The Latin face that pairs with each Arabic one.
+const latinFor = {
+  'IBM Plex Sans Arabic': 'IBM Plex Sans',
+  'Readex Pro': 'Readex Pro',
+  'Noto Naskh Arabic': 'Noto Serif',
+};
+
+/// No scrim behind the knobs sheet, so the look stays visible.
+const noScrim = Color(0x00000000);
+
+/// Glass cards are the surface at this opacity over a blur: opaque enough
+/// that text keeps 4.5:1 over any sky (a test sweeps every period).
+const glassAlpha = 0.92;
 
 /// One period's sky: zenith, horizon, and the paper cards are made of.
 class SkyStop {

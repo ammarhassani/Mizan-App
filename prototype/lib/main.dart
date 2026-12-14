@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
+import 'package:timezone/timezone.dart' as tz;
+
 import 'fixture.dart';
+import 'knobs_panel.dart';
 import 'now_screen.dart';
 import 'scrubber.dart';
 import 'strings.dart';
@@ -32,45 +35,71 @@ Future<void> main() async {
     for (final j in await load('assets/content/paths/'))
       for (final p in [PathDef.fromJson(j)]) p.id: p,
   };
-  runApp(const PrototypeApp());
+  final q = Uri.base.queryParameters;
+  runApp(PrototypeApp(settings: settingsFromUrl(q), state: stateFromUrl(q)));
+}
+
+/// Initial values from the URL, for screenshots:
+/// `?lang=ar&theme=dark&t=12:00`.
+PrototypeSettings settingsFromUrl(Map<String, String> q) => PrototypeSettings(
+  lang: q['lang'] == 'ar' ? Lang.ar : Lang.en,
+  themeMode: ThemeMode.values.asNameMap()[q['theme']] ?? ThemeMode.system,
+);
+
+ScrubberState stateFromUrl(Map<String, String> q) {
+  final s = ScrubberState();
+  final hm = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(q['t'] ?? '');
+  if (hm != null) {
+    s.setTime(
+      tz.TZDateTime(
+        fixtureClock.loc.zone,
+        2026,
+        12,
+        14,
+        int.parse(hm[1]!),
+        int.parse(hm[2]!),
+      ),
+    );
+  }
+  return s;
 }
 
 class PrototypeApp extends StatelessWidget {
-  const PrototypeApp({super.key});
+  const PrototypeApp({super.key, required this.settings, required this.state});
+  final PrototypeSettings settings;
+  final ScrubberState state;
+
+  ThemeData _theme(Brightness b) {
+    final t = settings.tokens, ar = settings.lang == Lang.ar;
+    return ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: t.palette(b).kinds[MizanKind.prayer]!,
+        brightness: b,
+      ),
+      fontFamily: ar ? t.arabicFont : t.latinFont,
+      fontFamilyFallback: [ar ? t.latinFont : t.arabicFont],
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Mizan prototype',
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
-    home: const _Home(),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) => MaterialApp(
+      title: 'Mizan prototype',
+      locale: Locale(settings.lang.name),
+      themeMode: settings.themeMode,
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      home: Builder(
+        builder: (context) => NowScreen(
+          state: state,
+          tokens: settings.tokens,
+          lang: settings.lang,
+          arabicDigits: settings.arabicDigits,
+          bottom: ScrubberBar(state),
+          onKnobs: () => showKnobs(context, settings),
+        ),
+      ),
+    ),
   );
-}
-
-// ponytail: one tokens instance until the knobs panel (Task 5) owns it.
-final _tokens = MizanTokens.defaults();
-
-ThemeData _theme(Brightness b) => ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: _tokens.palette(b).kinds[MizanKind.prayer]!,
-    brightness: b,
-  ),
-  fontFamily: _tokens.latinFont,
-  fontFamilyFallback: [_tokens.arabicFont],
-);
-
-class _Home extends StatefulWidget {
-  const _Home();
-  @override
-  State<_Home> createState() => _HomeState();
-}
-
-class _HomeState extends State<_Home> {
-  final s = ScrubberState();
-
-  // ponytail: `?lang=ar` on web until Task 5's live switch.
-  final lang = Uri.base.queryParameters['lang'] == 'ar' ? Lang.ar : Lang.en;
-
-  @override
-  Widget build(BuildContext context) =>
-      NowScreen(state: s, tokens: _tokens, lang: lang, bottom: ScrubberBar(s));
 }

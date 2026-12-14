@@ -107,6 +107,35 @@ class S {
     '$rung, step ${n(step)} of ${n(of)}',
     '$rung، الخطوة ${n(step)} من ${n(of)}',
   );
+  String get knobsTitle => _('Design knobs', 'مفاتيح التصميم');
+  String get knobFont => _('Arabic font', 'الخط العربي');
+  String get knobDensity => _('Density', 'الكثافة');
+  String get knobRadius => _('Corner radius', 'استدارة الزوايا');
+  String get knobMotion => _('Motion speed', 'سرعة الحركة');
+  String get knobSky => _('Sky intensity', 'قوة السماء');
+  String get knobCard => _('Card style', 'نمط البطاقة');
+  String get knobLocale => _('Language', 'اللغة');
+  String get knobDigits => _('Digits', 'الأرقام');
+  String get knobTheme => _('Theme', 'السمة');
+  String get compact => _('Compact', 'مضغوط');
+  String get regular => _('Regular', 'عادي');
+  String get airy => _('Airy', 'فسيح');
+  String get solid => _('Solid', 'مصمت');
+  String get glass => _('Glass', 'زجاجي');
+  String get outlined => _('Outline', 'إطار');
+  String get light => _('Light', 'فاتح');
+  String get dark => _('Dark', 'داكن');
+  String get system => _('System', 'النظام');
+  String get western => _('Western 0123', 'غربية 0123');
+  String get arabicNumerals => _('Arabic ٠١٢٣', 'عربية ٠١٢٣');
+  String get exportTokens => _('Export chosen look', 'تصدير التصميم المختار');
+  String get exportHint => _(
+    'Save this as Docs/prototype/chosen-tokens.json. On the web it also downloads as chosen-tokens.json.',
+    'احفظه باسم Docs/prototype/chosen-tokens.json. على الويب يُنزَّل أيضًا باسم chosen-tokens.json.',
+  );
+  String get copy => _('Copy', 'نسخ');
+  String get copied => _('Copied', 'تم النسخ');
+  String get close => _('Close', 'إغلاق');
   String get optional => _('Optional', 'اختياري');
 
   // Actions.

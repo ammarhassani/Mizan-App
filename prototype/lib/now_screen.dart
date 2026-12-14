@@ -20,6 +20,8 @@ import 'sky.dart';
 import 'strings.dart';
 import 'tokens.dart';
 
+const topBarKey = ValueKey('topBar');
+
 /// The home (spec §6.2): one card at a time over the sky, by the priority
 /// ladder, then Today's list, then the end card with nothing behind it.
 class NowScreen extends StatefulWidget {
@@ -30,6 +32,7 @@ class NowScreen extends StatefulWidget {
     this.lang = Lang.en,
     this.arabicDigits,
     this.bottom,
+    this.onKnobs,
   });
   final ScrubberState state;
   final MizanTokens tokens;
@@ -40,6 +43,9 @@ class NowScreen extends StatefulWidget {
 
   /// Sits under the cards on its own surface (the scrubber).
   final Widget? bottom;
+
+  /// Opens the design knobs (long-press the banner, or the corner button).
+  final VoidCallback? onKnobs;
 
   @override
   State<NowScreen> createState() => _NowScreenState();
@@ -280,11 +286,29 @@ class _NowScreenState extends State<NowScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _TopBar(
-                      look: look,
-                      now: st.now,
-                      banner: q.banner,
-                      ctx: ctx,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            key: topBarKey,
+                            onLongPress: widget.onKnobs,
+                            child: _TopBar(
+                              look: look,
+                              now: st.now,
+                              banner: q.banner,
+                              ctx: ctx,
+                            ),
+                          ),
+                        ),
+                        if (widget.onKnobs != null)
+                          IconButton(
+                            tooltip: s.knobsTitle,
+                            onPressed: widget.onKnobs,
+                            color: look.muted,
+                            iconSize: 20,
+                            icon: const Icon(Icons.tune),
+                          ),
+                      ],
                     ),
                     look.gap(3),
                     Expanded(

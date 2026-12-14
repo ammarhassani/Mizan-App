@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -242,10 +243,18 @@ class CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = look.t;
-    return Material(
-      color: look.sky.surface,
-      borderRadius: BorderRadius.circular(t.cardRadius),
+    final t = look.t, glass = t.cardStyle == CardStyle.glass;
+    final radius = BorderRadius.circular(t.cardRadius);
+    final paper = Material(
+      color: glass
+          ? look.sky.surface.withValues(alpha: glassAlpha)
+          : look.sky.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: t.cardStyle == CardStyle.outline
+            ? BorderSide(color: look.muted, width: 1.5)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
@@ -273,6 +282,15 @@ class CardShell extends StatelessWidget {
         ),
       ),
     );
+    return glass
+        ? ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: paper,
+            ),
+          )
+        : paper;
   }
 }
 
