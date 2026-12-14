@@ -1,0 +1,276 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  late tz.Location rz;
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    rz = tz.getLocation('Asia/Riyadh');
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+
+  const start = CivilDate(2026, 12, 1);
+  tz.TZDateTime t(int day, int hour, [int minute = 0]) =>
+      tz.TZDateTime(rz, 2026, 12, day, hour, minute);
+
+  Item item(
+    String id,
+    ItemKind kind,
+    List<Timing> timings, {
+    bool critical = false,
+    bool lock = false,
+    RepeatRule repeat = const DailyRepeat(),
+  }) => Item(
+    id: id,
+    kind: kind,
+    name: id,
+    timings: timings,
+    repeat: repeat,
+    startDate: start,
+    critical: critical,
+    showNameOnLockScreen: lock,
+    habitClass: kind == ItemKind.habit ? HabitClass.life : null,
+  );
+
+  List<PlannedNotification> plan(
+    tz.TZDateTime from,
+    List<Item> items, {
+    List<LogEvent> events = const [],
+    NotificationPrefs? prefs,
+    Duration horizon = const Duration(hours: 48),
+    int budget = 64,
+  }) {
+    final ev = EffectiveEvents(events);
+    return planNotifications(
+      from: from,
+      contextFor: (d) => DayContext(
+        clock: clock,
+        mizanDay: d,
+        items: {
+          for (final i in items)
+            i.id: ItemHistory(i.id, [ItemRevision(start, i)]),
+        },
+        events: ev,
+        seasons: const SeasonPack([]),
+        settings: clock.settings,
+      ),
+      prefs: prefs ?? NotificationPrefs.defaults(),
+      horizon: horizon,
+      budget: budget,
+    );
+  }
+
+  final allAdhan = NotificationPrefs.defaults().copyWith(
+    adhan: {for (final p in PrayerId.values) p: true},
+  );
+  final met = item('met', ItemKind.intake, const [
+    FixedTiming(ClockRef(8, 0)),
+  ], critical: true);
+  late tz.TZDateTime from;
+  setUpAll(() => from = t(14, 0));
+
+  test('budget 64 keeps every critical notification (R9)', () {
+    final many = [
+      for (var i = 0; i < 48; i++)
+        item('task$i', ItemKind.task, [
+          FixedTiming(ClockRef(i ~/ 2, (i % 2) * 30)),
+        ]),
+    ];
+    final crit = [
+      item('c1', ItemKind.intake, const [
+        FixedTiming(ClockRef(9, 0)),
+      ], critical: true),
+      item('c2', ItemKind.intake, const [
+        FixedTiming(ClockRef(21, 0)),
+      ], critical: true),
+    ];
+    final uncapped = plan(
+      from,
+      [...many, ...crit],
+      prefs: allAdhan,
+      budget: 1000,
+    );
+    expect(
+      uncapped.where((n) => n.channel == NotificationChannel.task).length,
+      greaterThanOrEqualTo(70),
+    );
+    final out = plan(from, [...many, ...crit], prefs: allAdhan);
+    expect(out.length, 64);
+    final critAll = uncapped.where(
+      (n) => n.channel == NotificationChannel.critical,
+    );
+    expect(critAll.length, 8);
+    expect(
+      out.where((n) => n.channel == NotificationChannel.critical).length,
+      8,
+    );
+    for (var i = 1; i < out.length; i++) {
+      expect(out[i].at.isBefore(out[i - 1].at), isFalse);
+    }
+  });
+
+  test('ids are stable across two calls', () {
+    final a = plan(from, [met], prefs: allAdhan);
+    final b = plan(from, [met], prefs: allAdhan);
+    expect([for (final n in a) n.id], [for (final n in b) n.id]);
+    expect(a, b);
+    expect(a.map((n) => n.id).toSet().length, a.length);
+  });
+
+  test('excused suppresses adhan', () {
+    final excused = clock.stamp(
+      id: 's1',
+      at: t(13, 12),
+      ref: const ItemRef.none(),
+      kind: EventKind.stateStarted,
+      payload: {'type': 'excused'},
+    );
+    expect(
+      plan(
+        from,
+        [],
+        events: [excused],
+        prefs: allAdhan,
+      ).where((n) => n.channel == NotificationChannel.adhan),
+      isEmpty,
+    );
+    expect(
+      plan(
+        from,
+        [],
+        prefs: allAdhan,
+      ).where((n) => n.channel == NotificationChannel.adhan),
+      isNotEmpty,
+    );
+  });
+
+  final water = item('water', ItemKind.intake, const [
+    AnytimeTiming(AnytimePeriod.day),
+  ]);
+
+  test('calm mode drops digests', () {
+    final normal = plan(from, [water]);
+    expect(
+      normal.where((n) => n.channel == NotificationChannel.digest),
+      isNotEmpty,
+    );
+    final calm = plan(from, [
+      water,
+      met,
+    ], prefs: allAdhan.copyWith(calmMode: true, axiomStartReminder: true));
+    expect(calm.map((n) => n.channel).toSet(), {
+      NotificationChannel.critical,
+      NotificationChannel.adhan,
+    });
+  });
+
+  test('digest with count 0 is skipped', () {
+    expect(
+      plan(from, []).where((n) => n.channel == NotificationChannel.digest),
+      isEmpty,
+    );
+    final d = plan(from, [
+      water,
+    ]).where((n) => n.channel == NotificationChannel.digest).first;
+    expect(d.args, {'count': '1'});
+    expect(d.level, InterruptionLevel.passive);
+    expect(d.exact, isFalse);
+    expect(
+      d.at,
+      clock
+          .prayerDay(const CivilDate(2026, 12, 14))
+          .start[PrayerId.fajr]!
+          .add(kDigestDelay),
+    );
+  });
+
+  test('lock screen: generic by default, named when opted in', () {
+    final g = plan(from, [
+      met,
+    ]).where((n) => n.channel == NotificationChannel.critical);
+    expect(g.map((n) => n.templateId).toSet(), {'reminder.generic'});
+    expect(g.every((n) => n.args.isEmpty), isTrue);
+    final named = plan(from, [
+      item(
+        'met',
+        ItemKind.intake,
+        const [FixedTiming(ClockRef(8, 0))],
+        critical: true,
+        lock: true,
+      ),
+    ]).where((n) => n.channel == NotificationChannel.critical);
+    expect(named.map((n) => n.templateId).toSet(), {'reminder.named'});
+    expect(named.first.args, {'name': 'met'});
+  });
+
+  test('follow-up at +30 min, same template, time-sensitive and exact', () {
+    final c = plan(from, [
+      met,
+    ]).where((n) => n.channel == NotificationChannel.critical).toList();
+    final first = c.firstWhere((n) => !n.id.endsWith(':followup'));
+    final fu = c.firstWhere((n) => n.id == '${first.id}:followup');
+    expect(first.at, t(14, 8));
+    expect(fu.at, t(14, 8, 30));
+    expect(fu.templateId, first.templateId);
+    expect(fu.level, InterruptionLevel.timeSensitive);
+    expect(fu.exact, isTrue);
+    expect(first.id, startsWith('critical|item:met|2026-12-14|0'));
+  });
+
+  test('answered critical occurrence is skipped', () {
+    final key = occurrenceKey(
+      const ItemRef.item('met'),
+      const CivilDate(2026, 12, 14),
+      0,
+    );
+    final took = clock.stamp(
+      id: 'e1',
+      at: t(14, 7, 55),
+      ref: const ItemRef.item('met'),
+      kind: EventKind.taken,
+      occurrenceKey: key,
+    );
+    final out = plan(
+      from,
+      [met],
+      events: [took],
+    ).where((n) => n.channel == NotificationChannel.critical);
+    expect(out.where((n) => n.occurrenceKey == key), isEmpty);
+  });
+
+  test('horizon is half-open: [from, from + horizon)', () {
+    final out = plan(from, [met], horizon: const Duration(hours: 8));
+    expect(
+      out.where((n) => n.channel == NotificationChannel.critical),
+      isEmpty,
+    );
+    final out2 = plan(from, [
+      met,
+    ], horizon: const Duration(hours: 8, minutes: 1));
+    expect(
+      out2
+          .where((n) => n.channel == NotificationChannel.critical)
+          .map((n) => n.at),
+      [t(14, 8)],
+    );
+    expect(plan(t(14, 8), [met]).first.at, t(14, 8));
+  });
+
+  test('NotificationPrefs JSON round trip', () {
+    final p = NotificationPrefs.defaults().copyWith(
+      adhan: {PrayerId.fajr: true},
+      axiomStartReminder: true,
+    );
+    expect(NotificationPrefs.fromJson(p.toJson()), p);
+    expect(NotificationPrefs.defaults().digestAfter, [
+      PrayerId.fajr,
+      PrayerId.dhuhr,
+      PrayerId.maghrib,
+    ]);
+  });
+}
