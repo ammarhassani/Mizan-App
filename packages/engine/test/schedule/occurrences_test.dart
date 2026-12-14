@@ -138,6 +138,47 @@ void main() {
     expect(occ[1].end, t(14, 9));
   });
 
+  test('Window "Isha -> Fajr" ends at the next Fajr', () {
+    final o = expand([
+      item('witr', [
+        WindowTiming(prayer(PrayerId.isha), prayer(PrayerId.fajr)),
+      ]),
+    ]).single;
+    expect(o.start, clock.prayerDay(d).start[PrayerId.isha]);
+    expect(o.end, clock.prayerDay(d.addDays(1)).start[PrayerId.fajr]);
+  });
+
+  test('"Fajr - 30 min" (suhoor) wraps to the coming Fajr', () {
+    const minus30 = Duration(minutes: -30);
+    final nextFajr = clock.prayerDay(d.addDays(1)).start[PrayerId.fajr]!;
+    final occ = expand([
+      item('suhoor', const [
+        FixedTiming(AnchorOffsetRef(PrayerStartAnchor(PrayerId.fajr), minus30)),
+      ]),
+      item('suhoor2', const [
+        AfterEventTiming(PrayerStartAnchor(PrayerId.fajr), offset: minus30),
+      ]),
+    ]);
+    expect(occ[0].start, nextFajr.add(minus30));
+    expect(occ[0].end, nextFajr.add(minus30).add(kFixedGrace));
+    expect(occ[1].start, nextFajr.add(minus30));
+    expect(occ[1].end, nextFajr);
+  });
+
+  test(
+    'AfterEvent "Maghrib + 90 min" past its window stays open to day end',
+    () {
+      const plus90 = Duration(minutes: 90);
+      final o = expand([
+        item('r', const [
+          AfterEventTiming(PrayerStartAnchor(PrayerId.maghrib), offset: plus90),
+        ]),
+      ]).single;
+      expect(o.start, clock.prayerDay(d).start[PrayerId.maghrib]!.add(plus90));
+      expect(o.end, clock.mizanDayWindow(d).end);
+    },
+  );
+
   test('ItemDone anchor triggers only after the gym is done that day', () {
     final gym = item('gym', const [AnytimeTiming(AnytimePeriod.day)]);
     final shake = item('shake', const [
