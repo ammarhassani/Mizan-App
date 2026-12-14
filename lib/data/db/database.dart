@@ -104,11 +104,21 @@ int readUserVersion(File db) {
   }
 }
 
+/// Finishes a crashed import: if [db] is gone but `<db>.pre-import` exists,
+/// the swap died between its two renames, so put the old database back.
+Future<void> restorePreImportIfMissing(File db) async {
+  final pre = File('${db.path}.pre-import');
+  if (!db.existsSync() && pre.existsSync()) await pre.rename(db.path);
+}
+
 /// Opens `mizan.sqlite` in the application support directory, backing it up
 /// first if the schema is about to be migrated.
 Future<MizanDatabase> openMizanDatabase() async {
   final dir = await getApplicationSupportDirectory();
   final file = File('${dir.path}/mizan.sqlite');
+  await restorePreImportIfMissing(file);
+  final tmp = File('${file.path}.import-tmp'); // abandoned import
+  if (tmp.existsSync()) tmp.deleteSync();
   if (file.existsSync()) {
     await backupBeforeMigration(
       file,
