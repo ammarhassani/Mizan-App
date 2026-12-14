@@ -85,6 +85,7 @@ class PrototypeApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: settings,
     builder: (context, _) => MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Mizan prototype',
       locale: Locale(settings.lang.name),
       themeMode: settings.themeMode,
