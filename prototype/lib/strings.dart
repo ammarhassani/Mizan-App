@@ -76,14 +76,20 @@ class S {
   // The right-to-left mark keeps the plus before the number in Arabic.
   String plus(String amount) => _('+$amount', '\u200F+$amount');
 
-  // Axiom banner (spec §6.5). Arabic never uses the middle dot: next to
-  // Arabic digits it reads as a zero (٠).
+  /// Joins two parts of a line. Next to Arabic digits a middle dot reads
+  /// as a zero (٠), so they get the Arabic comma, whatever the language.
+  /// The dot's no-break spaces keep it off the start or end of a line.
+  String get _sep => arabicDigits ? '، ' : '\u00A0·\u00A0';
+
+  // Axiom banner (spec §6.5).
   String atAxiom(String name, DateTime until) => _(
     'At ${name.toLowerCase()} until ${hm(until)}',
     'في $name حتى ${hm(until)}',
   );
-  String axiomPaused(String name, PrayerId p) =>
-      _('$name · paused for ${prayer(p)}', '$name، متوقف لصلاة ${prayer(p)}');
+  String axiomPaused(String name, PrayerId p) => _(
+    '$name${_sep}paused for ${prayer(p)}',
+    '$name$_sepمتوقف لصلاة ${prayer(p)}',
+  );
 
   // Timing and deadlines: neutral, never "late" inside a window (§6.4).
   String windowEnds(DateTime t) =>
@@ -149,6 +155,12 @@ class S {
   String get skipped => _('Skipped', 'تخطّيتها');
   String get notSure => _('Not sure', 'لا أذكر');
 
+  /// The passive card after the follow-up (spec §6.6): a question, never a
+  /// verdict. Arabic says the dose's time in the question itself.
+  String missedDose(DateTime t) =>
+      _('Missed dose?', 'جرعة الساعة ${hm(t)} — هل أخذتها؟');
+  String? doseTime(DateTime t) => ar ? null : '${hm(t)} dose';
+
   // Today's list (spec §6.2).
   String get todaysList => _("Today's list", 'قائمة اليوم');
   String get intake => _('Intake', 'ما تتناوله');
@@ -163,9 +175,20 @@ class S {
 
   // End and welcome cards.
   String doneUntil(PrayerId p, DateTime t) => _(
-    'Done until ${prayer(p)} · ${hm(t)}',
-    'تمّ كل شيء حتى ${prayer(p)}، ${hm(t)}',
+    'Done until ${prayer(p)}$_sep${hm(t)}',
+    'تمّ كل شيء حتى ${prayer(p)}$_sep${hm(t)}',
   );
+
+  // The line under the card (spec §6.2): what comes after this one.
+  String next(String what, DateTime? at) {
+    final w = at == null ? what : '$what ${hm(at)}';
+    return _('Next: $w', 'التالي: $w');
+  }
+
+  String listLeft(int open) =>
+      _("Today's list ${n(open)} left", 'بقي ${n(open)} في قائمة اليوم');
+  String nextLine(String next, int open) =>
+      open == 0 ? next : '$next$_sep${listLeft(open)}';
   String leftOnList(int open) =>
       _("${n(open)} left on Today's list", 'بقي ${n(open)} في قائمة اليوم');
   String get newDay => _('New day.', 'يوم جديد.');
@@ -236,14 +259,14 @@ class S {
       _('Break until ${hm(t)}', 'استراحة حتى ${hm(t)}');
 
   // An item's timing in words, for the day view's sheet.
-  String then(String a, String b) => _('$a · $b', '$a، $b');
+  String then(String a, String b) => '$a$_sep$b';
   String untilPrayer(PrayerId p) => _('until ${prayer(p)}', 'حتى ${prayer(p)}');
   String windowSpan(DateTime a, DateTime b) =>
       _('Window ${hm(a)}–${hm(b)}', 'بين ${hm(a)} و${hm(b)}');
   String fixedAt(DateTime a, int? minutes) => minutes == null
       ? _('Fixed ${hm(a)}', 'الساعة ${hm(a)}')
       : _(
-          'Fixed ${hm(a)} · ${n(minutes)} min',
+          'Fixed ${hm(a)}$_sep${n(minutes)} min',
           'الساعة ${hm(a)} لمدة ${n(minutes)} دقيقة',
         );
   String fromTo(DateTime a, DateTime b) =>

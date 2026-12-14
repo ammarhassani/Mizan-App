@@ -9,11 +9,13 @@ import 'package:mizan_prototype/scrubber.dart';
 import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 
-import 'now_screen_test.dart' show at, item, key, loadFonts, longName;
+import 'now_screen_test.dart'
+    show at, dot, item, key, loadContent, loadFonts, longName;
 
 void main() {
   setUpAll(() async {
     initEngineTimeZones();
+    loadContent();
     await loadFonts();
   });
 
@@ -173,7 +175,7 @@ void main() {
   });
 
   for (final (lang, name, words) in [
-    (Lang.en, 'Quran wird', 'After Asr · until Maghrib'),
+    (Lang.en, 'Quran wird', 'After Asr${dot}until Maghrib'),
     (Lang.ar, 'ورد القرآن', 'بعد العصر، حتى المغرب'),
   ]) {
     testWidgets('tapping Quran explains its timing (${lang.name})', (
@@ -200,10 +202,10 @@ void main() {
   ) async {
     await pump(tester);
     for (final (id, words) in [
-      ('doctor', 'Fixed 16:30 · 45 min'),
+      ('doctor', 'Fixed 16:30${dot}45 min'),
       ('vitamin_d', 'Window 08:00–11:00'),
-      ('gym', 'After Work · until Fajr'),
-      ('qiyam', 'After Isha · until Fajr'),
+      ('gym', 'After Work${dot}until Fajr'),
+      ('qiyam', 'After Isha${dot}until Fajr'),
     ]) {
       final row = find.byKey(rowKey(key(item(id))));
       await tester.ensureVisible(row);

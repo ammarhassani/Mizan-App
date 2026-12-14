@@ -6,6 +6,8 @@ import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'now_screen_test.dart' show dot;
+
 void main() {
   setUpAll(initEngineTimeZones);
 
@@ -80,11 +82,11 @@ void main() {
   test('Qiyam after Isha runs until Fajr, under the Isha rule', () {
     final l = laid();
     final q = row(l, 'qiyam');
-    expect(q.words, 'After Isha · until Fajr');
+    expect(q.words, 'After Isha${dot}until Fajr');
     expect(row(laid(lang: Lang.ar), 'qiyam').words, 'بعد العشاء، حتى الفجر');
     expect(q.top, greaterThan(prayer(l, PrayerId.isha).y));
     expect(q.top, lessThan(marker(l, 'Night, still Monday').y));
-    expect(row(l, 'gym').words, 'After Work · until Fajr');
+    expect(row(l, 'gym').words, 'After Work${dot}until Fajr');
   });
 
   test('an anchored window (Duha) reads its resolved times', () {
@@ -115,7 +117,7 @@ void main() {
     expect(row(ar, 'vitamin_d').words, 'بين ٠٨:٠٠ و١١:٠٠');
     expect(row(en, 'metformin').words, 'Fixed 08:00');
     expect(row(ar, 'metformin').words, 'الساعة ٠٨:٠٠');
-    expect(row(en, 'doctor').words, 'Fixed 16:30 · 45 min');
+    expect(row(en, 'doctor').words, 'Fixed 16:30${dot}45 min');
     expect(row(ar, 'doctor').words, 'الساعة ١٦:٣٠ لمدة ٤٥ دقيقة');
     expect(row(en, 'doctor').at, at(14, 16, 30)); // not the 15:30 reminder
   });

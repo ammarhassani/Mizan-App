@@ -144,7 +144,9 @@ class TodaysListCard extends StatelessWidget {
     ),
   );
 
-  /// An amount item: a ring where a tick would be, then quick-add chips.
+  /// An amount item: a ring where a tick would be (the tick itself once
+  /// the target is met: a full ring reads as an empty circle), then
+  /// quick-add chips.
   Widget _measure(TodayEntry e, Color accent) {
     final s = look.s, item = _item(e), unit = item.unit ?? '';
     return Padding(
@@ -152,31 +154,38 @@ class TodaysListCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Builder(
-            builder: (context) => TweenAnimationBuilder<double>(
-              tween: Tween(end: (e.logged / e.target!).clamp(0.0, 1.0)),
-              duration: look.t.motion(context, look.t.standard),
-              curve: Curves.easeOutCubic,
-              builder: (context, v, _) => Padding(
-                padding: const EdgeInsetsDirectional.all(2),
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(
-                    value: v,
-                    strokeWidth: 2.5,
-                    color: accent,
-                    backgroundColor: accent.withValues(alpha: .2),
+          if (e.done)
+            Icon(Icons.check_circle_rounded, color: accent)
+          else
+            Builder(
+              builder: (context) => TweenAnimationBuilder<double>(
+                tween: Tween(end: (e.logged / e.target!).clamp(0.0, 1.0)),
+                duration: look.t.motion(context, look.t.standard),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => Padding(
+                  padding: const EdgeInsetsDirectional.all(2),
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 2.5,
+                      color: accent,
+                      backgroundColor: accent.withValues(alpha: .2),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           look.gap(3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                look.text(_name(e), look.t.body),
+                look.text(
+                  _name(e),
+                  look.t.body,
+                  color: e.done ? look.muted : look.ink,
+                ),
                 look.text(
                   s.progress(e.logged, e.target!, unit),
                   look.t.label,

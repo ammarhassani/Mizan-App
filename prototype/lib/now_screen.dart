@@ -22,6 +22,7 @@ import 'tokens.dart';
 
 const topBarKey = ValueKey('topBar');
 const skyKey = ValueKey('sky');
+const nextKey = ValueKey('nextLine');
 
 /// The home (spec §6.2): one card at a time over the sky, by the priority
 /// ladder, then Today's list, then the end card with nothing behind it.
@@ -70,7 +71,11 @@ class _NowScreenState extends State<NowScreen>
     animationBehavior: AnimationBehavior.preserve,
   );
   Widget? _momentChild;
-  var _welcomed = false, _listAside = false, _listOpen = false;
+
+  /// Welcome back is owed from the first open after a gap until "Let's
+  /// begin", even once a prayer ahead of it is logged.
+  var _welcomeOwed = false, _welcomed = false;
+  var _listAside = false, _listOpen = false;
 
   /// Occurrences whose one action is under way or done (see [CardIn.claim]).
   final _claimed = <String>{};
@@ -179,6 +184,7 @@ class _NowScreenState extends State<NowScreen>
       (kind) => _log(look, c.ref, c.occurrenceKey, kind),
       _seeDay,
       () => _claimed.add(c.occurrenceKey),
+      now: widget.state.now,
     );
     return switch (c.level) {
       Ladder.prayer => PrayerCard(input),
@@ -211,11 +217,15 @@ class _NowScreenState extends State<NowScreen>
       // A card that left the queue frees its claim (a snooze comes back).
       _claimed.retainWhere((k) => q.cards.any((c) => c.occurrenceKey == k));
       final list = q.todaysList;
-      final listed =
-          list.intake.length + list.habits.length + list.tasks.length;
+      _welcomeOwed |= q.welcomeBack;
+      (Object, Widget Function()) timed(NowCard c) =>
+          (c.occurrenceKey, () => _card(c, ctx, look));
 
       final deck = <(Object, Widget Function())>[
-        if (q.welcomeBack && !_welcomed)
+        // Nothing ranks above prayer: the welcome waits behind an open one.
+        for (final c in q.cards)
+          if (c.level == Ladder.prayer) timed(c),
+        if (_welcomeOwed && !_welcomed)
           (
             'welcome',
             () => WelcomeCard(
@@ -223,8 +233,10 @@ class _NowScreenState extends State<NowScreen>
               onBegin: () => setState(() => _welcomed = true),
             ),
           ),
-        for (final c in q.cards) (c.occurrenceKey, () => _card(c, ctx, look)),
-        if (listed > 0 && !_listAside)
+        for (final c in q.cards)
+          if (c.level != Ladder.prayer) timed(c),
+        // Only while something on it is open: never a filler card.
+        if (list.openCount > 0 && !_listAside)
           (
             'list',
             () => TodaysListCard(
@@ -261,6 +273,7 @@ class _NowScreenState extends State<NowScreen>
         ),
       ];
       final (top, build) = deck.first;
+      final next = q.cards.where((c) => c.occurrenceKey != top).firstOrNull;
       // The cards waiting below show as edges, at most two; the end card
       // has none.
       final peeks = math.min(deck.length - 1, 2);
@@ -364,6 +377,15 @@ class _NowScreenState extends State<NowScreen>
                         ],
                       ),
                     ),
+                    look.gap(2),
+                    _NextLine(
+                      look: look,
+                      card: next,
+                      ctx: ctx,
+                      now: st.now,
+                      queue: q,
+                      showList: top != 'list',
+                    ),
                     if (widget.bottom case final bottom?) ...[
                       look.gap(3),
                       Material(
@@ -435,6 +457,83 @@ class _TopBar extends StatelessWidget {
                   child: look.text(text, look.t.label, color: look.muted),
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What comes after this card (spec §6.2), on its own chip under it: the
+/// next card and its time if still ahead, else the next prayer; then how
+/// much of Today's list is left.
+class _NextLine extends StatelessWidget {
+  const _NextLine({
+    required this.look,
+    required this.card,
+    required this.ctx,
+    required this.now,
+    required this.queue,
+    required this.showList,
+  });
+  final Look look;
+  final NowCard? card;
+  final DayContext ctx;
+  final DateTime now;
+  final NowQueue queue;
+  final bool showList;
+
+  static const _kinds = {
+    Ladder.prayer: MizanKind.prayer,
+    Ladder.criticalIntake: MizanKind.intake,
+    Ladder.timedTask: MizanKind.task,
+    Ladder.timedHabit: MizanKind.habit,
+    Ladder.timedIntake: MizanKind.intake,
+    Ladder.season: MizanKind.habit,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = look.s, c = card;
+    final at = c == null ? null : ownStart(c, ctx);
+    final next = c == null
+        ? s.next(s.prayer(queue.nextPrayer), queue.nextPrayerAt)
+        : s.next(
+            cardTitle(c, ctx, s),
+            at != null && at.isAfter(now) ? at : null,
+          );
+    final kind = c == null ? MizanKind.prayer : _kinds[c.level]!;
+    final line = s.nextLine(next, showList ? queue.todaysList.openCount : 0);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Material(
+        key: nextKey,
+        color: look.sky.surface,
+        shape: const StadiumBorder(),
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: look.t.space(4),
+            vertical: look.t.space(2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A season card is a crescent, as on the card itself.
+              Mark(
+                c?.level == Ladder.season ? null : kind.shape,
+                look.accent(kind),
+                size: 14,
+              ),
+              look.gap(2),
+              Flexible(
+                child: Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: look.style(look.t.label, line, color: look.muted),
+                ),
+              ),
             ],
           ),
         ),

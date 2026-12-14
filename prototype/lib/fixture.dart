@@ -141,6 +141,16 @@ List<LogEvent> fixtureSeedEvents() => [
   ),
 ];
 
+/// Someone last seen three days ago: opens on welcome back (spec §6.2).
+List<LogEvent> fixtureAwayEvents() => [
+  fixtureClock.stamp(
+    id: 'away',
+    at: _at(11, 15, 0),
+    ref: const ItemRef.item('quran'),
+    kind: EventKind.done,
+  ),
+];
+
 DayContext fixtureContext(
   tz.TZDateTime now,
   List<LogEvent> events, {

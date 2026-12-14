@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../fixture.dart';
 import '../sky.dart';
 import '../strings.dart';
 import '../tokens.dart';
@@ -60,11 +61,13 @@ class Look {
 
   Widget gap(int step) => SizedBox.square(dimension: t.space(step));
 
-  /// Mark, title, then quiet lines: the body of every card but prayer's.
+  /// Mark, title, a stronger [lead] line if any, then quiet lines: the body
+  /// of every card but prayer's.
   Widget body(
     Widget mark,
     String title,
     List<String?> lines, {
+    String? lead,
     List<Widget> extra = const [],
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,6 +75,10 @@ class Look {
       mark,
       gap(5),
       text(title, t.display, weight: FontWeight.w600),
+      if (lead != null) ...[
+        gap(2),
+        text(lead, t.title, weight: FontWeight.w600),
+      ],
       for (final l in lines.nonNulls) ...[
         gap(2),
         text(l, t.body, color: muted),
@@ -163,11 +170,13 @@ class CardIn {
     this.look,
     this.log,
     this.seeDay,
-    this.claim,
-  );
+    this.claim, {
+    required this.now,
+  });
   final NowCard card;
   final DayContext ctx;
   final Look look;
+  final tz.TZDateTime now;
 
   /// Logs [kind] against this card's occurrence, unguarded: use [act].
   final void Function(EventKind kind) log;
@@ -227,6 +236,30 @@ class CardIn {
           : s.forMinutes(_clock(a), duration.inMinutes),
     _ => timingPhrase,
   };
+}
+
+/// What [c] is called, on its card and in the Next line.
+String cardTitle(NowCard c, DayContext ctx, S s) => switch (c.ref.type) {
+  RefType.prayer => s.prayer(
+    PrayerId.values.byName(c.ref.id),
+    jumuah: c.isJumuah,
+  ),
+  RefType.season => s.title(
+    fixtureSeasons.cards.firstWhere((d) => d.id == c.ref.id).title,
+  ),
+  _ => s.item(c.ref.id, ctx.items[c.ref.id]!.latest.name),
+};
+
+/// When [c] is due by its own timing: the engine starts a fixed item early
+/// by its reminder lead.
+tz.TZDateTime? ownStart(NowCard c, DayContext ctx) {
+  final start = c.start;
+  if (start == null || c.ref.type != RefType.item) return start;
+  final item = ctx.items[c.ref.id]!.at(ctx.mizanDay)!;
+  final timing = item.timings[int.parse(c.occurrenceKey.split('|').last)];
+  return timing is FixedTiming
+      ? start.add(item.reminderLead ?? Duration.zero)
+      : start;
 }
 
 /// The paper every card is made of: a body that scrolls only when it must

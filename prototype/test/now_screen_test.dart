@@ -16,6 +16,9 @@ const primary = ValueKey('primary');
 const card = ValueKey('card');
 const longName = 'مكمل فيتامينات متعدد للصباح مع الإفطار';
 
+/// The English separator: no-break spaces, so it never ends or starts a line.
+const dot = '\u00A0·\u00A0';
+
 tz.TZDateTime at(int h, int m) =>
     tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 14, h, m);
 String key(ItemRef ref, [int i = 0]) => occurrenceKey(ref, fixtureDay, i);
@@ -38,26 +41,30 @@ Future<void> loadFonts() async {
   }
 }
 
+/// The copied season and path JSON, as main.dart loads it from assets.
+void loadContent() {
+  fixtureSeasons = SeasonPack.fromJsonList([
+    for (final f in Directory('assets/content/seasons').listSync())
+      if (f.path.endsWith('.json'))
+        for (final j in jsonDecode((f as File).readAsStringSync()) as List)
+          (j as Map).cast<String, Object?>(),
+  ]);
+  fixturePaths = {
+    for (final f in Directory('assets/content/paths').listSync())
+      if (f.path.endsWith('.json'))
+        for (final p in [
+          PathDef.fromJson(
+            jsonDecode((f as File).readAsStringSync()) as Map<String, Object?>,
+          ),
+        ])
+          p.id: p,
+  };
+}
+
 void main() {
   setUpAll(() async {
     initEngineTimeZones();
-    fixtureSeasons = SeasonPack.fromJsonList([
-      for (final f in Directory('assets/content/seasons').listSync())
-        if (f.path.endsWith('.json'))
-          for (final j in jsonDecode((f as File).readAsStringSync()) as List)
-            (j as Map).cast<String, Object?>(),
-    ]);
-    fixturePaths = {
-      for (final f in Directory('assets/content/paths').listSync())
-        if (f.path.endsWith('.json'))
-          for (final p in [
-            PathDef.fromJson(
-              jsonDecode((f as File).readAsStringSync())
-                  as Map<String, Object?>,
-            ),
-          ])
-            p.id: p,
-    };
+    loadContent();
     await loadFonts();
   });
 
@@ -156,7 +163,7 @@ void main() {
     await pump(tester, s);
     expect(find.text('Dhuhr'), findsOneWidget);
     expect(find.text('Window ends 14:47'), findsOneWidget);
-    expect(find.text('Work · paused for Dhuhr'), findsOneWidget);
+    expect(find.text('Work${dot}paused for Dhuhr'), findsOneWidget);
     // An obligatory prayer has no Skip or Snooze (Q10).
     expect(find.text('Skip today'), findsNothing);
     expect(find.text('Snooze'), findsNothing);
@@ -169,7 +176,7 @@ void main() {
     expect(s.events.last.occurrenceKey, key(prayer(PrayerId.dhuhr)));
     expect(haptics, hasLength(1));
     expect(find.text('Dhuhr'), findsNothing);
-    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('Missed dose?'), findsOneWidget); // the 08:00 dose
   });
 
   testWidgets('reduce motion: the card swaps at once, the words still show', (
@@ -241,7 +248,7 @@ void main() {
     expect(s.events.last.ref, prayer(PrayerId.dhuhr));
     expect(haptics, hasLength(1));
     expect(find.text('Dhuhr'), findsNothing);
-    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('Missed dose?'), findsOneWidget);
   });
 
   testWidgets('a short drag springs back and logs nothing', (tester) async {
@@ -331,13 +338,13 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('later')));
     await tester.pumpAndSettle();
-    expect(find.text('Done until Dhuhr · 11:48'), findsOneWidget);
+    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
     expect(find.text("4 left on Today's list"), findsOneWidget);
     final before = List.of(s.events);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pumpAndSettle();
     expect(s.events, before);
-    expect(find.text('Done until Dhuhr · 11:48'), findsOneWidget);
+    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
 
     // Today's list stays reachable from the end card.
     await tester.tap(find.byKey(primary));
@@ -376,23 +383,150 @@ void main() {
     expect(find.text('3 of 4 left'), findsOneWidget);
   });
 
-  testWidgets('welcome back: warm, no backlog, dismissible', (tester) async {
-    final s = stateAt(12, 0)
-      ..events = [
-        fixtureClock.stamp(
-          id: 'old',
-          at: tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 11, 15),
-          ref: item('quran'),
-          kind: EventKind.done,
-        ),
-      ];
+  testWidgets('welcome back: after the open prayer, warm, dismissible', (
+    tester,
+  ) async {
+    final s = stateAt(12, 0)..events = fixtureAwayEvents();
     await pump(tester, s);
+    // Nothing ranks above prayer: Dhuhr first, the welcome behind it.
+    expect(find.text('Dhuhr'), findsOneWidget);
+    expect(find.text('New day.'), findsNothing);
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    expect(s.events.last.ref, prayer(PrayerId.dhuhr));
     expect(find.text('New day.'), findsOneWidget);
     expect(find.text('Bismillah.'), findsOneWidget);
     await tester.tap(find.byKey(primary));
     await tester.pumpAndSettle();
     expect(find.text('New day.'), findsNothing);
-    expect(find.text('Dhuhr'), findsOneWidget);
+    expect(find.text('Missed dose?'), findsOneWidget);
+  });
+
+  testWidgets('welcome back with no prayer open: the welcome comes first', (
+    tester,
+  ) async {
+    await pump(tester, stateAt(10, 30)..events = fixtureAwayEvents());
+    expect(find.text('New day.'), findsOneWidget);
+  });
+
+  testWidgets('08:40: an unanswered dose turns passive, still three answers', (
+    tester,
+  ) async {
+    final s = stateAt(8, 5);
+    await pump(tester, s);
+    final inCard = find.descendant(
+      of: find.byKey(card),
+      matching: find.byType(FilledButton),
+    );
+    expect(inCard, findsOneWidget); // active: Taken is the strong button
+    expect(find.text('Missed dose?'), findsNothing);
+
+    s.setTime(at(8, 40)); // past the 30-minute follow-up
+    await tester.pumpAndSettle();
+    expect(find.text('Missed dose?'), findsOneWidget);
+    expect(find.text('08:00 dose'), findsOneWidget);
+    expect(find.text('Metformin, 500 mg'), findsOneWidget);
+    expect(inCard, findsNothing); // quiet: no filled button
+    for (final label in ['Taken', 'Skipped', 'Not sure']) {
+      expect(
+        find.widgetWithText(OutlinedButton, label),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    final before = List.of(s.events);
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    expect(s.events, before); // still no swipe
+    await tester.tap(find.byKey(primary));
+    await tester.pumpAndSettle();
+    expect(s.events.last.kind, EventKind.taken);
+    expect(s.events.last.occurrenceKey, key(item('metformin')));
+  });
+
+  testWidgets('the passive dose card in Arabic says the time in its question', (
+    tester,
+  ) async {
+    await pump(tester, stateAt(10, 30), lang: Lang.ar);
+    expect(find.text('جرعة الساعة ٠٨:٠٠ — هل أخذتها؟'), findsOneWidget);
+    expect(find.text('ميتفورمين، ٥٠٠ ملغ'), findsOneWidget);
+    expect(find.textContaining('·'), findsNothing);
+  });
+
+  testWidgets('the Next line: the next card, else the next prayer', (
+    tester,
+  ) async {
+    String next() => tester
+        .widget<Text>(
+          find.descendant(of: find.byKey(nextKey), matching: find.byType(Text)),
+        )
+        .data!;
+    final s = stateAt(12, 0);
+    await pump(tester, s);
+    expect(next(), "Next: Metformin${dot}Today's list 4 left");
+
+    // A card still to come shows its own time (the Doctor at 16:30).
+    final t = stateAt(15, 45)..log(prayer(PrayerId.asr), EventKind.done);
+    await pump(tester, t);
+    expect(find.text('Missed dose?'), findsOneWidget);
+    expect(next(), "Next: Doctor 16:30${dot}Today's list 4 left");
+
+    final e = stateAt(8, 5);
+    await pump(tester, e);
+    await tester.tap(find.byKey(primary)); // Taken
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('later')));
+    await tester.pumpAndSettle();
+    expect(next(), "Next: Dhuhr 11:48${dot}Today's list 4 left");
+
+    await pump(tester, stateAt(12, 0), lang: Lang.ar);
+    expect(next(), 'التالي: ميتفورمين، بقي ٤ في قائمة اليوم');
+  });
+
+  testWidgets("a fully ticked Today's list is gone; the end card follows", (
+    tester,
+  ) async {
+    final s = stateAt(8, 5)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      );
+    final list = s.queue.todaysList;
+    for (final e in [...list.intake, ...list.tasks]) {
+      s.log(
+        e.ref,
+        e.target == null ? EventKind.done : EventKind.amountAdded,
+        occurrenceKey: e.occurrenceKey,
+        amount: e.target,
+      );
+    }
+    await pump(tester, s);
+    expect(find.text("Today's list"), findsNothing);
+    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
+  });
+
+  testWidgets('water at its target shows the done mark, not a full ring', (
+    tester,
+  ) async {
+    final s = stateAt(8, 5)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      )
+      ..log(
+        item('water'),
+        EventKind.amountAdded,
+        occurrenceKey: key(item('water')),
+        amount: 3,
+      );
+    await pump(tester, s);
+    await tester.tap(find.byKey(primary)); // open the list
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3 L'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
   });
 
   group('at 2x text, every card keeps its primary action on screen', () {
@@ -454,17 +588,10 @@ void main() {
         "Today's list",
       ),
       'welcome': (
-        () => stateAt(12, 0)
-          ..events = [
-            fixtureClock.stamp(
-              id: 'old',
-              at: tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 11, 15),
-              ref: item('quran'),
-              kind: EventKind.done,
-            ),
-          ],
+        () => stateAt(10, 30)..events = fixtureAwayEvents(),
         'New day.',
       ),
+      'missed dose': (() => stateAt(10, 30), 'Missed dose?'),
     };
     for (final MapEntry(key: name, value: (make, title)) in cases.entries) {
       for (final lang in Lang.values) {
@@ -486,7 +613,7 @@ void main() {
       await pump(tester, s, scale: 2);
       await tester.tap(find.byKey(const ValueKey('later')));
       await tester.pumpAndSettle();
-      expect(find.text('Done until Dhuhr · 11:48'), findsOneWidget);
+      expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
       expectOnScreen(tester);
     });
   });
@@ -534,9 +661,11 @@ void main() {
   });
 
   test('no guilt, lateness or score words in the copy', () {
-    final copy = File(
-      'lib/strings.dart',
-    ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+    final copy = File('lib/strings.dart')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'//.*'), '')
+        // Spec §6.6 names the passive critical card "Missed dose?" itself.
+        .replaceAll("'Missed dose?'", '');
     expect(
       RegExp(
         r'\b(late|overdue|missed|streak|lose|lost|points?|xp|score)\b',
@@ -544,6 +673,33 @@ void main() {
       ).allMatches(copy).map((m) => m[0]),
       isEmpty,
     );
+  });
+
+  test('the separator follows the digits, and never dangles on a line', () {
+    final t = at(11, 48);
+    expect(
+      const S(Lang.en).doneUntil(PrayerId.dhuhr, t),
+      'Done until Dhuhr${dot}11:48',
+    );
+    // Next to Arabic digits a middle dot reads as ٠, whatever the language.
+    expect(
+      const S(Lang.en, arabicDigits: true).doneUntil(PrayerId.dhuhr, t),
+      'Done until Dhuhr، ١١:٤٨',
+    );
+    expect(
+      const S(Lang.ar, arabicDigits: false).doneUntil(PrayerId.dhuhr, t),
+      'تمّ كل شيء حتى الظهر${dot}11:48',
+    );
+    for (final s in [const S(Lang.en), const S(Lang.ar, arabicDigits: false)]) {
+      for (final line in [
+        s.doneUntil(PrayerId.dhuhr, t),
+        s.axiomPaused('Work', PrayerId.dhuhr),
+        s.then('After Asr', 'until Maghrib'),
+        s.fixedAt(t, 45),
+      ]) {
+        expect(line, isNot(matches(RegExp(r' ·|· '))), reason: line);
+      }
+    }
   });
 }
 
