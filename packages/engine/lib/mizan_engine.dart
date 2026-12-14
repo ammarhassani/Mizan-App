@@ -16,4 +16,5 @@ export 'src/prayer/prayer_settings.dart';
 export 'src/schedule/axioms.dart';
 export 'src/schedule/occurrences.dart';
 export 'src/schedule/repeat_eval.dart';
+export 'src/grace/consistency.dart';
 export 'src/grace/state_periods.dart';

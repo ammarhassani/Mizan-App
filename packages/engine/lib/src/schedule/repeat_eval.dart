@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import '../calendar/day_clock.dart';
 import '../core/civil_date.dart';
+import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
 import '../model/repeat.dart';
+import '../model/timing.dart';
 
 /// Whether [h] is due on Mizan day [d], judged by the revision in force on [d].
 bool isDueOn(
@@ -46,19 +48,18 @@ bool _due(
     DailyRepeat() => true,
     WeekdaysRepeat(:final weekdays) => weekdays.contains(d.weekday),
     TimesPerRepeat(:final count, :final period) =>
-      _creditedDays(
-            h,
+      _creditedIn(
+            creditedDays(h, events, clock),
             period == RepeatPeriod.week
                 ? d.addDays(-((d.weekday - weekStart) % 7))
                 : CivilDate(d.year, d.month, 1),
             d,
-            events,
           ) <
           count,
     EveryNDaysRepeat(:final n) => item.startDate.daysUntil(d) % n == 0,
     MonthlyGregorianRepeat(:final day) =>
       d.day == math.min(day, DateTime.utc(d.year, d.month + 1, 0).day),
-    MonthlyHijriRepeat(:final day) => clock.hijriDaytime(d).day == day,
+    MonthlyHijriRepeat(:final day) => _hijriDue(clock, d, day),
     LinkedRepeat(:final itemId) =>
       visited.add(h.id) &&
           all[itemId] != null &&
@@ -66,27 +67,71 @@ bool _due(
   };
 }
 
-/// Credited days in [from, until).
-int _creditedDays(
-  ItemHistory h,
-  CivilDate from,
-  CivilDate until,
-  EffectiveEvents events,
-) => Iterable.generate(
-  from.daysUntil(until),
-  from.addDays,
-).where((day) => _credited(h, day, events)).length;
+// Like Gregorian: a day past the month's length falls on its last day.
+bool _hijriDue(DayClock clock, CivilDate d, int day) {
+  final today = clock.hijriDaytime(d).day;
+  return today == day ||
+      (today < day && clock.hijriDaytime(d.addDays(1)).day == 1);
+}
 
-// ponytail: stand-in for Task 10's public creditedOn; switch to it there.
-bool _credited(ItemHistory h, CivilDate day, EffectiveEvents events) {
-  var sum = 0.0;
-  for (final e in events.forRef(ItemRef.item(h.id))) {
-    if (e.mizanDay != day) continue;
-    if (e.kind == EventKind.done || e.kind == EventKind.madeUp) return true;
-    if (e.kind == EventKind.partial || e.kind == EventKind.amountAdded) {
-      sum += e.amount ?? 0;
+/// Credited days in [from, until).
+int _creditedIn(Set<CivilDate> days, CivilDate from, CivilDate until) =>
+    days.where((c) => c.compareTo(from) >= 0 && c.compareTo(until) < 0).length;
+
+/// Whether [h] gets credit for Mizan day [d]; see [creditedDays].
+bool creditedOn(
+  ItemHistory h,
+  CivilDate d,
+  EffectiveEvents e,
+  DayClock clock,
+) => creditedDays(h, e, clock).contains(d);
+
+/// Every Mizan day [h] gets credit for — the one credit rule: an effective
+/// `done`; `partial`/`amountAdded` summing to the target of that day's
+/// revision (any amount without one); or a make-up of a night item logged
+/// between Fajr and Dhuhr the next morning (spec §6.9, Muslim 747).
+Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
+  final days = <CivilDate>{};
+  final sums = <CivilDate, double>{};
+  for (final ev in e.forRef(ItemRef.item(h.id))) {
+    final d = ev.mizanDay;
+    switch (ev.kind) {
+      case EventKind.done:
+        days.add(d);
+      case EventKind.partial || EventKind.amountAdded:
+        sums[d] = (sums[d] ?? 0) + (ev.amount ?? 0);
+      case EventKind.madeUp:
+        final missed = d.addDays(-1);
+        final item = h.at(missed);
+        final p = clock.prayerDay(d).start;
+        if (ev.payload['targetMizanDay'] == missed.toIso() &&
+            item != null &&
+            _night(item) &&
+            !ev.occurredAtUtc.isBefore(p[PrayerId.fajr]!) &&
+            ev.occurredAtUtc.isBefore(p[PrayerId.dhuhr]!)) {
+          days.add(missed);
+        }
+      default:
+        break;
     }
   }
-  final target = h.at(day)?.target;
-  return target == null ? sum > 0 : sum >= target;
+  sums.forEach((d, sum) {
+    final target = h.at(d)?.target;
+    if (target == null ? sum > 0 : sum >= target) days.add(d);
+  });
+  return days;
 }
+
+const _isha = PrayerStartAnchor(PrayerId.isha);
+
+/// Tagged `night`, or a timing that starts at Isha.
+bool _night(Item i) =>
+    i.tags.contains(kTagNight) ||
+    i.timings.any(
+      (t) => switch (t) {
+        AfterEventTiming(anchor: _isha) ||
+        WindowTiming(start: AnchorOffsetRef(anchor: _isha)) ||
+        FixedTiming(at: AnchorOffsetRef(anchor: _isha)) => true,
+        _ => false,
+      },
+    );

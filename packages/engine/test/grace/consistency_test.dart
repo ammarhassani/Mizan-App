@@ -1,0 +1,317 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  late tz.Location rz;
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    rz = tz.getLocation('Asia/Riyadh');
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+
+  // 2026-12-10 = 1 Rajab 1448 (30 days); 2027-01-09 = 1 Sha'ban;
+  // 2027-02-08 = 1 Ramadan; 2026-11-11 = 1 Jumada II.
+  const rajab1 = CivilDate(2026, 12, 10);
+  const rajab30 = CivilDate(2027, 1, 8);
+
+  Item item(
+    String id, {
+    RepeatRule repeat = const DailyRepeat(),
+    CivilDate start = rajab1,
+    ItemKind kind = ItemKind.habit,
+    Set<String> tags = const {},
+    List<Timing> timings = const [AnytimeTiming(AnytimePeriod.day)],
+  }) => Item(
+    id: id,
+    kind: kind,
+    name: id,
+    timings: timings,
+    repeat: repeat,
+    startDate: start,
+    habitClass: kind == ItemKind.habit ? HabitClass.life : null,
+    tags: tags,
+  );
+
+  ItemHistory one(Item i) => ItemHistory(i.id, [ItemRevision(i.startDate, i)]);
+
+  LogEvent done(String id, CivilDate d) => clock.stamp(
+    id: '$id-${d.toIso()}',
+    at: tz.TZDateTime(rz, d.year, d.month, d.day, 12),
+    ref: ItemRef.item(id),
+    kind: EventKind.done,
+  );
+
+  List<LogEvent> doneEvery(
+    String id,
+    CivilDate from,
+    CivilDate to, {
+    Set<CivilDate> except = const {},
+  }) => [
+    for (var d = from; d.compareTo(to) <= 0; d = d.addDays(1))
+      if (!except.contains(d)) done(id, d),
+  ];
+
+  LogEvent madeUp(String id, CivilDate missed, int hour) => clock.stamp(
+    id: '$id-mu-${missed.toIso()}-$hour',
+    at: tz.TZDateTime(rz, missed.year, missed.month, missed.day + 1, hour),
+    ref: ItemRef.item(id),
+    kind: EventKind.madeUp,
+    payload: {'targetMizanDay': missed.toIso()},
+  );
+
+  Consistency c(
+    ItemHistory h,
+    CivilDate today,
+    List<LogEvent> evs, {
+    List<StatePeriod> periods = const [],
+  }) => consistencyFor(
+    h,
+    today,
+    events: EffectiveEvents(evs),
+    periods: periods,
+    clock: clock,
+    all: {h.id: h},
+    weekStart: DateTime.saturday,
+    quranInExcused: false,
+  );
+
+  Consistency k(int done, int of, int run, int longest, int res, int total) =>
+      Consistency(
+        done: done,
+        of: of,
+        currentRun: run,
+        longestRun: longest,
+        reservesLeft: res,
+        totalCompletions: total,
+      );
+
+  final gym = one(item('gym'));
+
+  test('30 straight days: 28 of 28, run 30', () {
+    expect(
+      c(gym, rajab30, doneEvery('gym', rajab1, rajab30)),
+      k(28, 28, 30, 30, 2, 30),
+    );
+  });
+
+  test('one miss uses a reserve: run continues but is not done', () {
+    final evs = doneEvery(
+      'gym',
+      rajab1,
+      rajab30,
+      except: {const CivilDate(2026, 12, 20)},
+    );
+    expect(c(gym, rajab30, evs), k(27, 28, 29, 29, 1, 29));
+  });
+
+  test('third miss in one Hijri month breaks the run', () {
+    final evs = doneEvery(
+      'gym',
+      rajab1,
+      rajab30,
+      except: {
+        const CivilDate(2026, 12, 11),
+        const CivilDate(2026, 12, 12),
+        const CivilDate(2027, 1, 1),
+      },
+    );
+    expect(c(gym, rajab30, evs), k(26, 28, 7, 20, 0, 27));
+  });
+
+  test('reserves refill on the next Hijri month (1 Ramadan)', () {
+    final h = one(item('gym', start: const CivilDate(2027, 1, 20)));
+    final evs = doneEvery(
+      'gym',
+      const CivilDate(2027, 1, 20),
+      const CivilDate(2027, 2, 10),
+      except: {
+        const CivilDate(2027, 2, 1), // Sha'ban
+        const CivilDate(2027, 2, 2), // Sha'ban: both reserves gone
+        const CivilDate(2027, 2, 8), // 1 Ramadan: refilled
+      },
+    );
+    expect(c(h, const CivilDate(2027, 2, 10), evs), k(19, 22, 19, 19, 1, 19));
+  });
+
+  test('excused week hides a prayer habit; window reaches back to 28', () {
+    const start = CivilDate(2026, 11, 1);
+    const today = CivilDate(2026, 12, 14);
+    final qiyam = one(item('qiyam', start: start, tags: {kTagPrayer}));
+    // Mizan days 2026-12-01..07 (06:00 local to 23:00 local).
+    final excused = StatePeriod(
+      type: StateType.excused,
+      startUtc: DateTime.utc(2026, 12, 1, 3),
+      endUtc: DateTime.utc(2026, 12, 7, 20),
+    );
+    final evs = doneEvery(
+      'qiyam',
+      start,
+      today,
+      except: {
+        const CivilDate(2026, 11, 12), // inside the reached-back window
+        for (var d = 1; d <= 7; d++) CivilDate(2026, 12, d),
+      },
+    );
+    expect(c(qiyam, today, evs, periods: [excused]), k(27, 28, 36, 36, 2, 36));
+  });
+
+  test('sick: optional day done counts, not done is skipped', () {
+    const today = CivilDate(2026, 12, 20);
+    final sick = StatePeriod(
+      type: StateType.sick,
+      startUtc: DateTime.utc(2026, 12, 14, 3),
+      endUtc: DateTime.utc(2026, 12, 15, 20),
+    );
+    final evs = doneEvery(
+      'gym',
+      rajab1,
+      today,
+      except: {const CivilDate(2026, 12, 15)},
+    );
+    expect(c(gym, today, evs, periods: [sick]), k(10, 10, 10, 10, 2, 10));
+  });
+
+  test('weekly TimesPer(3): a week is one unit; current week only if met', () {
+    expect(
+      naturalUnitOf(const TimesPerRepeat(3, RepeatPeriod.week)),
+      NaturalUnit.week,
+    );
+    expect(naturalUnitOf(const MonthlyHijriRepeat(13)), NaturalUnit.month);
+    expect(naturalUnitOf(const DailyRepeat()), NaturalUnit.day);
+    // Saturday weeks; 2026-11-14 is a Saturday, 2026-12-14 a Monday.
+    const today = CivilDate(2026, 12, 14);
+    final h = one(
+      item(
+        'run',
+        repeat: const TimesPerRepeat(3, RepeatPeriod.week),
+        start: const CivilDate(2026, 11, 14),
+      ),
+    );
+    final evs = [
+      for (final d in [14, 15, 16, 21, 22, 28, 29])
+        done('run', CivilDate(2026, 11, d)),
+      for (final d in [1, 5, 6, 7, 8, 12]) done('run', CivilDate(2026, 12, d)),
+    ];
+    // Weeks: met, 2 of 3 (reserve), met, met; current week has 1 so far.
+    expect(c(h, today, evs), k(3, 4, 3, 3, 1, 3));
+    final met = [
+      ...evs,
+      done('run', const CivilDate(2026, 12, 13)),
+      done('run', today),
+    ];
+    // Current week (1 Rajab month) is met: counts, reserves refilled.
+    expect(c(h, today, met), k(4, 5, 4, 4, 2, 4));
+  });
+
+  test('a week that ends paused is not eligible', () {
+    final run = item(
+      'run',
+      repeat: const TimesPerRepeat(3, RepeatPeriod.week),
+      start: const CivilDate(2026, 11, 14),
+    );
+    final h = ItemHistory('run', [
+      ItemRevision(run.startDate, run),
+      ItemRevision(
+        const CivilDate(2026, 11, 25), // Wednesday of week 2
+        run.copyWith(mode: ItemMode.paused),
+      ),
+      ItemRevision(const CivilDate(2026, 11, 28), run),
+    ]);
+    final evs = [
+      for (final d in [14, 15, 16, 21, 22, 28, 29])
+        done('run', CivilDate(2026, 11, d)),
+      for (final d in [1, 5, 6, 7]) done('run', CivilDate(2026, 12, d)),
+    ];
+    expect(c(h, const CivilDate(2026, 12, 11), evs), k(3, 3, 3, 3, 2, 3));
+  });
+
+  test('edited daily -> Mon/Thu: each unit judged by its own revision', () {
+    const today = CivilDate(2026, 12, 14); // Monday
+    final daily = item('e', start: const CivilDate(2026, 12, 1));
+    final h = ItemHistory('e', [
+      ItemRevision(const CivilDate(2026, 12, 1), daily),
+      ItemRevision(
+        rajab1, // Thursday
+        daily.copyWith(
+          repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+        ),
+      ),
+    ]);
+    final evs = [
+      ...doneEvery(
+        'e',
+        const CivilDate(2026, 12, 1),
+        rajab1,
+        except: {const CivilDate(2026, 12, 5)}, // a daily-era miss
+      ),
+      done('e', const CivilDate(2026, 12, 12)), // Saturday: not due, no unit
+      done('e', today),
+    ];
+    // Units: Dec 1..9 daily, Dec 10 (Thu), Dec 14 (Mon).
+    expect(c(h, today, evs), k(10, 11, 10, 10, 2, 10));
+  });
+
+  test('make-up between Fajr and Dhuhr next morning credits a night item', () {
+    const missed = CivilDate(2026, 12, 14);
+    final qiyam = one(item('qiyam', tags: {kTagNight}));
+    final afterIsha = one(
+      item(
+        'witr',
+        timings: const [
+          WindowTiming(
+            AnchorOffsetRef(PrayerStartAnchor(PrayerId.isha), Duration.zero),
+            ClockRef(23, 0),
+          ),
+        ],
+      ),
+    );
+    bool credited(ItemHistory h, LogEvent e, [CivilDate d = missed]) =>
+        creditedOn(h, d, EffectiveEvents([e]), clock);
+
+    expect(credited(qiyam, madeUp('qiyam', missed, 7)), isTrue);
+    expect(
+      credited(qiyam, madeUp('qiyam', missed, 7), missed.addDays(1)),
+      isFalse,
+    );
+    expect(
+      credited(qiyam, madeUp('qiyam', missed, 13)),
+      isFalse,
+    ); // after Dhuhr
+    expect(credited(afterIsha, madeUp('witr', missed, 7)), isTrue);
+    expect(
+      credited(gym, madeUp('gym', missed, 7)),
+      isFalse,
+    ); // not a night item
+    expect(credited(gym, madeUp('qiyam', missed, 7)), isFalse); // other item
+
+    // In consistency the made-up night counts as done, no reserve used.
+    final evs = [...doneEvery('qiyam', rajab1, const CivilDate(2026, 12, 15))]
+      ..removeWhere((e) => e.mizanDay == missed);
+    evs.add(madeUp('qiyam', missed, 7));
+    expect(c(qiyam, const CivilDate(2026, 12, 16), evs), k(6, 6, 6, 6, 2, 6));
+  });
+
+  test('non-habit throws; an intake promoted to a habit keeps its units', () {
+    final water = one(item('water', kind: ItemKind.intake));
+    expect(() => c(water, rajab30, const []), throwsArgumentError);
+
+    final intake = item('p', kind: ItemKind.intake);
+    final promoted = ItemHistory('p', [
+      ItemRevision(rajab1, intake),
+      ItemRevision(
+        const CivilDate(2026, 12, 15),
+        item('p'), // now a habit
+      ),
+    ]);
+    const today = CivilDate(2026, 12, 16);
+    expect(
+      c(promoted, today, doneEvery('p', rajab1, today)),
+      k(7, 7, 7, 7, 2, 7),
+    );
+  });
+}

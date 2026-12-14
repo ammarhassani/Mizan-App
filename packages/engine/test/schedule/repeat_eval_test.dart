@@ -26,6 +26,7 @@ void main() {
     ItemMode mode = ItemMode.normal,
     bool archived = false,
     double? target,
+    Set<String> tags = const {},
   }) => ItemHistory(id, [
     ItemRevision(
       first,
@@ -41,6 +42,7 @@ void main() {
         mode: mode,
         archived: archived,
         target: target,
+        tags: tags,
       ),
     ),
   ]);
@@ -156,12 +158,30 @@ void main() {
     expect(due(x, const CivilDate(2026, 12, 19), events: evs), isTrue);
   });
 
-  test('TimesPer month counts madeUp within the Gregorian month', () {
-    final x = h('m', const TimesPerRepeat(1, RepeatPeriod.month));
-    final evs = [ev('e1', 'm', first, EventKind.madeUp)];
+  test('TimesPer month counts a night make-up for the day it made up', () {
+    final x = h(
+      'm',
+      const TimesPerRepeat(1, RepeatPeriod.month),
+      tags: {kTagNight},
+    );
+    // Made up 07:00 on Dec 2 (between Fajr and Dhuhr) for the night of Dec 1.
+    final evs = [
+      clock.stamp(
+        id: 'e1',
+        at: tz.TZDateTime(rz, 2026, 12, 2, 7),
+        ref: const ItemRef.item('m'),
+        kind: EventKind.madeUp,
+        payload: {'targetMizanDay': first.toIso()},
+      ),
+    ];
     expect(due(x, first, events: evs), isTrue);
+    // Credited on Dec 1 (the night made up), not Dec 2 (when logged).
+    expect(due(x, const CivilDate(2026, 12, 2), events: evs), isFalse);
     expect(due(x, d, events: evs), isFalse);
     expect(due(x, const CivilDate(2027, 1, 1), events: evs), isTrue);
+    // A non-night item gets no credit from a make-up.
+    final plain = h('m', const TimesPerRepeat(1, RepeatPeriod.month));
+    expect(due(plain, d, events: evs), isTrue);
   });
 
   test('EveryNDays counts from startDate', () {
@@ -192,6 +212,15 @@ void main() {
     final x = h('h', const MonthlyHijriRepeat(5));
     expect(due(x, d), isTrue);
     expect(due(x, const CivilDate(2026, 12, 15)), isFalse);
+  });
+
+  test('MonthlyHijri day 30 falls on the last day of a 29-day month', () {
+    // Jumada II 1448 has 29 days (ends 2026-12-09); Rajab has 30.
+    final x = h('h30', const MonthlyHijriRepeat(30));
+    expect(due(x, const CivilDate(2026, 12, 9)), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 8)), isFalse);
+    expect(due(x, const CivilDate(2027, 1, 7)), isFalse);
+    expect(due(x, const CivilDate(2027, 1, 8)), isTrue);
   });
 
   test('Linked follows its target; cycle or missing target is false', () {
