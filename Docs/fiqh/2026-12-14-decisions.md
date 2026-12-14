@@ -22,3 +22,7 @@ Where the two allowed scholars differ, the decision says whose view is the defau
 ## Notes
 
 - **Permanent Committee:** alifta.gov.sa refused every automated connection, so none of its fatwas are quoted. None of the decisions above depends on it.
+
+## Open for the scholar review (from plan 05)
+
+- **How long the disliked time before Dhuhr lasts.** The engine treats the 10 minutes before Dhuhr as disliked (the sun at its zenith). Ibn Baz's statements in the ledger put the end of Duha 15–30 minutes before zawal, while Ibn Uthaymeen says about 10 minutes. The Duha preset already ends at Dhuhr−30, the cautious choice. Should the disliked window before Dhuhr also widen?
