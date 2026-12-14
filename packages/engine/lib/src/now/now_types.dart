@@ -198,7 +198,8 @@ final class AxiomBanner {
   @override
   String toString() =>
       'AxiomBanner($axiomId until $until'
-      '${pausedFor == null ? '' : ', paused for ${pausedFor!.name}'})';
+      '${pausedFor == null ? '' : ', paused for ${pausedFor!.name}'}'
+      '${breakUntil == null ? '' : ', break until $breakUntil'})';
 }
 
 /// Last night's night wird, still open to make up this morning (Muslim 747).

@@ -180,6 +180,7 @@ void main() {
         breakUntil: pd().start[PrayerId.dhuhr]!.add(kPrayerBreak),
       ),
     );
+    expect('${q.banner}', contains('break until'));
   });
 
   test('08:05: metformin only; vitamin D ends inside work, listed', () {
