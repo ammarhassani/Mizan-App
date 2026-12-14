@@ -281,32 +281,22 @@ void main() {
     final fast = PrototypeSettings()..setKnobs(motionSpeed: 1.5);
     expect(slow.tokens.standard, const Duration(milliseconds: 560));
     expect(fast.tokens.standard, const Duration(milliseconds: 187));
-    late BuildContext ctx;
-    Future<double> progress(MizanTokens t) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (c) {
-              ctx = c;
-              return TweenAnimationBuilder<double>(
-                key: UniqueKey(),
-                tween: Tween(begin: 0, end: 1),
-                duration: t.motion(c, t.standard),
-                builder: (_, v, _) => Text('$v'),
-              );
-            },
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      final v = double.parse(tester.widget<Text>(find.byType(Text)).data!);
-      await tester.pumpAndSettle();
-      return v;
+    Future<Duration> skyDuration(PrototypeSettings st) async {
+      await pumpApp(tester, st);
+      return tester.widget<AnimatedContainer>(find.byKey(skyKey)).duration;
     }
 
-    final s = await progress(slow.tokens), f = await progress(fast.tokens);
-    expect(f, greaterThan(s * 2));
-    expect(slow.tokens.motion(ctx, slow.tokens.quick).inMilliseconds, 320);
+    final d05 = await skyDuration(slow), d15 = await skyDuration(fast);
+    expect(d05, const Duration(milliseconds: 960));
+    expect(d15, const Duration(milliseconds: 320));
+    expect(d05.inMicroseconds / d15.inMicroseconds, closeTo(3, .01));
+    final ctx = tester.element(find.byKey(skyKey));
+    expect(fast.tokens.motion(ctx, fast.tokens.quick).inMilliseconds, 107);
+    // Reduce motion goes through motion(): the in-app animation stops.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    expect(await skyDuration(slow), Duration.zero);
   });
 
   testWidgets('sky intensity 0 is the neutral background, 1 the sky', (

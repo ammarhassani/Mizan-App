@@ -21,6 +21,7 @@ import 'strings.dart';
 import 'tokens.dart';
 
 const topBarKey = ValueKey('topBar');
+const skyKey = ValueKey('sky');
 
 /// The home (spec §6.2): one card at a time over the sky, by the priority
 /// ladder, then Today's list, then the end card with nothing behind it.
@@ -269,6 +270,7 @@ class _NowScreenState extends State<NowScreen>
         textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
           body: AnimatedContainer(
+            key: skyKey,
             duration: t.motion(context, t.slow),
             decoration: BoxDecoration(
               gradient: LinearGradient(
