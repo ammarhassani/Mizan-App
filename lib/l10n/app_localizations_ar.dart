@@ -198,4 +198,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get exportRawFile => 'تصدير الملف الخام';
 }

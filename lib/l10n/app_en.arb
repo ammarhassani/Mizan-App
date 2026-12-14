@@ -83,5 +83,7 @@
   "exportFailed": "The raw data could not be exported.",
   "@exportFailed": {"description": "Recovery screen: the export failed."},
   "tryAgain": "Try again",
-  "@tryAgain": {"description": "Recovery screen action: start the app again."}
+  "@tryAgain": {"description": "Recovery screen action: start the app again."},
+  "exportRawFile": "Export the raw file",
+  "@exportRawFile": {"description": "Recovery screen action when the database will not open: copy its file as it is."}
 }

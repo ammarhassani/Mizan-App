@@ -14,6 +14,7 @@ import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
 import '../l10n/app_localizations.dart';
+import '../services/backup_service.dart';
 import 'menu_screen.dart';
 
 /// Boots and shows the app. Any failure, a corrupt row in the history
@@ -26,10 +27,14 @@ Future<MizanServices?> launch(
   List<Override> overrides = const [],
 }) async {
   MizanServices? services;
+  File? dbFile;
+  Directory? outDir;
   try {
+    dbFile = database ?? await defaultDatabaseFile();
+    outDir = exports ?? await defaultExportDir();
     services = await boot(
-      database: database,
-      exports: exports,
+      database: dbFile,
+      exports: outDir,
       overrides: overrides,
     );
     final c = services.container;
@@ -52,11 +57,27 @@ Future<MizanServices?> launch(
     show(UncontrolledProviderScope(container: c, child: const MizanApp()));
   } catch (e, st) {
     debugPrint('Mizan could not start: $e\n$st');
-    final s = services;
+    final (s, f, o) = (services, dbFile, outDir);
+    // The rows when the database opens; when it will not, the file itself.
+    Future<File> copy() => BackupService.exportRawFile(f!, o!);
+    final Future<File> Function()? export = s != null
+        ? () async {
+            try {
+              return await s.container
+                  .read(backupServiceProvider)
+                  .exportRawRows();
+            } catch (_) {
+              return copy();
+            }
+          }
+        : f != null && o != null && f.existsSync()
+        ? copy
+        : null;
     show(
       mizanMaterialApp(
         home: RecoveryScreen(
-          exportRaw: s?.container.read(backupServiceProvider).exportRawRows,
+          exportRaw: export,
+          asFile: s == null,
           retry: () {
             s?.dispose();
             unawaited(
@@ -122,13 +143,18 @@ class HomeGate extends ConsumerWidget {
   const HomeGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (ref
-      .watch(onboardingDoneProvider)
-      .value) {
-    null => const WallScreen(children: []), // settings still loading
-    false => const ComingSoon(), // ponytail: Task 12 puts OnboardingFlow here
-    true => const ComingSoon(menu: true), // ponytail: Task 4's NowScreen
-  };
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(onboardingDoneProvider)) {
+        // Unreadable even after the retries: never a bare wall.
+        AsyncError() => RecoveryScreen(
+          exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
+          retry: () => ref.invalidate(onboardingDoneProvider),
+        ),
+        // ponytail: Task 12 puts OnboardingFlow here, Task 4 its NowScreen.
+        AsyncData(value: false) => const ComingSoon(),
+        AsyncData(value: true) => const ComingSoon(menu: true),
+        _ => const WallScreen(children: []), // settings still loading
+      };
 }
 
 /// A screen: the plaster wall inside the safe area, scrolling when the words
@@ -226,11 +252,15 @@ class RecoveryScreen extends StatefulWidget {
     super.key,
     required this.exportRaw,
     required this.retry,
+    this.asFile = false,
   });
 
-  /// Writes the raw rows to a file. Null when the boot failed before the
-  /// database opened: there is nothing to read.
+  /// Writes the raw data to a file. Null when there is nothing on disk to
+  /// export.
   final Future<File> Function()? exportRaw;
+
+  /// The database never opened: [exportRaw] copies its file as it is.
+  final bool asFile;
   final VoidCallback retry;
 
   @override
@@ -270,7 +300,11 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
           look.gap(1),
           look.text(l.recoveryExportFirst, t.body, color: look.muted),
           look.gap(6),
-          look.slab(l.exportRawData, _export, accent: true),
+          look.slab(
+            widget.asFile ? l.exportRawFile : l.exportRawData,
+            _export,
+            accent: true,
+          ),
           if (_path case final path?) ...[
             look.gap(3),
             look.text(l.exportedTo, t.secondary, color: look.muted),

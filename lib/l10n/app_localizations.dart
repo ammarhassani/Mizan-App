@@ -349,6 +349,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get tryAgain;
+
+  /// Recovery screen action when the database will not open: copy its file as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the raw file'**
+  String get exportRawFile;
 }
 
 class _AppLocalizationsDelegate

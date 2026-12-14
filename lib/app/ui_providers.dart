@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -16,7 +17,7 @@ StreamProvider<T> _setting<T>(Future<T> Function(SettingsRepository) read) =>
       final sub = s.watch().listen((_) => ref.invalidateSelf());
       ref.onDispose(sub.cancel);
       return Stream.fromFuture(read(s));
-    });
+    }, retry: appRetry);
 
 /// The saved language; until one is saved, the device's: Arabic on an
 /// Arabic device, English on any other.
@@ -29,7 +30,9 @@ final languageProvider = _setting<Locale>((s) async {
 
 /// Numbers in Arabic-Indic digits; read through `context.n`.
 final arabicDigitsProvider = _setting((s) => s.arabicDigits());
-final themeModeProvider = _setting((s) => s.themeMode());
+final themeModeProvider = _setting(
+  (s) async => ThemeMode.values.byName(await s.themeMode()),
+);
 final onboardingDoneProvider = _setting((s) => s.onboardingDone());
 final notificationPrefsProvider = _setting((s) => s.notificationPrefs());
 final hapticsProvider = _setting((s) => s.haptics());

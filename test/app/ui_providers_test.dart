@@ -82,7 +82,7 @@ void main() {
     expect(prefs.toJson(), NotificationPrefs.defaults().toJson());
 
     await settings.saveArabicDigits(true);
-    await settings.saveThemeMode(ThemeMode.dark);
+    await settings.saveThemeMode('dark');
     await settings.setOnboardingDone();
     await settings.saveHaptics(false);
     await settings.saveWellbeingCheck(false);
@@ -99,16 +99,20 @@ void main() {
 
   test('theme mode is stored as system|light|dark; a corrupt value reads as '
       'system', () async {
-    await settings.saveThemeMode(ThemeMode.light);
+    await settings.saveThemeMode('light');
     final row = await db
         .customSelect("SELECT json FROM settings_kv WHERE key = 'themeMode'")
         .getSingle();
     expect(row.read<String>('json'), '"light"');
-    expect(await settings.themeMode(), ThemeMode.light);
+    expect(await settings.themeMode(), 'light');
+    final c = container();
+    await settled(c, themeModeProvider, (m) => m == ThemeMode.light);
+    expect(() => settings.saveThemeMode('sepia'), throwsArgumentError);
     await db.customStatement(
       "UPDATE settings_kv SET json = '\"sepia\"' WHERE key = 'themeMode'",
     );
-    expect(await settings.themeMode(), ThemeMode.system);
+    expect(await settings.themeMode(), 'system');
+    await settled(container(), themeModeProvider, (m) => m == ThemeMode.system);
   });
 
   test('enrollments: a live map by item id', () async {

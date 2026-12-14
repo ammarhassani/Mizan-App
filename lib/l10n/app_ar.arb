@@ -83,5 +83,7 @@
   "exportFailed": "تعذّر تصدير البيانات الخام.",
   "@exportFailed": {"description": "Recovery screen: the export failed.", "x-review": "native-arabic"},
   "tryAgain": "حاول مرة أخرى",
-  "@tryAgain": {"description": "Recovery screen action: start the app again.", "x-review": "native-arabic"}
+  "@tryAgain": {"description": "Recovery screen action: start the app again.", "x-review": "native-arabic"},
+  "exportRawFile": "تصدير الملف الخام",
+  "@exportRawFile": {"description": "Recovery screen action when the database will not open: copy its file as it is.", "x-review": "native-arabic"}
 }

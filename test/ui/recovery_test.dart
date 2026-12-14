@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,8 +34,8 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  List<Override> fakes() => [
-    databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
+  List<Override> fakes({QueryExecutor Function(File)? open}) => [
+    databaseExecutorProvider.overrideWithValue(open ?? NativeDatabase.new),
     clockProvider.overrideWithValue(
       FakeClock(tz.TZDateTime.utc(2026, 12, 14, 6)),
     ),
@@ -103,9 +104,10 @@ void main() {
     }
   });
 
-  testWidgets('a boot failure (not a database file): recovery with nothing to '
-      'export; Try again boots afresh', (tester) async {
+  testWidgets('a boot failure (not a database file): Export the raw file '
+      'copies it byte for byte; Try again boots afresh', (tester) async {
     file.writeAsStringSync('not a database ' * 64);
+    File('${file.path}-wal').writeAsStringSync('wal bytes');
     final shown = <Widget>[];
     final services = await tester.runAsync(
       () => launch(
@@ -121,7 +123,25 @@ void main() {
     expect(find.byType(RecoveryScreen), findsOneWidget);
     expect(find.text('Export raw data'), findsNothing);
 
-    file.deleteSync(); // fixed: the next boot starts a fresh database
+    final copy = File('${exports.path}/mizan-raw.sqlite');
+    await tester.tap(find.text('Export the raw file'));
+    await until(tester, () => find.text(copy.path).evaluate().isNotEmpty);
+    expect(copy.readAsBytesSync(), file.readAsBytesSync());
+    expect(File('${copy.path}-wal').readAsStringSync(), 'wal bytes');
+    // sqlite made a -shm for the -wal when it tried the file: copied too.
+    expect(
+      File('${copy.path}-shm').existsSync(),
+      File('${file.path}-shm').existsSync(),
+    );
+
+    // Fixed: the next boot starts a fresh database.
+    for (final f in [
+      file,
+      File('${file.path}-wal'),
+      File('${file.path}-shm'),
+    ]) {
+      if (f.existsSync()) f.deleteSync();
+    }
     await tester.tap(find.text('Try again'));
     await until(tester, () => shown.length > 1);
     await tester.pumpWidget(shown.last);
@@ -131,5 +151,34 @@ void main() {
     final c = ProviderScope.containerOf(tester.element(find.byType(MizanApp)));
     await close(tester, c);
     c.dispose();
+  });
+
+  testWidgets('the database will not open: Export raw data falls back to '
+      'copying the file', (tester) async {
+    await tester.runAsync(() async {
+      final db = MizanDatabase(NativeDatabase(file));
+      await db.customStatement('SELECT 1');
+      await db.close();
+    });
+    final shown = <Widget>[];
+    final services = await tester.runAsync(
+      () => launch(
+        shown.add,
+        database: file,
+        exports: exports,
+        overrides: fakes(
+          open: (_) => throw const FileSystemException('cannot open'),
+        ),
+      ),
+    );
+    await tester.pumpWidget(shown.single);
+    await tester.pumpAndSettle();
+    expect(find.byType(RecoveryScreen), findsOneWidget);
+
+    final copy = File('${exports.path}/mizan-raw.sqlite');
+    await tester.tap(find.text('Export raw data'));
+    await until(tester, () => find.text(copy.path).evaluate().isNotEmpty);
+    expect(copy.readAsBytesSync(), file.readAsBytesSync());
+    services!.dispose();
   });
 }

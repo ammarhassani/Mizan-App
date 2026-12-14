@@ -178,6 +178,23 @@ class BackupService {
     );
   }
 
+  /// When the database will not open, its rows cannot be read: copy the
+  /// file itself, with any `-wal`/`-shm` beside it, byte for byte, to
+  /// `<outDir>/mizan-raw.sqlite`.
+  static Future<File> exportRawFile(File dbFile, Directory outDir) async {
+    await outDir.create(recursive: true);
+    final out = File('${outDir.path}/mizan-raw.sqlite');
+    for (final s in ['-wal', '-shm']) {
+      final from = File('${dbFile.path}$s'), to = File('${out.path}$s');
+      if (from.existsSync()) {
+        await from.copy(to.path);
+      } else if (to.existsSync()) {
+        to.deleteSync(); // a stale one from an earlier copy must not pair
+      }
+    }
+    return dbFile.copy(out.path);
+  }
+
   /// Full restore: replaces the database, never merges.
   ///
   /// Crash recovery: the live file is only renamed away after the temp DB is

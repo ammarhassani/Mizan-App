@@ -40,10 +40,8 @@ Future<MizanServices> boot({
   List<Override> overrides = const [],
 }) async {
   initEngineTimeZones();
-  database ??= File(
-    '${(await getApplicationSupportDirectory()).path}/mizan.sqlite',
-  );
-  exports ??= Directory('${(await getTemporaryDirectory()).path}/exports');
+  database ??= await defaultDatabaseFile();
+  exports ??= await defaultExportDir();
   await exports.create(recursive: true);
   await prepareDatabaseFile(database);
   return MizanServices._(
@@ -56,3 +54,11 @@ Future<MizanServices> boot({
     ),
   );
 }
+
+/// `<app support>/mizan.sqlite`.
+Future<File> defaultDatabaseFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/mizan.sqlite');
+
+/// `<temp>/exports`: exports only.
+Future<Directory> defaultExportDir() async =>
+    Directory('${(await getTemporaryDirectory()).path}/exports');

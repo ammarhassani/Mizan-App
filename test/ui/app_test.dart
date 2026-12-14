@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +30,14 @@ const _ar = [
   'الإحصاءات',
   'الإعدادات',
 ];
+
+/// Settings whose onboarding flag cannot be read.
+class _Unreadable extends SettingsRepository {
+  _Unreadable(super.db);
+  @override
+  Future<bool> onboardingDone() async =>
+      throw const FileSystemException('disk I/O error');
+}
 
 void main() {
   late MizanDatabase db;
@@ -117,7 +127,7 @@ void main() {
     expect(theme.splashFactory, NoSplash.splashFactory);
     expect(theme.brightness, Brightness.light);
 
-    await write(tester, () => settings.saveThemeMode(ThemeMode.dark));
+    await write(tester, () => settings.saveThemeMode('dark'));
     expect(Theme.of(home(tester)).brightness, Brightness.dark);
     expect(Theme.of(home(tester)).extension<MizanTokens>(), isNotNull);
   });
@@ -169,5 +179,28 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.bySemanticsLabel('رجوع'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.byType(MenuScreen))),
+      TextDirection.rtl,
+    );
+  });
+
+  testWidgets('onboarding state unreadable: the recovery screen, never a '
+      'bare wall', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          settingsRepositoryProvider.overrideWithValue(_Unreadable(db)),
+        ],
+        child: const MizanApp(),
+      ),
+    );
+    // Through every retry (an Exception is retried, with backoff).
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.byType(RecoveryScreen), findsOneWidget);
+    expect(find.text('Export raw data'), findsOneWidget);
   });
 }
