@@ -1,0 +1,13 @@
+[
+  {"id":"kahf_friday","layer":"weekly","trigger":{"type":"weekday","weekday":5},"isFast":false,"night":false,"scholarsDiffer":false,
+   "tags":["quran"],
+   "title":{"en":"Read Surat al-Kahf","ar":"قراءة سورة الكهف"},"references":["Sahih al-Jami 6470"],"x-review":"scholar"},
+  {"id":"fast_monday","layer":"weekly","trigger":{"type":"weekday","weekday":1},"isFast":true,"night":false,"scholarsDiffer":false,
+   "title":{"en":"Fast Monday","ar":"صيام الاثنين"},"references":["Tirmidhi 747"],"x-review":"scholar"},
+  {"id":"fast_thursday","layer":"weekly","trigger":{"type":"weekday","weekday":4},"isFast":true,"night":false,"scholarsDiffer":false,
+   "title":{"en":"Fast Thursday","ar":"صيام الخميس"},"references":["Tirmidhi 747"],"x-review":"scholar"},
+  {"id":"suhoor_monday","layer":"weekly","trigger":{"type":"weekday","weekday":1},"isFast":true,"night":true,"scholarsDiffer":false,
+   "title":{"en":"Intend to fast Monday and eat suhoor","ar":"نية صيام الاثنين والسحور"},"references":["Bukhari 1923"],"x-review":"scholar"},
+  {"id":"suhoor_thursday","layer":"weekly","trigger":{"type":"weekday","weekday":4},"isFast":true,"night":true,"scholarsDiffer":false,
+   "title":{"en":"Intend to fast Thursday and eat suhoor","ar":"نية صيام الخميس والسحور"},"references":["Bukhari 1923"],"x-review":"scholar"}
+]

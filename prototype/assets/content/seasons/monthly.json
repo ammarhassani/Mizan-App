@@ -1,0 +1,6 @@
+[
+  {"id":"ayyam_al_beed","layer":"monthly","trigger":{"type":"hijriDays","month":null,"days":[13,14,15]},"isFast":true,"night":false,"scholarsDiffer":false,
+   "title":{"en":"Fast the White Days","ar":"صيام الأيام البيض"},"references":["Tirmidhi 761"],"x-review":"scholar"},
+  {"id":"new_moon","layer":"monthly","trigger":{"type":"hijriDays","month":null,"days":[1]},"isFast":false,"night":false,"scholarsDiffer":false,
+   "title":{"en":"A new month begins","ar":"بداية شهر جديد"},"references":["Tirmidhi 3451"],"x-review":"scholar"}
+]
