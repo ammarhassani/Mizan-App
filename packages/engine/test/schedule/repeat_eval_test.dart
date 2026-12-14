@@ -1,0 +1,223 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  late tz.Location rz;
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    rz = tz.getLocation('Asia/Riyadh');
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+
+  const d = CivilDate(2026, 12, 14); // Monday
+  const first = CivilDate(2026, 12, 1);
+
+  ItemHistory h(
+    String id,
+    RepeatRule repeat, {
+    ItemKind kind = ItemKind.habit,
+    CivilDate startDate = first,
+    CivilDate? endDate,
+    ItemMode mode = ItemMode.normal,
+    bool archived = false,
+    double? target,
+  }) => ItemHistory(id, [
+    ItemRevision(
+      first,
+      Item(
+        id: id,
+        kind: kind,
+        name: id,
+        timings: const [AnytimeTiming(AnytimePeriod.day)],
+        repeat: repeat,
+        startDate: startDate,
+        endDate: endDate,
+        habitClass: kind == ItemKind.habit ? HabitClass.life : null,
+        mode: mode,
+        archived: archived,
+        target: target,
+      ),
+    ),
+  ]);
+
+  LogEvent ev(
+    String id,
+    String itemId,
+    CivilDate day,
+    EventKind kind, {
+    double? amount,
+  }) => clock.stamp(
+    id: id,
+    at: tz.TZDateTime(rz, day.year, day.month, day.day, 12),
+    ref: ItemRef.item(itemId),
+    kind: kind,
+    amount: amount,
+  );
+
+  bool due(
+    ItemHistory x,
+    CivilDate day, {
+    List<LogEvent> events = const [],
+    List<ItemHistory> others = const [],
+    int weekStart = DateTime.saturday,
+  }) => isDueOn(
+    x,
+    day,
+    clock: clock,
+    events: EffectiveEvents(events),
+    all: {x.id: x, for (final o in others) o.id: o},
+    weekStart: weekStart,
+  );
+
+  test(
+    'gates: daily due, but not before start, after end, archived, paused',
+    () {
+      expect(due(h('a', const DailyRepeat()), d), isTrue);
+      expect(
+        due(h('a', const DailyRepeat(), startDate: d.addDays(1)), d),
+        isFalse,
+      );
+      expect(
+        due(h('a', const DailyRepeat(), endDate: d.addDays(-1)), d),
+        isFalse,
+      );
+      expect(due(h('a', const DailyRepeat(), archived: true), d), isFalse);
+      expect(
+        due(h('a', const DailyRepeat(), mode: ItemMode.paused), d),
+        isFalse,
+      );
+    },
+  );
+
+  test('Once (non-task) is due only on its date', () {
+    final x = h('a', const OnceRepeat(CivilDate(2026, 12, 10)));
+    expect(due(x, const CivilDate(2026, 12, 10)), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 11)), isFalse);
+  });
+
+  test('open Once task rolls forward until done', () {
+    final x = h(
+      't',
+      const OnceRepeat(CivilDate(2026, 12, 10)),
+      kind: ItemKind.task,
+    );
+    expect(due(x, const CivilDate(2026, 12, 9)), isFalse);
+    expect(due(x, d), isTrue);
+    final done = [ev('e1', 't', const CivilDate(2026, 12, 12), EventKind.done)];
+    expect(due(x, const CivilDate(2026, 12, 12), events: done), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 13), events: done), isFalse);
+  });
+
+  test('Weekdays matches the day of week', () {
+    final x = h(
+      'w',
+      const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+    );
+    expect(due(x, d), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 15)), isFalse);
+    expect(due(x, const CivilDate(2026, 12, 17)), isTrue);
+  });
+
+  test('TimesPer week counts only credited days earlier in the week', () {
+    // Saturday week start: the week of 2026-12-14 begins 2026-12-12.
+    final x = h('g', const TimesPerRepeat(2, RepeatPeriod.week), target: 20);
+    final evs = [
+      ev('e0', 'g', const CivilDate(2026, 12, 11), EventKind.done), // last week
+      ev('e1', 'g', const CivilDate(2026, 12, 12), EventKind.done),
+      ev(
+        'e2',
+        'g',
+        const CivilDate(2026, 12, 13),
+        EventKind.partial,
+        amount: 5,
+      ),
+      ev('e3', 'g', d, EventKind.partial, amount: 10),
+      ev('e4', 'g', d, EventKind.amountAdded, amount: 10),
+    ];
+    // Sat counts; Sun's partial is under target; Mon itself is not "before".
+    expect(due(x, d, events: evs), isTrue);
+    // Sat + Mon (10 + 10 meets target) = 2.
+    expect(due(x, const CivilDate(2026, 12, 15), events: evs), isFalse);
+    // Monday week start: only Mon counts.
+    expect(
+      due(
+        x,
+        const CivilDate(2026, 12, 15),
+        events: evs,
+        weekStart: DateTime.monday,
+      ),
+      isTrue,
+    );
+    expect(due(x, const CivilDate(2026, 12, 19), events: evs), isTrue);
+  });
+
+  test('TimesPer month counts madeUp within the Gregorian month', () {
+    final x = h('m', const TimesPerRepeat(1, RepeatPeriod.month));
+    final evs = [ev('e1', 'm', first, EventKind.madeUp)];
+    expect(due(x, first, events: evs), isTrue);
+    expect(due(x, d, events: evs), isFalse);
+    expect(due(x, const CivilDate(2027, 1, 1), events: evs), isTrue);
+  });
+
+  test('EveryNDays counts from startDate', () {
+    final x = h(
+      'n',
+      const EveryNDaysRepeat(3),
+      startDate: const CivilDate(2026, 12, 10),
+    );
+    expect(due(x, const CivilDate(2026, 12, 10)), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 13)), isTrue);
+    expect(due(x, d), isFalse);
+    expect(due(x, const CivilDate(2026, 12, 16)), isTrue);
+  });
+
+  test('MonthlyGregorian day 31 falls on the last day of short months', () {
+    final x = h('g31', const MonthlyGregorianRepeat(31));
+    expect(due(x, const CivilDate(2027, 2, 28)), isTrue);
+    expect(due(x, const CivilDate(2027, 2, 27)), isFalse);
+    expect(due(x, const CivilDate(2026, 12, 31)), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 30)), isFalse);
+    final y = h('g14', const MonthlyGregorianRepeat(14));
+    expect(due(y, d), isTrue);
+    expect(due(y, const CivilDate(2026, 12, 15)), isFalse);
+  });
+
+  test('MonthlyHijri matches the daytime Hijri day', () {
+    // 2026-12-14 is 1448-07-05 by day.
+    final x = h('h', const MonthlyHijriRepeat(5));
+    expect(due(x, d), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 15)), isFalse);
+  });
+
+  test('Linked follows its target; cycle or missing target is false', () {
+    final mon = h('mon', const WeekdaysRepeat({DateTime.monday}));
+    final l = h('l', const LinkedRepeat('mon'));
+    expect(due(l, d, others: [mon]), isTrue);
+    expect(due(l, d.addDays(1), others: [mon]), isFalse);
+    final x = h('x', const LinkedRepeat('y'));
+    final y = h('y', const LinkedRepeat('x'));
+    expect(due(x, d, others: [y]), isFalse);
+    expect(due(h('z', const LinkedRepeat('nope')), d), isFalse);
+  });
+
+  test('item edited mid-history keeps past days on the old rule', () {
+    final daily = h('e', const DailyRepeat()).latest;
+    final x = ItemHistory('e', [
+      ItemRevision(first, daily),
+      ItemRevision(
+        const CivilDate(2026, 12, 10),
+        daily.copyWith(
+          repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+        ),
+      ),
+    ]);
+    expect(due(x, const CivilDate(2026, 12, 8)), isTrue);
+    expect(due(x, const CivilDate(2026, 12, 12)), isFalse);
+    expect(due(x, d), isTrue);
+  });
+}
