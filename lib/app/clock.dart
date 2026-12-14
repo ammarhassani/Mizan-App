@@ -8,18 +8,26 @@ abstract class Clock {
   /// Fires at every minute boundary. Engine instants are minute-precise, so
   /// the next minute is always the earliest instant the queue can change at.
   Stream<tz.TZDateTime> get ticks;
+
+  /// Pushes a tick now (app resumed: time may have jumped).
+  void poke();
 }
 
 class SystemClock implements Clock {
   final tz.Location location;
+  final _pokes = StreamController<void>.broadcast();
   SystemClock(this.location);
 
   @override
   tz.TZDateTime now() => tz.TZDateTime.now(location);
 
   @override
+  void poke() => _pokes.add(null);
+
+  @override
   Stream<tz.TZDateTime> get ticks {
     Timer? timer;
+    StreamSubscription<void>? poked;
     late final StreamController<tz.TZDateTime> out;
     void arm() {
       // Re-aimed each time, so an early timer or a clock change self-heals.
@@ -31,14 +39,20 @@ class SystemClock implements Clock {
     }
 
     out = StreamController(
-      onListen: arm,
+      onListen: () {
+        poked = _pokes.stream.listen((_) => out.add(now()));
+        arm();
+      },
       // Paused (screen hidden): no pile-up of ticks; catch up on resume.
       onPause: () => timer?.cancel(),
       onResume: () {
         out.add(now());
         arm();
       },
-      onCancel: () => timer?.cancel(),
+      onCancel: () {
+        timer?.cancel();
+        poked?.cancel();
+      },
     );
     return out.stream;
   }
@@ -58,4 +72,7 @@ class FakeClock implements Clock {
 
   void set(tz.TZDateTime t) => _ticks.add(_now = t);
   void advance(Duration d) => set(_now.add(d));
+
+  @override
+  void poke() => _ticks.add(_now);
 }

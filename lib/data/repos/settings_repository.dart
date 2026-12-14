@@ -53,6 +53,10 @@ class SettingsRepository {
     (j) => GeoLocation.fromJson(_map(_map(j)['geo'])),
   );
 
+  /// Null when the location follows the device.
+  Future<String?> cityLabel() =>
+      _read<String?>('location', null, (j) => _map(j)['cityLabel'] as String?);
+
   Future<void> saveLocation(GeoLocation l, {String? cityLabel}) =>
       _put('location', {'geo': l.toJson(), 'cityLabel': cityLabel});
 

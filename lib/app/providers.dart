@@ -9,6 +9,7 @@ import '../data/db/database.dart';
 import '../data/repos/event_log.dart';
 import '../data/repos/item_repository.dart';
 import '../data/repos/settings_repository.dart';
+import '../services/location_service.dart';
 import 'clock.dart';
 import 'day_context_loader.dart';
 import 'event_cache.dart';
@@ -46,6 +47,8 @@ final eventLogProvider = Provider(
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(ref.watch(databaseProvider)),
 );
+
+final locationServiceProvider = Provider((ref) => LocationService.device());
 
 final contentProvider = FutureProvider((ref) => ContentBundle.load(rootBundle));
 
@@ -90,14 +93,20 @@ final dayContextLoaderProvider = FutureProvider<DayContextLoader>((ref) async {
 }, retry: appRetry);
 
 /// The device's IANA time zone. The app calls [onResume] when it comes
-/// back (a border may have been crossed); whether the location follows it
-/// is Task 5's policy.
+/// back (a border may have been crossed): the clock re-ticks and a
+/// device-following saved location is refreshed.
 class DeviceTimeZone extends AsyncNotifier<String> {
   @override
   Future<String> build() async =>
       (await FlutterTimezone.getLocalTimezone()).identifier;
 
-  void onResume() => ref.invalidateSelf();
+  void onResume() {
+    ref.invalidateSelf();
+    ref.read(clockProvider).poke();
+    ref
+        .read(locationServiceProvider)
+        .refreshOnResume(ref.read(settingsRepositoryProvider));
+  }
 }
 
 final deviceTimeZoneProvider = AsyncNotifierProvider<DeviceTimeZone, String>(

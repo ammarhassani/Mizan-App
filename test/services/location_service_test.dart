@@ -1,0 +1,151 @@
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/data/db/database.dart';
+import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/services/location_service.dart';
+import 'package:mizan_engine/mizan_engine.dart';
+
+class _Bundle extends CachingAssetBundle {
+  final String csv;
+  _Bundle(this.csv);
+  @override
+  Future<ByteData> load(String key) async =>
+      ByteData.sublistView(Uint8List.fromList(utf8.encode(csv)));
+}
+
+class _Source implements GeoPositionSource {
+  GeoPermission permission;
+  GeoPoint? point;
+  bool throws = false;
+  int requests = 0;
+  _Source(this.permission, [this.point]);
+  @override
+  Future<GeoPermission> checkPermission() async => permission;
+  @override
+  Future<GeoPermission> requestPermission() async {
+    requests++;
+    return permission;
+  }
+
+  @override
+  Future<GeoPoint> getCurrentPosition() async {
+    if (throws) throw Exception('timeout');
+    return point!;
+  }
+}
+
+const _csv = '''name,country,lat,lng,tz,population,ascii
+Riyad Small,SA,1,1,Asia/Riyadh,10,
+Riyadh,SA,24.68773,46.72185,Asia/Riyadh,4205961,
+Zürich,CH,47.36667,8.55,Europe/Zurich,415367,Zuerich
+Ariyah,XX,2,2,Asia/Riyadh,99999999,
+''';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  LocationService svc(_Source s, {String zone = 'Asia/Riyadh'}) =>
+      LocationService(s, () async => zone, _Bundle(_csv));
+
+  test('search ranks prefix before substring, then population', () async {
+    final r = await svc(_Source(GeoPermission.denied)).search('Riy');
+    expect(r.map((c) => c.name), ['Riyadh', 'Riyad Small', 'Ariyah']);
+    expect(r.first.countryCode, 'SA');
+    expect(r.first.tzName, 'Asia/Riyadh');
+  });
+
+  test('search is case and diacritic insensitive; empty is empty', () async {
+    final s = svc(_Source(GeoPermission.denied));
+    expect(await s.search(''), isEmpty);
+    expect(await s.search('  '), isEmpty);
+    expect((await s.search('zuerich')).single.name, 'Zürich');
+    expect((await s.search('RIYADH', limit: 1)).length, 1);
+  });
+
+  test('real bundled csv finds Riyadh first', () async {
+    final s = LocationService(
+      _Source(GeoPermission.denied),
+      () async => 'UTC',
+      rootBundle,
+    );
+    final r = await s.search('Riy');
+    expect(r.first.name, 'Riyadh');
+    expect(r.first.tzName, 'Asia/Riyadh');
+  });
+
+  test('suggestedMethodFor delegates to the engine', () {
+    expect(
+      svc(_Source(GeoPermission.denied)).suggestedMethodFor('EG'),
+      CalcMethod.egyptian,
+    );
+  });
+
+  group('fromDevice', () {
+    test('null on denial, deniedForever, error', () async {
+      expect(await svc(_Source(GeoPermission.denied)).fromDevice(), isNull);
+      expect(
+        await svc(_Source(GeoPermission.deniedForever)).fromDevice(),
+        isNull,
+      );
+      final s = _Source(GeoPermission.granted, const GeoPoint(1, 2))
+        ..throws = true;
+      expect(await svc(s).fromDevice(), isNull);
+    });
+
+    test('success pairs position with device zone', () async {
+      final s = _Source(GeoPermission.granted, const GeoPoint(21.4, 39.8));
+      final g = await svc(s, zone: 'Asia/Riyadh').fromDevice();
+      expect(g!.lat, 21.4);
+      expect(g.lng, 39.8);
+      expect(g.tzName, 'Asia/Riyadh');
+    });
+  });
+
+  group('refreshOnResume', () {
+    late MizanDatabase db;
+    late SettingsRepository settings;
+    setUp(() {
+      db = MizanDatabase.forTesting(NativeDatabase.memory());
+      settings = SettingsRepository(db);
+    });
+    tearDown(() => db.close());
+
+    const home = GeoLocation(24.7, 46.7, 'Asia/Riyadh');
+
+    test('updates a device-following location when the zone changed', () async {
+      await settings.saveLocation(home);
+      final s = _Source(GeoPermission.granted, const GeoPoint(24.7, 46.7));
+      await svc(s, zone: 'Europe/London').refreshOnResume(settings);
+      expect((await settings.location())!.tzName, 'Europe/London');
+    });
+
+    test('ignores small moves, applies large ones', () async {
+      await settings.saveLocation(home);
+      final near = _Source(GeoPermission.granted, const GeoPoint(24.705, 46.7));
+      await svc(near).refreshOnResume(settings);
+      expect((await settings.location())!.lat, 24.7);
+      final far = _Source(GeoPermission.granted, const GeoPoint(21.4, 39.8));
+      await svc(far).refreshOnResume(settings);
+      expect((await settings.location())!.lat, 21.4);
+    });
+
+    test('leaves a manual city unchanged', () async {
+      await settings.saveLocation(home, cityLabel: 'Riyadh');
+      final s = _Source(GeoPermission.granted, const GeoPoint(51.5, -0.1));
+      await svc(s, zone: 'Europe/London').refreshOnResume(settings);
+      expect(await settings.location(), isA<GeoLocation>());
+      expect((await settings.location())!.tzName, 'Asia/Riyadh');
+    });
+
+    test('never requests permission', () async {
+      await settings.saveLocation(home);
+      final s = _Source(GeoPermission.denied, const GeoPoint(51.5, -0.1));
+      await svc(s, zone: 'Europe/London').refreshOnResume(settings);
+      expect(s.requests, 0);
+      expect((await settings.location())!.tzName, 'Asia/Riyadh');
+    });
+  });
+}
