@@ -19,12 +19,6 @@ DerivedData/
 *.dSYM.zip
 *.dSYM
 
-# Swift Package Manager
-.build/
-Packages/
-Package.pins
-Package.resolved
-*.swiftpm
 
 # CocoaPods
 Pods/
