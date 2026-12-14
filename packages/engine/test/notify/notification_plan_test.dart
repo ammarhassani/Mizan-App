@@ -101,6 +101,9 @@ void main() {
     );
     final out = plan(from, [...many, ...crit], prefs: allAdhan);
     expect(out.length, 64);
+    // Lower channels lose out to tasks once the budget is full.
+    expect(out.where((n) => n.channel == NotificationChannel.adhan), isEmpty);
+    expect(out.where((n) => n.channel == NotificationChannel.digest), isEmpty);
     final critAll = uncapped.where(
       (n) => n.channel == NotificationChannel.critical,
     );
@@ -272,5 +275,96 @@ void main() {
       PrayerId.dhuhr,
       PrayerId.maghrib,
     ]);
+  });
+
+  group('fix round 1', () {
+    List<PlannedNotification> digests(List<PlannedNotification> l) =>
+        l.where((n) => n.channel == NotificationChannel.digest).toList();
+    String? count(List<PlannedNotification> l, String prayer) => digests(l)
+        .where((n) => n.id == 'digest|2026-12-14|$prayer')
+        .firstOrNull
+        ?.args['count'];
+    final grad = item('grad', ItemKind.habit, const [
+      FixedTiming(ClockRef(9, 30)),
+    ]).copyWith(mode: ItemMode.graduated);
+
+    test('digest counts timed habit and non-critical intake per window', () {
+      final habit = item('hab', ItemKind.habit, const [
+        FixedTiming(ClockRef(9, 0)),
+      ]);
+      final vit = item('vit', ItemKind.intake, const [
+        FixedTiming(ClockRef(14, 0)),
+      ]);
+      final out = plan(from, [habit, vit, grad, met]);
+      expect(count(out, 'fajr'), '1'); // habit only; ends at the Dhuhr digest
+      expect(count(out, 'dhuhr'), '1'); // vit only
+    });
+
+    test('a graduated timed habit does not raise a digest', () {
+      expect(digests(plan(from, [grad])), isEmpty);
+    });
+
+    test('excused: digest from a hidden prayer-tagged habit is skipped', () {
+      final h = item('sunnah', ItemKind.habit, const [
+        FixedTiming(ClockRef(9, 0)),
+      ]).copyWith(tags: {kTagPrayer});
+      expect(digests(plan(from, [h])), isNotEmpty);
+      final excused = clock.stamp(
+        id: 's1',
+        at: t(13, 12),
+        ref: const ItemRef.none(),
+        kind: EventKind.stateStarted,
+        payload: {'type': 'excused'},
+      );
+      expect(digests(plan(from, [h], events: [excused])), isEmpty);
+    });
+
+    test('task notification: task.upcoming, active, not exact', () {
+      final task = item(
+        'doctor',
+        ItemKind.task,
+        const [FixedTiming(ClockRef(16, 0))],
+        repeat: const OnceRepeat(CivilDate(2026, 12, 14)),
+      ).copyWith(reminderLead: const Duration(hours: 1));
+      final n = plan(from, [
+        task,
+      ]).where((n) => n.channel == NotificationChannel.task).single;
+      expect(n.templateId, 'task.upcoming');
+      expect(n.args, {'name': 'doctor'});
+      expect(n.at, t(14, 15));
+      expect(n.level, InterruptionLevel.active);
+      expect(n.exact, isFalse);
+    });
+
+    test('axiom start reminder: off by default, passive, off in calm mode', () {
+      final work = item('work', ItemKind.axiom, const [
+        WindowTiming(ClockRef(7, 0), ClockRef(16, 0)),
+      ]);
+      bool isAxiom(PlannedNotification n) =>
+          n.channel == NotificationChannel.axiom;
+      expect(plan(from, [work]).where(isAxiom), isEmpty);
+      final on = NotificationPrefs.defaults().copyWith(
+        axiomStartReminder: true,
+      );
+      final n = plan(from, [work], prefs: on).where(isAxiom).first;
+      expect(n.templateId, 'axiom.start');
+      expect(n.args, {'name': 'work'});
+      expect(n.at, t(14, 7));
+      expect(n.level, InterruptionLevel.passive);
+      expect(n.exact, isFalse);
+      expect(
+        plan(from, [work], prefs: on.copyWith(calmMode: true)).where(isAxiom),
+        isEmpty,
+      );
+    });
+
+    test('follow-up inside the window survives when its initial is past', () {
+      final out = plan(t(14, 8, 10), [
+        met,
+      ]).where((n) => n.channel == NotificationChannel.critical).toList();
+      expect(out.first.id, endsWith(':followup'));
+      expect(out.first.at, t(14, 8, 30));
+      expect(out.where((n) => n.at == t(14, 8)), isEmpty);
+    });
   });
 }

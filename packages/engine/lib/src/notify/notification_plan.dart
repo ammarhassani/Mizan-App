@@ -273,14 +273,25 @@ List<PlannedNotification> planNotifications({
       final timedCount = timed.where((e) {
         final (o, item) = e;
         final s = o.start!;
-        return (item.kind == ItemKind.habit &&
-                    item.mode != ItemMode.graduated ||
+        return !hidden(item) &&
+            (item.kind == ItemKind.habit && item.mode != ItemMode.graduated ||
                 item.kind == ItemKind.intake && !item.critical) &&
             !s.isBefore(t) &&
             s.isBefore(end) &&
             !answered(o.key);
       }).length;
-      final count = buildNowQueue(t, ctx).todaysList.openCount + timedCount;
+      // Open Today's-list entries, minus graduated habits and hidden items.
+      final list = buildNowQueue(t, ctx).todaysList;
+      final listCount = [...list.intake, ...list.habits, ...list.tasks].where((
+        e,
+      ) {
+        final item = ctx.items[e.ref.id]?.at(day);
+        return !e.done &&
+            item != null &&
+            item.mode != ItemMode.graduated &&
+            !hidden(item);
+      }).length;
+      final count = listCount + timedCount;
       if (count == 0) continue;
       add(
         PlannedNotification(
