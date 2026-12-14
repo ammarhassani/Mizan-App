@@ -18,11 +18,18 @@ final class GeoLocation {
   tz.Location get zone => tz.getLocation(tzName);
 
   Map<String, Object?> toJson() => {'lat': lat, 'lng': lng, 'tzName': tzName};
-  factory GeoLocation.fromJson(Map<String, Object?> j) =>
-      GeoLocation((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble(), j['tzName'] as String);
+  factory GeoLocation.fromJson(Map<String, Object?> j) => GeoLocation(
+    (j['lat'] as num).toDouble(),
+    (j['lng'] as num).toDouble(),
+    j['tzName'] as String,
+  );
 
   @override
-  bool operator ==(Object other) => other is GeoLocation && other.lat == lat && other.lng == lng && other.tzName == tzName;
+  bool operator ==(Object other) =>
+      other is GeoLocation &&
+      other.lat == lat &&
+      other.lng == lng &&
+      other.tzName == tzName;
   @override
   int get hashCode => Object.hash(lat, lng, tzName);
   @override

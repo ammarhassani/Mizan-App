@@ -14,10 +14,15 @@ final class HijriDate {
 
   bool get isRamadan => month == 9;
 
-  String toIso() => '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+  String toIso() =>
+      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
 
   @override
-  bool operator ==(Object other) => other is HijriDate && other.year == year && other.month == month && other.day == day;
+  bool operator ==(Object other) =>
+      other is HijriDate &&
+      other.year == year &&
+      other.month == month &&
+      other.day == day;
   @override
   int get hashCode => Object.hash(year, month, day);
   @override
@@ -30,5 +35,6 @@ HijriDate hijriOf(CivilDate d, {int offsetDays = 0}) {
   return HijriDate(h.hYear, h.hMonth, h.hDay);
 }
 
-CivilDate civilOf(HijriDate h, {int offsetDays = 0}) =>
-    CivilDate.of(HijriCalendar().hijriToGregorian(h.year, h.month, h.day)).addDays(-offsetDays);
+CivilDate civilOf(HijriDate h, {int offsetDays = 0}) => CivilDate.of(
+  HijriCalendar().hijriToGregorian(h.year, h.month, h.day),
+).addDays(-offsetDays);

@@ -11,16 +11,19 @@ sealed class RepeatRule {
   Map<String, Object?> toJson();
 
   static RepeatRule fromJson(Map<String, Object?> j) => switch (j['type']) {
-        'once' => OnceRepeat(CivilDate.parse(j['date'] as String)),
-        'daily' => const DailyRepeat(),
-        'weekdays' => WeekdaysRepeat({...(j['weekdays'] as List).cast<int>()}),
-        'timesPer' => TimesPerRepeat(j['count'] as int, RepeatPeriod.values.byName(j['period'] as String)),
-        'everyNDays' => EveryNDaysRepeat(j['n'] as int),
-        'monthlyGregorian' => MonthlyGregorianRepeat(j['day'] as int),
-        'monthlyHijri' => MonthlyHijriRepeat(j['day'] as int),
-        'linked' => LinkedRepeat(j['itemId'] as String),
-        final t => throw FormatException('Unknown repeat type', t),
-      };
+    'once' => OnceRepeat(CivilDate.parse(j['date'] as String)),
+    'daily' => const DailyRepeat(),
+    'weekdays' => WeekdaysRepeat({...(j['weekdays'] as List).cast<int>()}),
+    'timesPer' => TimesPerRepeat(
+      j['count'] as int,
+      RepeatPeriod.values.byName(j['period'] as String),
+    ),
+    'everyNDays' => EveryNDaysRepeat(j['n'] as int),
+    'monthlyGregorian' => MonthlyGregorianRepeat(j['day'] as int),
+    'monthlyHijri' => MonthlyHijriRepeat(j['day'] as int),
+    'linked' => LinkedRepeat(j['itemId'] as String),
+    final t => throw FormatException('Unknown repeat type', t),
+  };
 }
 
 final class OnceRepeat extends RepeatRule {
@@ -49,11 +52,17 @@ final class WeekdaysRepeat extends RepeatRule {
   final Set<int> weekdays;
   const WeekdaysRepeat(this.weekdays);
   @override
-  Map<String, Object?> toJson() => {'type': 'weekdays', 'weekdays': weekdays.toList()..sort()};
+  Map<String, Object?> toJson() => {
+    'type': 'weekdays',
+    'weekdays': weekdays.toList()..sort(),
+  };
   @override
-  bool operator ==(Object other) => other is WeekdaysRepeat && const SetEquality<int>().equals(other.weekdays, weekdays);
+  bool operator ==(Object other) =>
+      other is WeekdaysRepeat &&
+      const SetEquality<int>().equals(other.weekdays, weekdays);
   @override
-  int get hashCode => Object.hash('weekdays', const SetEquality<int>().hash(weekdays));
+  int get hashCode =>
+      Object.hash('weekdays', const SetEquality<int>().hash(weekdays));
 }
 
 final class TimesPerRepeat extends RepeatRule {
@@ -61,9 +70,14 @@ final class TimesPerRepeat extends RepeatRule {
   final RepeatPeriod period;
   const TimesPerRepeat(this.count, this.period);
   @override
-  Map<String, Object?> toJson() => {'type': 'timesPer', 'count': count, 'period': period.name};
+  Map<String, Object?> toJson() => {
+    'type': 'timesPer',
+    'count': count,
+    'period': period.name,
+  };
   @override
-  bool operator ==(Object other) => other is TimesPerRepeat && other.count == count && other.period == period;
+  bool operator ==(Object other) =>
+      other is TimesPerRepeat && other.count == count && other.period == period;
   @override
   int get hashCode => Object.hash('timesPer', count, period);
 }
@@ -85,7 +99,8 @@ final class MonthlyGregorianRepeat extends RepeatRule {
   @override
   Map<String, Object?> toJson() => {'type': 'monthlyGregorian', 'day': day};
   @override
-  bool operator ==(Object other) => other is MonthlyGregorianRepeat && other.day == day;
+  bool operator ==(Object other) =>
+      other is MonthlyGregorianRepeat && other.day == day;
   @override
   int get hashCode => Object.hash('monthlyGregorian', day);
 }
@@ -96,7 +111,8 @@ final class MonthlyHijriRepeat extends RepeatRule {
   @override
   Map<String, Object?> toJson() => {'type': 'monthlyHijri', 'day': day};
   @override
-  bool operator ==(Object other) => other is MonthlyHijriRepeat && other.day == day;
+  bool operator ==(Object other) =>
+      other is MonthlyHijriRepeat && other.day == day;
   @override
   int get hashCode => Object.hash('monthlyHijri', day);
 }
@@ -108,7 +124,8 @@ final class LinkedRepeat extends RepeatRule {
   @override
   Map<String, Object?> toJson() => {'type': 'linked', 'itemId': itemId};
   @override
-  bool operator ==(Object other) => other is LinkedRepeat && other.itemId == itemId;
+  bool operator ==(Object other) =>
+      other is LinkedRepeat && other.itemId == itemId;
   @override
   int get hashCode => Object.hash('linked', itemId);
 }

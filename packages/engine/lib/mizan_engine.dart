@@ -6,6 +6,7 @@ export 'src/core/hijri.dart';
 export 'src/core/location.dart';
 export 'src/core/time_window.dart';
 export 'src/model/anchor.dart';
+export 'src/model/event.dart';
 export 'src/model/item.dart';
 export 'src/model/repeat.dart';
 export 'src/model/timing.dart';

@@ -1,0 +1,171 @@
+import 'package:collection/collection.dart';
+
+import '../core/civil_date.dart';
+import '../core/hijri.dart';
+import 'anchor.dart';
+
+enum RefType { item, prayer, season, none }
+
+final class ItemRef {
+  final RefType type;
+  final String id;
+  const ItemRef(this.type, this.id);
+  const ItemRef.item(String id) : this(RefType.item, id);
+  ItemRef.prayer(PrayerId p) : this(RefType.prayer, p.name);
+  const ItemRef.season(String id) : this(RefType.season, id);
+  const ItemRef.none() : this(RefType.none, '');
+
+  String get key => '${type.name}:$id';
+
+  static ItemRef parse(String key) {
+    final i = key.indexOf(':');
+    if (i < 0) throw FormatException('Bad ItemRef key', key);
+    final type = RefType.values.asNameMap()[key.substring(0, i)];
+    if (type == null) throw FormatException('Unknown ItemRef type', key);
+    final id = key.substring(i + 1);
+    if (type == RefType.prayer && !PrayerId.values.any((p) => p.name == id)) {
+      throw FormatException('Unknown prayer id', key);
+    }
+    return ItemRef(type, id);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ItemRef && other.type == type && other.id == id;
+  @override
+  int get hashCode => Object.hash(type, id);
+  @override
+  String toString() => key;
+}
+
+enum EventKind {
+  done,
+  partial,
+  amountAdded,
+  skipped,
+  snoozed,
+  acknowledged,
+  madeUp,
+  taken,
+  doseSkipped,
+  notSure,
+  axiomOff,
+  axiomHoursChanged,
+  taskPicked,
+  taskUnpicked,
+  graduated,
+  stepUpAccepted,
+  stateStarted,
+  stateEnded,
+  wellbeingCheck,
+  undo,
+}
+
+String occurrenceKey(ItemRef ref, CivilDate mizanDay, int index) =>
+    '${ref.key}|${mizanDay.toIso()}|$index';
+
+final class LogEvent {
+  final String id;
+  final DateTime occurredAtUtc;
+  final CivilDate mizanDay;
+  final HijriDate hijri;
+  final String tzName;
+  final ItemRef ref;
+  final String? occurrenceKey;
+  final EventKind kind;
+  final double? amount;
+  final Map<String, Object?> payload;
+
+  LogEvent({
+    required this.id,
+    required DateTime occurredAtUtc,
+    required this.mizanDay,
+    required this.hijri,
+    required this.tzName,
+    required this.ref,
+    this.occurrenceKey,
+    required this.kind,
+    this.amount,
+    this.payload = const {},
+  }) : occurredAtUtc = occurredAtUtc.toUtc();
+
+  factory LogEvent.fromJson(Map<String, Object?> j) => LogEvent(
+    id: j['id'] as String,
+    occurredAtUtc: DateTime.parse(j['occurredAtUtc'] as String).toUtc(),
+    mizanDay: CivilDate.parse(j['mizanDay'] as String),
+    hijri: HijriDate.parse(j['hijri'] as String),
+    tzName: j['tzName'] as String,
+    ref: ItemRef.parse(j['ref'] as String),
+    occurrenceKey: j['occurrenceKey'] as String?,
+    kind: EventKind.values.byName(j['kind'] as String),
+    amount: (j['amount'] as num?)?.toDouble(),
+    payload: Map<String, Object?>.from(j['payload'] as Map),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'occurredAtUtc': occurredAtUtc.toIso8601String(),
+    'mizanDay': mizanDay.toIso(),
+    'hijri': hijri.toIso(),
+    'tzName': tzName,
+    'ref': ref.key,
+    'occurrenceKey': occurrenceKey,
+    'kind': kind.name,
+    'amount': amount,
+    'payload': payload,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is LogEvent &&
+      other.id == id &&
+      other.occurredAtUtc == occurredAtUtc &&
+      other.mizanDay == mizanDay &&
+      other.hijri == hijri &&
+      other.tzName == tzName &&
+      other.ref == ref &&
+      other.occurrenceKey == occurrenceKey &&
+      other.kind == kind &&
+      other.amount == amount &&
+      const DeepCollectionEquality().equals(other.payload, payload);
+
+  @override
+  int get hashCode => Object.hash(id, occurredAtUtc, ref, kind, amount);
+
+  @override
+  String toString() => 'LogEvent($id ${kind.name} ${ref.key} $occurredAtUtc)';
+}
+
+/// The log with undone events (and the undos themselves) removed.
+final class EffectiveEvents {
+  final List<LogEvent> events;
+
+  EffectiveEvents(List<LogEvent> all) : events = _resolve(all);
+
+  static List<LogEvent> _resolve(List<LogEvent> all) {
+    final sorted = [...all]
+      ..sort((a, b) {
+        final c = a.occurredAtUtc.compareTo(b.occurredAtUtc);
+        return c != 0 ? c : a.id.compareTo(b.id);
+      });
+    final cancelled = <String>{};
+    final keep = <LogEvent>[];
+    for (final e in sorted.reversed) {
+      if (e.kind == EventKind.undo) {
+        if (!cancelled.contains(e.id)) {
+          final t = e.payload['eventId'];
+          if (t is String) cancelled.add(t);
+        }
+      } else if (!cancelled.contains(e.id)) {
+        keep.add(e);
+      }
+    }
+    return keep.reversed.toList(growable: false);
+  }
+
+  // ponytail: linear scans; index by ref/day if profiling shows need.
+  Iterable<LogEvent> forRef(ItemRef ref) => events.where((e) => e.ref == ref);
+  Iterable<LogEvent> onDay(CivilDate d) => events.where((e) => e.mizanDay == d);
+  Iterable<LogEvent> forOccurrence(String key) =>
+      events.where((e) => e.occurrenceKey == key);
+}

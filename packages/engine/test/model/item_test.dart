@@ -10,20 +10,19 @@ Item base({
   AmountType amountType = AmountType.tick,
   String? unit,
   double? target,
-}) =>
-    Item(
-      id: 'a',
-      kind: kind,
-      name: 'A',
-      timings: timings ?? const [AnytimeTiming(AnytimePeriod.day)],
-      repeat: repeat,
-      startDate: const CivilDate(2026, 1, 10),
-      critical: critical,
-      habitClass: habitClass,
-      amountType: amountType,
-      unit: unit,
-      target: target,
-    );
+}) => Item(
+  id: 'a',
+  kind: kind,
+  name: 'A',
+  timings: timings ?? const [AnytimeTiming(AnytimePeriod.day)],
+  repeat: repeat,
+  startDate: const CivilDate(2026, 1, 10),
+  critical: critical,
+  habitClass: habitClass,
+  amountType: amountType,
+  unit: unit,
+  target: target,
+);
 
 void main() {
   const anchors = <AnchorRef>[
@@ -42,10 +41,16 @@ void main() {
     const AnytimeTiming(AnytimePeriod.week),
     const FixedTiming(ClockRef(8, 0)),
     const FixedTiming(ClockRef(8, 0), duration: Duration(minutes: 45)),
-    const WindowTiming(ClockRef(9, 0), AnchorOffsetRef(SunriseAnchor(), Duration(hours: 1))),
+    const WindowTiming(
+      ClockRef(9, 0),
+      AnchorOffsetRef(SunriseAnchor(), Duration(hours: 1)),
+    ),
     const AfterEventTiming(PrayerEndAnchor(PrayerId.asr)),
-    const AfterEventTiming(ItemDoneAnchor('x'),
-        offset: Duration(minutes: 30), deadline: ClockRef(22, 0)),
+    const AfterEventTiming(
+      ItemDoneAnchor('x'),
+      offset: Duration(minutes: 30),
+      deadline: ClockRef(22, 0),
+    ),
   ];
   final repeats = <RepeatRule>[
     const OnceRepeat(CivilDate(2026, 3, 4)),
@@ -81,7 +86,10 @@ void main() {
     });
     test('unknown type throws', () {
       expect(() => Timing.fromJson({'type': 'nope'}), throwsFormatException);
-      expect(() => RepeatRule.fromJson({'type': 'nope'}), throwsFormatException);
+      expect(
+        () => RepeatRule.fromJson({'type': 'nope'}),
+        throwsFormatException,
+      );
       expect(() => AnchorRef.fromJson({'type': 'nope'}), throwsFormatException);
       expect(() => TimeRef.fromJson({'type': 'nope'}), throwsFormatException);
     });
@@ -108,7 +116,10 @@ void main() {
         mode: ItemMode.paused,
         archived: true,
         showNameOnLockScreen: true,
-        details: const {'k': 1, 'l': [1, 2]},
+        details: const {
+          'k': 1,
+          'l': [1, 2],
+        },
       );
       expect(Item.fromJson(full.toJson()), full);
       expect(Item.fromJson(full.toJson()).toJson(), full.toJson());
@@ -121,14 +132,20 @@ void main() {
 
   group('validate', () {
     test('baseline valid', () => expect(base().validate(), isEmpty));
-    test('1 timings empty', () => expect(base(timings: []).validate(), hasLength(1)));
+    test(
+      '1 timings empty',
+      () => expect(base(timings: []).validate(), hasLength(1)),
+    );
     test('1 anytime not alone', () {
       expect(
-          base(timings: const [
+        base(
+          timings: const [
             AnytimeTiming(AnytimePeriod.day),
             FixedTiming(ClockRef(8, 0)),
-          ]).validate(),
-          hasLength(1));
+          ],
+        ).validate(),
+        hasLength(1),
+      );
     });
     test('2 critical only intake', () {
       expect(base(critical: true).validate(), hasLength(1));
@@ -137,56 +154,106 @@ void main() {
     test('3 habitClass iff habit', () {
       expect(base(habitClass: HabitClass.life).validate(), hasLength(1));
       expect(base(kind: ItemKind.habit).validate(), hasLength(1));
-      expect(base(kind: ItemKind.habit, habitClass: HabitClass.life).validate(), isEmpty);
+      expect(
+        base(kind: ItemKind.habit, habitClass: HabitClass.life).validate(),
+        isEmpty,
+      );
     });
     test('4 axiom timings', () {
       expect(base(kind: ItemKind.axiom).validate(), hasLength(1));
       expect(
-          base(kind: ItemKind.axiom, timings: const [FixedTiming(ClockRef(8, 0))]).validate(),
-          hasLength(1));
+        base(
+          kind: ItemKind.axiom,
+          timings: const [FixedTiming(ClockRef(8, 0))],
+        ).validate(),
+        hasLength(1),
+      );
       expect(
-          base(kind: ItemKind.axiom, timings: const [
+        base(
+          kind: ItemKind.axiom,
+          timings: const [
             FixedTiming(ClockRef(8, 0), duration: Duration(hours: 1)),
             WindowTiming(ClockRef(8, 0), ClockRef(9, 0)),
-          ]).validate(),
-          isEmpty);
+          ],
+        ).validate(),
+        isEmpty,
+      );
     });
     test('5 ItemDoneAnchor placement', () {
       expect(
-          base(timings: const [AfterEventTiming(ItemDoneAnchor('x'))]).validate(), isEmpty);
+        base(timings: const [AfterEventTiming(ItemDoneAnchor('x'))]).validate(),
+        isEmpty,
+      );
       expect(
-          base(timings: const [AfterEventTiming(ItemDoneAnchor('a'))]).validate(), hasLength(1));
+        base(timings: const [AfterEventTiming(ItemDoneAnchor('a'))]).validate(),
+        hasLength(1),
+      );
       expect(
-          base(timings: const [
+        base(
+          timings: const [
             FixedTiming(AnchorOffsetRef(ItemDoneAnchor('x'), Duration.zero)),
-          ]).validate(),
-          hasLength(1));
+          ],
+        ).validate(),
+        hasLength(1),
+      );
       expect(
-          base(timings: const [
-            WindowTiming(ClockRef(1, 0), AnchorOffsetRef(ItemDoneAnchor('x'), Duration.zero)),
-          ]).validate(),
-          hasLength(1));
+        base(
+          timings: const [
+            WindowTiming(
+              ClockRef(1, 0),
+              AnchorOffsetRef(ItemDoneAnchor('x'), Duration.zero),
+            ),
+          ],
+        ).validate(),
+        hasLength(1),
+      );
       expect(
-          base(timings: const [
-            AfterEventTiming(SunriseAnchor(),
-                deadline: AnchorOffsetRef(ItemDoneAnchor('x'), Duration.zero)),
-          ]).validate(),
-          hasLength(1));
+        base(
+          timings: const [
+            AfterEventTiming(
+              SunriseAnchor(),
+              deadline: AnchorOffsetRef(ItemDoneAnchor('x'), Duration.zero),
+            ),
+          ],
+        ).validate(),
+        hasLength(1),
+      );
     });
     test('6 measure needs unit; target > 0', () {
       expect(base(amountType: AmountType.measure).validate(), hasLength(1));
-      expect(base(amountType: AmountType.measure, unit: 'ml').validate(), isEmpty);
+      expect(
+        base(amountType: AmountType.measure, unit: 'ml').validate(),
+        isEmpty,
+      );
       expect(base(target: 0).validate(), hasLength(1));
     });
     test('7 repeat rules', () {
-      expect(base(repeat: const OnceRepeat(CivilDate(2026, 1, 9))).validate(), hasLength(1));
-      expect(base(repeat: const OnceRepeat(CivilDate(2026, 1, 10))).validate(), isEmpty);
+      expect(
+        base(repeat: const OnceRepeat(CivilDate(2026, 1, 9))).validate(),
+        hasLength(1),
+      );
+      expect(
+        base(repeat: const OnceRepeat(CivilDate(2026, 1, 10))).validate(),
+        isEmpty,
+      );
       expect(base(repeat: const EveryNDaysRepeat(0)).validate(), hasLength(1));
-      expect(base(repeat: const TimesPerRepeat(0, RepeatPeriod.week)).validate(), hasLength(1));
+      expect(
+        base(repeat: const TimesPerRepeat(0, RepeatPeriod.week)).validate(),
+        hasLength(1),
+      );
       expect(base(repeat: const WeekdaysRepeat({})).validate(), hasLength(1));
-      expect(base(repeat: const MonthlyGregorianRepeat(32)).validate(), hasLength(1));
-      expect(base(repeat: const MonthlyGregorianRepeat(0)).validate(), hasLength(1));
-      expect(base(repeat: const MonthlyHijriRepeat(31)).validate(), hasLength(1));
+      expect(
+        base(repeat: const MonthlyGregorianRepeat(32)).validate(),
+        hasLength(1),
+      );
+      expect(
+        base(repeat: const MonthlyGregorianRepeat(0)).validate(),
+        hasLength(1),
+      );
+      expect(
+        base(repeat: const MonthlyHijriRepeat(31)).validate(),
+        hasLength(1),
+      );
       expect(base(repeat: const MonthlyHijriRepeat(30)).validate(), isEmpty);
     });
   });
@@ -206,6 +273,9 @@ void main() {
       expect(h.at(const CivilDate(2027, 1, 1)), v2);
       expect(h.latest, v2);
     });
-    test('empty rejected', () => expect(() => ItemHistory('a', []), throwsArgumentError));
+    test(
+      'empty rejected',
+      () => expect(() => ItemHistory('a', []), throwsArgumentError),
+    );
   });
 }

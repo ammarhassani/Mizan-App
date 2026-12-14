@@ -9,7 +9,8 @@ final class TimeWindow {
   Duration get length => end.difference(start);
 
   @override
-  bool operator ==(Object other) => other is TimeWindow && other.start == start && other.end == end;
+  bool operator ==(Object other) =>
+      other is TimeWindow && other.start == start && other.end == end;
   @override
   int get hashCode => Object.hash(start, end);
   @override
