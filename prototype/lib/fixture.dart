@@ -13,6 +13,21 @@ final fixtureClock = DayClock(
 /// Set once at startup from the copied season JSON (see main.dart).
 SeasonPack fixtureSeasons = const SeasonPack([]);
 
+/// Set once at startup from the copied path JSON, by path id (see main.dart).
+Map<String, PathDef> fixturePaths = const {};
+
+/// The Quran habit is on the `quran_wird` path; its seeded history (14 pages)
+/// puts today's first page on step 3 of 4, so the reward fact is a step.
+final fixtureEnrollments = {
+  'quran': const PathEnrollment(
+    itemId: 'quran',
+    pathId: 'quran_wird',
+    contentVersion: 1,
+    floor: 1,
+    startedOn: CivilDate(2026, 12, 8),
+  ),
+};
+
 Item _item(
   String id,
   String name,
@@ -36,10 +51,10 @@ final List<Item> fixtureItems = [
   _item('work', 'Work', ItemKind.axiom, const [
     WindowTiming(ClockRef(7, 0), ClockRef(16, 0)),
   ], repeat: const WeekdaysRepeat({1, 2, 3, 4})),
-  _item('metformin', 'Metformin 500 mg', ItemKind.intake, const [
+  _item('metformin', 'Metformin', ItemKind.intake, const [
     FixedTiming(ClockRef(8, 0)),
     FixedTiming(ClockRef(20, 0)),
-  ]).copyWith(critical: true),
+  ]).copyWith(critical: true, details: const {'dose': 500, 'doseUnit': 'mg'}),
   _item('vitamin_d', 'Vitamin D', ItemKind.intake, const [
     WindowTiming(ClockRef(8, 0), ClockRef(11, 0)),
   ]),
@@ -88,11 +103,39 @@ final List<Item> fixtureItems = [
   ),
 ];
 
-/// Events present at the start of the day (the passport is picked).
+tz.TZDateTime _at(int day, int h, int m) =>
+    tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, day, h, m);
+
+/// Events present at the start of the day: the passport is picked, last
+/// night's Metformin was taken, and a week of Quran pages (2+2+3+2+2+3).
 List<LogEvent> fixtureSeedEvents() => [
+  for (final (i, pages) in [2, 2, 3, 2, 2, 3].indexed)
+    fixtureClock.stamp(
+      id: 'seed-quran-$i',
+      at: _at(8 + i, 15, 0),
+      ref: const ItemRef.item('quran'),
+      kind: EventKind.done,
+      occurrenceKey: occurrenceKey(
+        const ItemRef.item('quran'),
+        CivilDate(2026, 12, 8 + i),
+        0,
+      ),
+      amount: pages.toDouble(),
+    ),
+  fixtureClock.stamp(
+    id: 'seed-metformin',
+    at: _at(13, 20, 2),
+    ref: const ItemRef.item('metformin'),
+    kind: EventKind.taken,
+    occurrenceKey: occurrenceKey(
+      const ItemRef.item('metformin'),
+      const CivilDate(2026, 12, 13),
+      1,
+    ),
+  ),
   fixtureClock.stamp(
     id: 'seed-pick',
-    at: tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 14, 6),
+    at: _at(14, 6, 0),
     ref: const ItemRef.item('passport'),
     kind: EventKind.taskPicked,
   ),

@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mizan_engine/mizan_engine.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import 'fixture.dart';
+import 'now_screen.dart';
 import 'scrubber.dart';
-import 'sky.dart';
+import 'strings.dart';
 import 'tokens.dart';
 
 Future<void> main() async {
@@ -16,12 +16,22 @@ Future<void> main() async {
   final assets = (await AssetManifest.loadFromAssetBundle(
     rootBundle,
   )).listAssets();
-  fixtureSeasons = SeasonPack.fromJsonList([
+  Future<List<Map<String, Object?>>> load(String dir) async => [
     for (final a in assets)
-      if (a.startsWith('assets/content/seasons/') && a.endsWith('.json'))
-        for (final j in jsonDecode(await rootBundle.loadString(a)) as List)
+      if (a.startsWith(dir) && a.endsWith('.json'))
+        for (final j in switch (jsonDecode(await rootBundle.loadString(a))) {
+          final List l => l,
+          final j => [j],
+        })
           (j as Map).cast<String, Object?>(),
-  ]);
+  ];
+  fixtureSeasons = SeasonPack.fromJsonList(
+    await load('assets/content/seasons/'),
+  );
+  fixturePaths = {
+    for (final j in await load('assets/content/paths/'))
+      for (final p in [PathDef.fromJson(j)]) p.id: p,
+  };
   runApp(const PrototypeApp());
 }
 
@@ -57,110 +67,10 @@ class _Home extends StatefulWidget {
 class _HomeState extends State<_Home> {
   final s = ScrubberState();
 
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: s,
-    builder: (context, _) {
-      final q = s.queue;
-      final sky = skyAt(
-        s.now,
-        fixtureClock.prayerDay(fixtureClock.mizanDayOf(s.now)),
-        brightness: Theme.of(context).brightness,
-        intensity: _tokens.skyIntensity,
-        tokens: _tokens,
-      );
-      // Text never sits on the sky: only on surfaces.
-      Widget surface(Widget child) => Material(
-        color: sky.surface,
-        borderRadius: BorderRadius.circular(_tokens.cardRadius),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      );
-      return Scaffold(
-        body: AnimatedContainer(
-          duration: _tokens.motion(context, _tokens.slow),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topCenter,
-              end: AlignmentDirectional.bottomCenter,
-              colors: [sky.top, sky.bottom],
-            ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsetsDirectional.all(_tokens.space(4)),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: surface(
-                      ListView(
-                        shrinkWrap: true,
-                        children: [
-                          ListTile(
-                            textColor: sky.onSurface,
-                            title: Text(
-                              'Now ${_hm(s.now)}',
-                              style: TextStyle(
-                                fontSize: _tokens.title.size,
-                                height: _tokens.title.latinHeight,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          for (final c in q.cards)
-                            ListTile(
-                              textColor: sky.onSurface,
-                              title: Text(c.ref.key),
-                              subtitle: Text(c.level.name),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: _tokens.space(3)),
-                  surface(_Scrubber(s)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-String _hm(tz.TZDateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-class _Scrubber extends StatelessWidget {
-  const _Scrubber(this.s);
-  final ScrubberState s;
+  // ponytail: `?lang=ar` on web until Task 5's live switch.
+  final lang = Uri.base.queryParameters['lang'] == 'ar' ? Lang.ar : Lang.en;
 
   @override
-  Widget build(BuildContext context) {
-    final w = s.window;
-    final minutes = w.end.difference(w.start).inMinutes;
-    final at = s.now.difference(w.start).inMinutes.clamp(0, minutes - 1);
-    return SafeArea(
-      child: Row(
-        children: [
-          Expanded(
-            child: Slider(
-              max: (minutes - 1).toDouble(),
-              value: at.toDouble(),
-              label: _hm(s.now),
-              onChanged: (v) => s.setTime(
-                tz.TZDateTime.from(
-                  w.start.add(Duration(minutes: v.round())),
-                  w.start.location,
-                ),
-              ),
-            ),
-          ),
-          IconButton(icon: const Icon(Icons.restart_alt), onPressed: s.reset),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      NowScreen(state: s, tokens: _tokens, lang: lang, bottom: ScrubberBar(s));
 }

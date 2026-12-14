@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -46,5 +46,38 @@ class ScrubberState extends ChangeNotifier {
     now = tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 14, 12);
     events = fixtureSeedEvents();
     notifyListeners();
+  }
+}
+
+/// The prototype's clock: drag through the Mizan day (Fajr to Fajr).
+class ScrubberBar extends StatelessWidget {
+  const ScrubberBar(this.s, {super.key});
+  final ScrubberState s;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: s, builder: (context, _) => _bar());
+
+  Widget _bar() {
+    final w = s.window;
+    final minutes = w.end.difference(w.start).inMinutes;
+    final at = s.now.difference(w.start).inMinutes.clamp(0, minutes - 1);
+    return Row(
+      children: [
+        Expanded(
+          child: Slider(
+            max: (minutes - 1).toDouble(),
+            value: at.toDouble(),
+            onChanged: (v) => s.setTime(
+              tz.TZDateTime.from(
+                w.start.add(Duration(minutes: v.round())),
+                w.start.location,
+              ),
+            ),
+          ),
+        ),
+        IconButton(icon: const Icon(Icons.restart_alt), onPressed: s.reset),
+      ],
+    );
   }
 }

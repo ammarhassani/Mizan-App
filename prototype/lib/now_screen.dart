@@ -1,0 +1,462 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mizan_engine/mizan_engine.dart' hide SeasonCard;
+
+import 'cards/card_shell.dart';
+import 'cards/critical_card.dart';
+import 'cards/end_card.dart';
+import 'cards/habit_card.dart';
+import 'cards/intake_card.dart';
+import 'cards/prayer_card.dart';
+import 'cards/season_card.dart';
+import 'cards/task_card.dart';
+import 'cards/todays_list_card.dart';
+import 'cards/welcome_card.dart';
+import 'scrubber.dart';
+import 'sky.dart';
+import 'strings.dart';
+import 'tokens.dart';
+
+/// The home (spec §6.2): one card at a time over the sky, by the priority
+/// ladder, then Today's list, then the end card with nothing behind it.
+class NowScreen extends StatefulWidget {
+  const NowScreen({
+    super.key,
+    required this.state,
+    required this.tokens,
+    this.lang = Lang.en,
+    this.arabicDigits,
+    this.bottom,
+    this.onSeeWholeDay,
+  });
+  final ScrubberState state;
+  final MizanTokens tokens;
+  final Lang lang;
+
+  /// Null follows the language.
+  final bool? arabicDigits;
+
+  /// Sits under the cards on its own surface (the scrubber).
+  final Widget? bottom;
+
+  /// Null opens a placeholder until the day view exists (Task 4).
+  final VoidCallback? onSeeWholeDay;
+
+  @override
+  State<NowScreen> createState() => _NowScreenState();
+}
+
+const _completions = {EventKind.done, EventKind.taken, EventKind.amountAdded};
+
+class _NowScreenState extends State<NowScreen>
+    with SingleTickerProviderStateMixin {
+  // The reward moment's whole life, hold included: at most one second.
+  late final _moment = AnimationController(
+    vsync: this,
+    duration: widget.tokens.reward,
+  );
+  Widget? _momentChild;
+  var _welcomed = false, _listAside = false, _listOpen = false;
+
+  @override
+  void dispose() {
+    _moment.dispose();
+    super.dispose();
+  }
+
+  void _log(
+    Look look,
+    ItemRef ref,
+    String key,
+    EventKind kind, {
+    double? amount,
+    bool inList = false,
+  }) {
+    final st = widget.state;
+    st.log(ref, kind, occurrenceKey: key, amount: amount);
+    if (!_completions.contains(kind)) return;
+    HapticFeedback.mediumImpact();
+    if (kind == EventKind.amountAdded) return;
+    final moment = _momentFor(look, ref, st.events.last, inList);
+    if (moment == null) return;
+    setState(() => _momentChild = moment);
+    _moment
+      ..duration = widget.tokens.reward
+      ..forward(from: 0);
+  }
+
+  /// Worship: a quiet Alhamdulillah and one true fact; life habits: the
+  /// fact; everything else: a plain check (spec §6.10). A ticked list row
+  /// is its own check.
+  Widget? _momentFor(Look look, ItemRef ref, LogEvent ev, bool inList) {
+    final ctx = widget.state.context, s = look.s;
+    final item = ref.type == RefType.item
+        ? ctx.items[ref.id]!.at(ctx.mizanDay)
+        : null;
+    final habit = item?.kind == ItemKind.habit;
+    final worship =
+        ref.type == RefType.season ||
+        item?.habitClass == HabitClass.worshipVoluntary;
+    final fact = habit ? factFor(ev, ctx, s) : null;
+    if (inList && !habit) return null;
+    final accent = look.accent(habit || worship ? MizanKind.habit : _kind(ref));
+    if (!worship && fact == null) {
+      return Semantics(
+        liveRegion: true,
+        label: s.logged,
+        child: Icon(Icons.check_rounded, color: accent, size: 32),
+      );
+    }
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (worship)
+            look.text(
+              s.alhamdulillah,
+              look.t.title,
+              weight: FontWeight.w600,
+              color: accent,
+              align: TextAlign.center,
+            ),
+          if (fact != null)
+            look.text(
+              fact,
+              look.t.label,
+              color: look.muted,
+              align: TextAlign.center,
+            ),
+        ],
+      ),
+    );
+  }
+
+  MizanKind _kind(ItemRef ref) {
+    if (ref.type == RefType.prayer) return MizanKind.prayer;
+    final ctx = widget.state.context;
+    return switch (ctx.items[ref.id]?.latest.kind) {
+      ItemKind.task => MizanKind.task,
+      ItemKind.habit => MizanKind.habit,
+      _ => MizanKind.intake,
+    };
+  }
+
+  void _seeDay(Look look) {
+    if (widget.onSeeWholeDay case final f?) return f();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Directionality(
+          textDirection: look.s.ar ? TextDirection.rtl : TextDirection.ltr,
+          child: Scaffold(
+            backgroundColor: look.sky.surface,
+            appBar: AppBar(
+              backgroundColor: look.sky.surface,
+              foregroundColor: look.ink,
+              title: look.text(look.s.seeWholeDay, look.t.title),
+            ),
+            body: Center(child: look.text(look.s.dayViewSoon, look.t.body)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(NowCard c, DayContext ctx, Look look) {
+    final input = CardIn(
+      c,
+      ctx,
+      look,
+      (kind) => _log(look, c.ref, c.occurrenceKey, kind),
+      () => _seeDay(look),
+    );
+    return switch (c.level) {
+      Ladder.prayer => PrayerCard(input),
+      Ladder.criticalIntake => CriticalCard(input),
+      Ladder.timedTask => TaskCard(input),
+      Ladder.timedHabit => HabitCard(input),
+      Ladder.timedIntake => IntakeCard(input),
+      Ladder.season => SeasonCard(input),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.state,
+    builder: (context, _) {
+      final st = widget.state, t = widget.tokens;
+      final q = st.queue, ctx = st.context;
+      final brightness = Theme.of(context).brightness;
+      final sky = skyAt(
+        st.now,
+        ctx.clock.prayerDay(ctx.mizanDay),
+        brightness: brightness,
+        intensity: t.skyIntensity,
+        tokens: t,
+      );
+      final s = S(widget.lang, arabicDigits: widget.arabicDigits);
+      final look = Look(t, sky, s, brightness);
+      // Set aside only until something timed comes due again.
+      if (q.cards.isNotEmpty) _listAside = false;
+      final list = q.todaysList;
+      final listed =
+          list.intake.length + list.habits.length + list.tasks.length;
+
+      final deck = <(Object, Widget Function())>[
+        if (q.welcomeBack && !_welcomed)
+          (
+            'welcome',
+            () => WelcomeCard(
+              look: look,
+              onBegin: () => setState(() => _welcomed = true),
+            ),
+          ),
+        for (final c in q.cards) (c.occurrenceKey, () => _card(c, ctx, look)),
+        if (listed > 0 && !_listAside)
+          (
+            'list',
+            () => TodaysListCard(
+              look: look,
+              ctx: ctx,
+              list: list,
+              open: _listOpen,
+              onToggle: () => setState(() => _listOpen = !_listOpen),
+              onLater: () => setState(() {
+                _listAside = true;
+                _listOpen = false;
+              }),
+              onLog: (e, kind, {amount}) => _log(
+                look,
+                e.ref,
+                e.occurrenceKey,
+                kind,
+                amount: amount,
+                inList: true,
+              ),
+            ),
+          ),
+        (
+          'end',
+          () => EndCard(
+            look: look,
+            queue: q,
+            onOpenList: () => setState(() {
+              _listAside = false;
+              _listOpen = true;
+            }),
+            onSeeDay: () => _seeDay(look),
+          ),
+        ),
+      ];
+      final (top, build) = deck.first;
+      // The cards waiting below show as edges, at most two; the end card
+      // has none.
+      final peeks = math.min(deck.length - 1, 2);
+      final edge = t.space(2);
+
+      return Directionality(
+        textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          body: AnimatedContainer(
+            duration: t.motion(context, t.slow),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: AlignmentDirectional.topCenter,
+                end: AlignmentDirectional.bottomCenter,
+                colors: [sky.top, sky.bottom],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: t.space(4),
+                  vertical: t.space(3),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TopBar(
+                      look: look,
+                      now: st.now,
+                      banner: q.banner,
+                      ctx: ctx,
+                    ),
+                    look.gap(3),
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          for (var k = peeks; k >= 1; k--)
+                            PositionedDirectional(
+                              start: t.space(3) * k,
+                              end: t.space(3) * k,
+                              top: t.space(6),
+                              bottom: edge * (peeks - k),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: sky.surface.withValues(
+                                    alpha: 1 - .3 * k,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    t.cardRadius,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Positioned.fill(
+                            bottom: edge * peeks,
+                            child: AnimatedSwitcher(
+                              duration: t.motion(context, t.standard),
+                              switchInCurve: Curves.easeOutCubic,
+                              layoutBuilder: (current, previous) => Stack(
+                                fit: StackFit.expand,
+                                children: [...previous, ?current],
+                              ),
+                              transitionBuilder: (child, a) => FadeTransition(
+                                opacity: a,
+                                child: ScaleTransition(
+                                  scale: Tween(begin: .96, end: 1.0).animate(a),
+                                  alignment: Alignment.bottomCenter,
+                                  child: child,
+                                ),
+                              ),
+                              child: KeyedSubtree(
+                                key: ValueKey(top),
+                                child: build(),
+                              ),
+                            ),
+                          ),
+                          _Moment(
+                            controller: _moment,
+                            look: look,
+                            child: _momentChild,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.bottom case final bottom?) ...[
+                      look.gap(3),
+                      Material(
+                        color: sky.surface,
+                        borderRadius: BorderRadius.circular(t.radiusLarge),
+                        clipBehavior: Clip.antiAlias,
+                        child: bottom,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The time, and the axiom running now: "At work until 16:00".
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.look,
+    required this.now,
+    required this.banner,
+    required this.ctx,
+  });
+  final Look look;
+  final DateTime now;
+  final AxiomBanner? banner;
+  final DayContext ctx;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = look.s;
+    final b = banner;
+    final name = b == null
+        ? ''
+        : s.item(b.axiomId, ctx.items[b.axiomId]?.latest.name ?? b.axiomId);
+    final text = switch (b) {
+      null => null,
+      AxiomBanner(pausedFor: final p?) => s.axiomPaused(name, p),
+      AxiomBanner(:final until) => s.atAxiom(name, until),
+    };
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Material(
+        color: look.sky.surface,
+        shape: const StadiumBorder(),
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: look.t.space(4),
+            vertical: look.t.space(2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              look.text(s.hm(now), look.t.label, weight: FontWeight.w600),
+              if (text != null) ...[
+                look.gap(3),
+                Mark(
+                  MizanKind.axiom.shape,
+                  look.accent(MizanKind.axiom),
+                  size: 14,
+                ),
+                look.gap(2),
+                Flexible(
+                  child: look.text(text, look.t.label, color: look.muted),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The completion moment: in, hold, out within [MizanTokens.reward]; it
+/// never takes a touch, so the next card is usable at once. Reduce motion
+/// drops the fades, not the words.
+class _Moment extends StatelessWidget {
+  const _Moment({required this.controller, required this.look, this.child});
+  final AnimationController controller;
+  final Look look;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = look.t;
+    final fade =
+        t.motion(context, t.quick).inMicroseconds / t.reward.inMicroseconds;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final v = controller.value;
+        if (child == null || !controller.isAnimating) {
+          return const SizedBox.shrink();
+        }
+        final o = fade == 0 ? 1.0 : math.min(v / fade, (1 - v) / fade);
+        return IgnorePointer(
+          child: Align(
+            alignment: const Alignment(0, -.35),
+            child: Opacity(
+              opacity: o.clamp(0.0, 1.0),
+              child: Material(
+                color: look.sky.surface,
+                elevation: 3,
+                borderRadius: BorderRadius.circular(t.radiusLarge),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: t.space(5),
+                    vertical: t.space(4),
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

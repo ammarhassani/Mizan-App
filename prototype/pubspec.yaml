@@ -60,9 +60,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-  # Mirrors the app's assets/content/seasons (copied, not shared).
+  # Mirrors the app's assets/content/{seasons,paths} (copied, not shared).
   assets:
     - assets/content/seasons/
+    - assets/content/paths/
 
   # OFL fonts (licenses beside each family); the knobs panel switches them.
   fonts:
