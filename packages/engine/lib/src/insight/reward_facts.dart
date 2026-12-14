@@ -40,9 +40,18 @@ RewardFact? rewardFactFor(
   PathDef? path,
   PathEnrollment? enrollment,
 }) {
-  if (item.latest.kind != ItemKind.habit) return null;
+  if (item.latest.kind != ItemKind.habit ||
+      completion.ref != ItemRef.item(item.id) ||
+      !const {
+        EventKind.done,
+        EventKind.partial,
+        EventKind.amountAdded,
+      }.contains(completion.kind)) {
+    return null;
+  }
   final day = completion.mizanDay;
   final after = ctx.events;
+  if (!after.events.any((e) => e.id == completion.id)) return null;
   final before = EffectiveEvents(
     after.events.where((e) => e.id != completion.id).toList(),
   );
@@ -82,7 +91,9 @@ RewardFact? rewardFactFor(
     quranInExcused: ctx.settings.quranInExcused,
   );
   final run = cons(after).currentRun;
-  if (run > cons(before).longestRun) return RewardFact('bestRun', {'run': run});
+  if (run >= 2 && run > cons(before).longestRun) {
+    return RewardFact('bestRun', {'run': run});
+  }
 
   int since(CivilDate from) {
     final credited = creditedDays(item, after, ctx.clock);

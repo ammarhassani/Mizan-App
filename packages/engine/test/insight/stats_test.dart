@@ -182,6 +182,38 @@ void main() {
     );
   });
 
+  test('rescheduled compares with the last timed revision', () {
+    Item rev(Timing t) => base(
+      'm',
+      ItemKind.task,
+      timings: [t],
+    ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 30)));
+    final h = ItemHistory('m', [
+      ItemRevision(
+        const CivilDate(2026, 12, 1),
+        rev(const FixedTiming(ClockRef(10, 0))),
+      ),
+      ItemRevision(
+        const CivilDate(2026, 12, 5),
+        rev(const AnytimeTiming(AnytimePeriod.day)),
+      ),
+      ItemRevision(
+        const CivilDate(2026, 12, 9),
+        rev(const FixedTiming(ClockRef(11, 0))),
+      ),
+    ]);
+    expect(
+      taskStats(
+        [h],
+        const CivilDate(2026, 12, 1),
+        const CivilDate(2026, 12, 31),
+        EffectiveEvents(const []),
+        clock: clock,
+      ),
+      const TaskStats(0, 0, 1),
+    );
+  });
+
   group('prayerConsistency', () {
     const today = CivilDate(2026, 12, 14);
     late ItemRef dhuhr;

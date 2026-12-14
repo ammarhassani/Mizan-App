@@ -142,6 +142,45 @@ void main() {
     );
   });
 
+  test('an undone completion gets no fact', () {
+    final c = done('gym', dec1);
+    final undo = clock.stamp(
+      id: 'u',
+      at: tz.TZDateTime(rz, 2026, 12, 1, 13),
+      ref: const ItemRef.none(),
+      kind: EventKind.undo,
+      payload: {'eventId': c.id},
+    );
+    expect(rewardFactFor(c, item: gym, ctx: ctx(gym, [c, undo], dec1)), isNull);
+  });
+
+  test('a skipped event or another item\'s event gets no fact', () {
+    final skipped = clock.stamp(
+      id: 'sk',
+      at: tz.TZDateTime(rz, 2026, 12, 2, 12),
+      ref: const ItemRef.item('gym'),
+      kind: EventKind.skipped,
+    );
+    final other = done('other', dec1);
+    for (final c in [skipped, other]) {
+      expect(
+        rewardFactFor(
+          c,
+          item: gym,
+          ctx: ctx(gym, [done('gym', dec1), c], dec1.addDays(1)),
+        ),
+        isNull,
+      );
+    }
+  });
+
+  test('a first-ever completion is not a best run', () {
+    expect(
+      factFor([done('gym', dec1)], path: false)?.templateId,
+      'countSinceMonth',
+    );
+  });
+
   test('non-habits get no fact', () {
     final task = one(item('t', dec1, kind: ItemKind.task));
     final evs = [done('t', dec1)];

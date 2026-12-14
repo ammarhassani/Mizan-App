@@ -144,16 +144,18 @@ TaskStats taskStats(
         kept++;
       }
     }
-    for (var i = 1; i < h.revisions.length; i++) {
-      final prev = h.revisions[i - 1].item, cur = h.revisions[i];
-      if (inRange(cur.effectiveFrom) &&
-          _timed(prev) &&
-          !const DeepCollectionEquality().equals(
-            [for (final t in prev.timings) t.toJson()],
-            [for (final t in cur.item.timings) t.toJson()],
-          )) {
+    // Compared with the last revision that had a time; going to anytime is
+    // not a reschedule.
+    List<Object?>? lastTimed;
+    for (final r in h.revisions) {
+      final json = [for (final t in r.item.timings) t.toJson()];
+      if (!_timed(r.item)) continue;
+      if (lastTimed != null &&
+          inRange(r.effectiveFrom) &&
+          !const DeepCollectionEquality().equals(lastTimed, json)) {
         moved++;
       }
+      lastTimed = json;
     }
   }
   return TaskStats(done, kept, moved);
