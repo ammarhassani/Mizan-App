@@ -1,1 +1,45 @@
-{ "x-review": ["native-arabic"], "rotations": {} }
+{
+  "x-review": ["scholar", "native-arabic"],
+  "rotations": {
+    "reminder.named": [
+      { "en": "Time for {name}.", "ar": "حان وقت {name}." },
+      { "en": "Reminder: {name}", "ar": "تذكير: {name}" },
+      { "en": "It's time: {name}", "ar": "حان الموعد: {name}" },
+      { "en": "A gentle reminder: {name}", "ar": "تذكير لطيف: {name}" }
+    ],
+    "reminder.generic": [
+      { "en": "Time for your reminder.", "ar": "حان وقت تذكيرك." },
+      { "en": "A reminder you set is here.", "ar": "حان موعد تذكير وضعته." },
+      { "en": "You have a reminder now.", "ar": "لديك تذكير الآن." },
+      { "en": "A gentle reminder for you.", "ar": "تذكير لطيف لك." }
+    ],
+    "task.upcoming": [
+      { "en": "Coming up: {name}", "ar": "قريبًا: {name}" },
+      { "en": "{name} is coming up.", "ar": "اقترب موعد {name}." },
+      { "en": "Next on your day: {name}", "ar": "التالي في يومك: {name}" },
+      { "en": "A heads-up, next: {name}", "ar": "تنبيه لطيف، التالي: {name}" }
+    ],
+    "adhan": [
+      { "en": "It's time for {prayer}.", "ar": "حان وقت صلاة {prayer}." },
+      { "en": "The time for {prayer} has come in.", "ar": "دخل وقت صلاة {prayer}." },
+      { "en": "Come to prayer: {prayer} is in.", "ar": "حيّ على الصلاة، دخل وقت {prayer}." }
+    ],
+    "digest": [
+      { "en": "Up next ({count}): {names}", "ar": "التالي ({count}): {names}" },
+      { "en": "On your list now: {names}. In all: {count}", "ar": "في قائمتك الآن: {names}. العدد: {count}" },
+      { "en": "When it suits you: {names} (total: {count})", "ar": "حين يتيسّر لك: {names} (العدد: {count})" },
+      { "en": "A look at what's ahead: {names}. Count: {count}", "ar": "نظرة على ما يلي: {names}. العدد: {count}" }
+    ],
+    "axiom.start": [
+      { "en": "{name} starts now.", "ar": "يبدأ الآن: {name}" },
+      { "en": "Time for {name}.", "ar": "حان وقت {name}." },
+      { "en": "{name} begins. May it go well.", "ar": "بدأ وقت {name}، بالتوفيق." }
+    ],
+    "muhasabah": [
+      { "en": "A few quiet minutes to look back on today.", "ar": "دقائق هادئة لمراجعة يومك." },
+      { "en": "Your day in review is ready, when you are.", "ar": "مراجعة يومك جاهزة متى شئت." },
+      { "en": "A pause with your day, and thanks to Allah for what came easy.", "ar": "وقفة مع يومك، والحمد لله على ما تيسّر." },
+      { "en": "Evening review: blessings to thank Allah for, and one small step for tomorrow.", "ar": "محاسبة المساء: نِعَمٌ نشكر الله عليها، وخطوة صغيرة للغد." }
+    ]
+  }
+}

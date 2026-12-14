@@ -1,1 +1,10 @@
-{ "x-review": ["native-arabic"], "facts": {} }
+{
+  "x-review": ["scholar", "native-arabic"],
+  "facts": {
+    "rungDone": { "en": "{rung}: complete, by Allah's grace.", "ar": "تمّ بتوفيق الله: {rung}" },
+    "stepReached": { "en": "Step {step} of {of}, by Allah's grace.", "ar": "الخطوة {step} من {of}، بتوفيق الله." },
+    "bestRun": { "en": "Your longest run yet: {run}. Alhamdulillah.", "ar": "أطول تتابع لك حتى الآن: {run}. الحمد لله." },
+    "countSinceRamadan": { "en": "Days done since Ramadan: {n}, by Allah's grace.", "ar": "الأيام المنجزة منذ رمضان: {n}، بتوفيق الله." },
+    "countSinceMonth": { "en": "Days done this month: {n}, by Allah's grace.", "ar": "الأيام المنجزة هذا الشهر: {n}، بتوفيق الله." }
+  }
+}
