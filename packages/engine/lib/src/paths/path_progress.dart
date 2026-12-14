@@ -64,9 +64,11 @@ final class PathProgress {
 ///
 /// Rung 0 counts real history from `startedOn − kHeadStartLookbackDays`; each
 /// later rung starts the day after the previous one completes. Frequency
-/// rungs count credited days of [item] in the current calendar period;
+/// rungs count credited days of [item] in the whole current calendar period
+/// (never before the lookback), but complete only from their start day;
 /// cumulative rungs sum `done` (no amount = the floor), `partial` and
-/// `amountAdded` amounts. Steps reached are never lost within a rung.
+/// `amountAdded` amounts since their start. Steps reached are never lost
+/// within a rung.
 PathProgress pathProgress(
   PathDef def,
   PathEnrollment e, {
@@ -86,10 +88,24 @@ PathProgress pathProgress(
     amounts[ev.mizanDay] = (amounts[ev.mizanDay] ?? 0) + a;
   }
   final weekStart = clock.settings.weekStart;
+  final lookback = e.startedOn.addDays(-kHeadStartLookbackDays);
+
+  // Credited days in d's calendar period up to d, never before [lookback].
+  // ponytail: recounts per day, O(days × credited); fine for path lengths.
+  double periodCount(NaturalUnit? unit, CivilDate d) {
+    final p = switch (unit) {
+      NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
+      _ => CivilDate(d.year, d.month, 1),
+    };
+    final from = p.compareTo(lookback) < 0 ? lookback : p;
+    return credited
+        .where((c) => c.compareTo(from) >= 0 && c.compareTo(d) <= 0)
+        .length
+        .toDouble();
+  }
 
   var rung = 0;
   double value = 0, best = 0;
-  CivilDate? period;
   PathProgress at(int i, double v, {bool complete = false}) => PathProgress(
     rungIndex: i,
     stepIndex: def.rungs[i].steps.where((s) => s.target <= best).length,
@@ -98,26 +114,22 @@ PathProgress pathProgress(
     complete: complete,
   );
 
-  for (
-    var d = e.startedOn.addDays(-kHeadStartLookbackDays);
-    d.compareTo(today) <= 0;
-    d = d.addDays(1)
-  ) {
+  for (var d = lookback; d.compareTo(today) <= 0; d = d.addDays(1)) {
     final r = def.rungs[rung];
-    if (r.measure == RungMeasure.frequency) {
-      final p = switch (r.period) {
-        NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
-        _ => CivilDate(d.year, d.month, 1),
-      };
-      if (p != period) (period, value) = (p, 0);
-      if (credited.contains(d)) value++;
-    } else {
-      value += amounts[d] ?? 0;
-    }
+    value = r.measure == RungMeasure.frequency
+        ? periodCount(r.period, d)
+        : value + (amounts[d] ?? 0);
     best = math.max(best, value);
     if (value < r.target) continue;
     if (rung == def.rungs.length - 1) return at(rung, value, complete: true);
-    (rung, value, best, period) = (rung + 1, 0, 0, null);
+    (rung, value, best) = (rung + 1, 0, 0);
+  }
+  // A frequency rung shows its whole current period from the moment it
+  // appears (R38); it can only complete from its start day on.
+  final r = def.rungs[rung];
+  if (r.measure == RungMeasure.frequency) {
+    value = periodCount(r.period, today);
+    best = math.max(best, value);
   }
   return at(rung, value);
 }

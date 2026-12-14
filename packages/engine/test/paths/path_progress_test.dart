@@ -195,20 +195,22 @@ void main() {
       );
     });
 
-    test('a frequency rung completes; the next counts from the next day', () {
-      final e = enroll(gymPath, 'gym', const CivilDate(2026, 12, 20));
+    test('a frequency rung counts the whole current period (R38)', () {
+      final e = enroll(gymPath, 'gym', const CivilDate(2026, 12, 1));
       final evs = [
-        for (final d in [21, 22, 23, 24, 25])
+        for (final d in [1, 4, 7, 10, 12, 14, 16, 18])
           log('gym', CivilDate(2026, 12, d)),
       ];
-      expect(
-        progress(gymPath, e, gym, evs, const CivilDate(2026, 12, 24)),
-        at(1, 0, 0),
-      );
-      expect(
-        progress(gymPath, e, gym, evs, const CivilDate(2026, 12, 25)),
-        at(1, 0, 1),
-      );
+      PathProgress p(CivilDate today) => progress(gymPath, e, gym, evs, today);
+      // Rung 0 (4/month) completes Dec 10; rung 1 (8/month) shows
+      // December's 4 visits at once.
+      expect(p(const CivilDate(2026, 12, 10)), at(1, 2, 4));
+      expect(p(const CivilDate(2026, 12, 11)), at(1, 2, 4));
+      expect(p(const CivilDate(2026, 12, 16)), at(1, 3, 7));
+      // 4 more December visits complete rung 1; rung 2 (12/month) shows 8.
+      expect(p(const CivilDate(2026, 12, 18)), at(2, 2, 8));
+      // A new month resets the count, never the steps.
+      expect(p(const CivilDate(2027, 1, 2)), at(2, 2, 0));
     });
 
     test('a cumulative rung completes; the next starts the following day', () {
