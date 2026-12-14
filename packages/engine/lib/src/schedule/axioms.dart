@@ -7,8 +7,8 @@ import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
 import '../model/timing.dart';
-import '../prayer/prayer_day.dart';
 import 'repeat_eval.dart';
+import 'time_resolver.dart';
 
 final class AxiomSegment {
   final String axiomId;
@@ -49,28 +49,12 @@ AxiomDay axiomDayFor(
   required EffectiveEvents events,
   required Set<String> coveredBySick,
   int weekStart = DateTime.saturday,
+  bool travelling = false,
 }) {
   final all = {for (final h in axioms) h.id: h};
-  final pd = clock.prayerDay(mizanDay);
-  final next = clock.prayerDay(mizanDay.addDays(1));
-  final dayStart = clock.mizanDayWindow(mizanDay).start;
-
-  // Axioms anchored to another axiom are unsupported (null).
-  tz.TZDateTime? anchorAt(AnchorRef a, PrayerDay p) => switch (a) {
-    PrayerStartAnchor(:final prayer) => p.start[prayer],
-    PrayerEndAnchor(:final prayer) => p.window(prayer).end,
-    SunriseAnchor() => p.sunrise,
-    _ => null,
-  };
-
-  tz.TZDateTime? resolve(TimeRef r) => switch (r) {
-    ClockRef() => clock.resolveClock(mizanDay, r),
-    AnchorOffsetRef(:final anchor, :final offset) => () {
-      final t = anchorAt(anchor, pd)?.add(offset);
-      if (t == null || !t.isBefore(dayStart)) return t;
-      return anchorAt(anchor, next)?.add(offset);
-    }(),
-  };
+  final r = TimeResolver(clock, mizanDay, travelling: travelling);
+  final pd = r.pd, next = r.next;
+  final resolve = r.resolve;
 
   final prayers = <(PrayerId, tz.TZDateTime)>[
     for (final p in PrayerId.values) (p, pd.start[p]!),
@@ -125,14 +109,8 @@ AxiomDay axiomDayFor(
     } else {
       for (final t in item.timings) {
         switch (t) {
-          case WindowTiming(:final start, :final end):
-            var s = resolve(start), e = resolve(end);
-            if (s != null &&
-                e != null &&
-                !e.isAfter(s) &&
-                end is AnchorOffsetRef) {
-              e = anchorAt(end.anchor, next)?.add(end.offset);
-            }
+          case WindowTiming():
+            final (s, e) = r.windowEnds(t);
             if (s != null && e != null) blocks.add((s, e));
           case FixedTiming(:final at, :final duration) when duration != null:
             final s = resolve(at);
@@ -167,7 +145,7 @@ AxiomDay axiomDayFor(
             );
             final w = p == PrayerId.fajr && ps == pd.nextFajr
                 ? TimeWindow(pd.nextFajr, next.sunrise)
-                : pd.window(p);
+                : pd.window(p, travelling: travelling);
             if (w.contains(c) && block.contains(c)) t = c;
           }
         }

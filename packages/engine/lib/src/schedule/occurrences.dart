@@ -7,9 +7,9 @@ import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
 import '../model/timing.dart';
-import '../prayer/prayer_day.dart';
 import 'axioms.dart';
 import 'repeat_eval.dart';
+import 'time_resolver.dart';
 
 /// One concrete instance of an item's timing on a Mizan day.
 final class Occurrence {
@@ -64,8 +64,6 @@ List<Occurrence> expandOccurrences(
   Set<String> coveredBySick = const {},
 }) {
   final all = {for (final h in items) h.id: h};
-  final pd = clock.prayerDay(mizanDay);
-  final next = clock.prayerDay(mizanDay.addDays(1));
   final day = clock.mizanDayWindow(mizanDay);
   final axiomDay = axiomDayFor(
     mizanDay,
@@ -74,35 +72,20 @@ List<Occurrence> expandOccurrences(
     events: events,
     coveredBySick: coveredBySick,
     weekStart: weekStart,
+    travelling: travelling,
   );
 
-  tz.TZDateTime? anchorAt(AnchorRef a, PrayerDay p) => switch (a) {
-    PrayerStartAnchor(:final prayer) => p.start[prayer],
-    PrayerEndAnchor(:final prayer) =>
-      p.window(prayer, travelling: travelling).end,
-    SunriseAnchor() => p.sunrise,
-    AxiomStartAnchor(:final axiomId) => axiomDay.startOf(axiomId),
-    AxiomEndAnchor(:final axiomId) => axiomDay.endOf(axiomId),
-    // Only valid as an AfterEvent anchor, handled there.
-    ItemDoneAnchor() => null,
-  };
-
-  // Before the Mizan day starts means the coming prayer day
-  // (suhoor "Fajr - 30" is the next Fajr), with the prayer day used.
-  (tz.TZDateTime, PrayerDay)? anchored(AnchorRef a, Duration offset) {
-    final t = anchorAt(a, pd)?.add(offset);
-    if (t == null) return null;
-    if (!t.isBefore(day.start)) return (t, pd);
-    return (anchorAt(a, next)!.add(offset), next);
-  }
-
-  tz.TZDateTime? resolve(TimeRef r) => switch (r) {
-    ClockRef() => clock.resolveClock(mizanDay, r),
-    AnchorOffsetRef(:final anchor, :final offset) => anchored(
-      anchor,
-      offset,
-    )?.$1,
-  };
+  final r = TimeResolver(
+    clock,
+    mizanDay,
+    travelling: travelling,
+    axiomAnchor: (a) => switch (a) {
+      AxiomStartAnchor(:final axiomId) => axiomDay.startOf(axiomId),
+      AxiomEndAnchor(:final axiomId) => axiomDay.endOf(axiomId),
+      _ => null,
+    },
+  );
+  final resolve = r.resolve, anchored = r.anchored;
 
   tz.TZDateTime? firstDone(String itemId) {
     final e = events
@@ -133,13 +116,8 @@ List<Occurrence> expandOccurrences(
               ? day.end
               : a.add(kFixedGrace),
         );
-      case WindowTiming(:final start, :final end):
-        final s = resolve(start);
-        var e = resolve(end);
-        // An anchored end at or before the start is the next one (Isha -> Fajr).
-        if (s != null && e != null && !e.isAfter(s) && end is AnchorOffsetRef) {
-          e = anchorAt(end.anchor, next)?.add(end.offset);
-        }
+      case WindowTiming():
+        final (s, e) = r.windowEnds(t);
         return ordered(s, e);
       case AfterEventTiming(:final anchor, :final offset, :final deadline):
         final end = deadline != null ? resolve(deadline) : day.end;
