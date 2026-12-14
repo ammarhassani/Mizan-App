@@ -16,6 +16,40 @@ bool fastForbidden(HijriDate h) =>
     (h.month == 10 && h.day == 1) ||
     (h.month == 12 && h.day >= 10 && h.day <= 13);
 
+/// No new voluntary fasting from 16 Sha'ban to the month's end (Ibn Baz,
+/// Majmu' 15/384 and fatwa 16823). A weekday fast card [c] (and its suhoor
+/// card) for [target], Hijri [h], is held back unless the user already fasts
+/// that weekday: its fast card logged done on at least 2 of the 28 Mizan
+/// days before 16 Sha'ban (D5).
+bool shabanGuarded(
+  SeasonCardDef c,
+  CivilDate target,
+  HijriDate h, {
+  required SeasonPack pack,
+  required EffectiveEvents events,
+}) {
+  final t = c.trigger;
+  if (!c.isFast || t is! WeekdayTrigger || h.month != 8 || h.day < 16) {
+    return false;
+  }
+  final mid = target.addDays(16 - h.day);
+  final from = mid.addDays(-28);
+  final days = {
+    for (final d in pack.cards)
+      if (d case SeasonCardDef(
+        isFast: true,
+        night: false,
+        trigger: WeekdayTrigger(:final weekday),
+      ) when weekday == t.weekday)
+        for (final e in events.forRef(ItemRef.season(d.id)))
+          if (e.kind == EventKind.done &&
+              e.mizanDay.compareTo(from) >= 0 &&
+              e.mizanDay.compareTo(mid) < 0)
+            e.mizanDay,
+  };
+  return days.length < 2;
+}
+
 final class SeasonCard {
   final String defId;
   final CivilDate mizanDay;
@@ -63,6 +97,7 @@ List<SeasonCard> seasonCardsFor(
     }
     if (c.isFast &&
         (fastForbidden(h) ||
+            shabanGuarded(c, target, h, pack: pack, events: events) ||
             coverageForFastCard(target, periods, clock) == Coverage.hidden)) {
       return false;
     }

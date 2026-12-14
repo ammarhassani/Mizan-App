@@ -179,6 +179,74 @@ void main() {
     });
   });
 
+  group('Sha\'ban guard (D5)', () {
+    // 16 Sha'ban 1448 is Sunday 2027-01-24.
+    const sun = CivilDate(2027, 1, 24), mon = CivilDate(2027, 1, 25);
+    const thu = CivilDate(2027, 1, 28);
+    LogEvent fasted(String id, CivilDate d) => clock.stamp(
+      id: '$id ${d.toIso()}',
+      at: tz.TZDateTime(
+        tz.getLocation('Asia/Riyadh'),
+        d.year,
+        d.month,
+        d.day,
+        10,
+      ),
+      ref: ItemRef.season(id),
+      kind: EventKind.done,
+    );
+    EffectiveEvents mondays(List<int> days) => EffectiveEvents([
+      for (final d in days)
+        fasted(
+          'fast_monday',
+          CivilDate(d > 20 ? 2026 : 2027, d > 20 ? 12 : 1, d),
+        ),
+    ]);
+
+    test('no one starts the weekday fasts after mid-Sha\'ban', () {
+      expect(clock.hijriDaytime(sun), const HijriDate(1448, 8, 16));
+      expect(ids(cards(sun)), isNot(contains('suhoor_monday')));
+      expect(ids(cards(mon)), isNot(contains('fast_monday')));
+      expect(ids(cards(thu.addDays(-1))), isNot(contains('suhoor_thursday')));
+      expect(ids(cards(thu)), isNot(contains('fast_thursday')));
+      // Up to the middle of the month they show.
+      expect(ids(cards(const CivilDate(2027, 1, 18))), contains('fast_monday'));
+      expect(
+        ids(cards(const CivilDate(2027, 1, 17))),
+        contains('suhoor_monday'),
+      );
+    });
+
+    test('one who already fasts that weekday keeps going', () {
+      final e = mondays([4, 11]);
+      expect(ids(cards(sun, events: e)), contains('suhoor_monday'));
+      expect(ids(cards(mon, events: e)), contains('fast_monday'));
+      // Through the last Monday of Sha'ban.
+      expect(
+        ids(cards(const CivilDate(2027, 2, 1), events: e)),
+        contains('fast_monday'),
+      );
+      // Mondays say nothing about Thursdays.
+      expect(ids(cards(thu, events: e)), isNot(contains('fast_thursday')));
+    });
+
+    test('once, or more than 28 days before, is not regular', () {
+      expect(
+        ids(cards(mon, events: mondays([11]))),
+        isNot(contains('fast_monday')),
+      );
+      // 21 Dec is 34 days before 16 Sha'ban.
+      expect(
+        ids(cards(mon, events: mondays([21, 11]))),
+        isNot(contains('fast_monday')),
+      );
+      expect(
+        ids(cards(mon, events: mondays([28, 11]))),
+        contains('fast_monday'),
+      );
+    });
+  });
+
   test('kahf_friday runs from Friday Fajr to Friday Maghrib (D4)', () {
     const fri = CivilDate(2026, 12, 18);
     final pd = clock.prayerDay(fri);
