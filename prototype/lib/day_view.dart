@@ -50,13 +50,22 @@ class DayView extends StatelessWidget {
       final s = S(lang, arabicDigits: arabicDigits);
       final look = Look(t, sky, s, brightness);
       final list = state.queue.todaysList;
+      // A timed item moved onto the list (a season card took its place)
+      // already has its row on the timeline: once is enough.
+      bool anytime(TodayEntry e) {
+        final timings = ctx.items[e.ref.id]!.at(ctx.mizanDay)!.timings;
+        final i = int.parse(e.occurrenceKey.split('|').last);
+        return timings[i] is AnytimeTiming;
+      }
+
       final listed = [
         for (final (kind, entries) in [
           (MizanKind.intake, list.intake),
           (MizanKind.habit, list.habits),
           (MizanKind.task, list.tasks),
         ])
-          for (final e in entries) (kind, e),
+          for (final e in entries)
+            if (anytime(e)) (kind, e),
       ];
       void explain(MizanKind kind, String name, String words) =>
           _explain(context, look, kind, name, words);
@@ -102,7 +111,7 @@ class DayView extends StatelessWidget {
                       _Tray(
                         look: look,
                         ctx: ctx,
-                        open: list.openCount,
+                        open: listed.where((e) => !e.$2.done).length,
                         entries: listed,
                         explain: explain,
                       ),

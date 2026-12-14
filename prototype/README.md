@@ -1,17 +1,3 @@
 # mizan_prototype
 
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+A throwaway visual prototype of Mizan, never shipped: the real `mizan_engine` on a made-up Monday in Riyadh, for the owner to react to the look and the one-card loop before plan 04 builds the real screens. How to run it, what to try, the questions for the owner and the screenshots are in [Docs/prototype/REVIEW.md](../Docs/prototype/REVIEW.md).

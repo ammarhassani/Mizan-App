@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_prototype/tokens.dart';
 
@@ -42,6 +42,11 @@ void main() {
     const kinds = MizanKind.values;
     expect({for (final k in kinds) k.shape}, hasLength(kinds.length));
     expect({for (final k in kinds) k.icon}, hasLength(kinds.length));
+  });
+
+  test('no kind is drawn as a check: an open task must not read as done', () {
+    expect(KindShape.values.map((s) => s.name), isNot(contains('tick')));
+    expect(MizanKind.task.icon, isNot(Icons.task_alt));
   });
 
   test('bundled fonts include the defaults', () {

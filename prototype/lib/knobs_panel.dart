@@ -106,7 +106,8 @@ class KnobsPanel extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: settings,
     builder: (context, _) {
-      final st = settings, t = st.tokens, s = S(st.lang);
+      final st = settings, t = st.tokens;
+      final s = S(st.lang, arabicDigits: st.arabicDigits);
       final text = Theme.of(context).textTheme;
       Widget group(String label, Widget child) => Padding(
         padding: const EdgeInsetsDirectional.only(bottom: 16),

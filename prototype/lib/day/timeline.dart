@@ -82,7 +82,15 @@ class _DayTimelineState extends State<DayTimeline> {
       final at = _nowY - p.pixels;
       if (at > view * .15 && at < view * .85) return;
     }
-    final to = (_nowY - view / 3).clamp(0.0, p.maxScrollExtent);
+    var to = _nowY - view / 3;
+    // Open on whole rules: one the top edge would cut shows in full.
+    if (open) {
+      for (final r in _layout?.rules ?? const <LaidRule>[]) {
+        final top = r.y - r.height / 2;
+        if (top < to && to < r.y + r.height / 2) to = top;
+      }
+    }
+    to = to.clamp(0.0, p.maxScrollExtent);
     final t = widget.look.t,
         d = open ? Duration.zero : t.motion(context, t.standard);
     if (d == Duration.zero) {

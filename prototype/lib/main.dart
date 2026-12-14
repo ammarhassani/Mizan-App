@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 import 'package:timezone/timezone.dart' as tz;
@@ -40,7 +41,7 @@ Future<void> main() async {
 }
 
 /// Initial values from the URL, for screenshots:
-/// `?lang=ar&theme=dark&t=12:00`.
+/// `?lang=ar&theme=dark&t=12:00` (and `&welcome=1` for welcome back).
 PrototypeSettings settingsFromUrl(Map<String, String> q) => PrototypeSettings(
   lang: q['lang'] == 'ar' ? Lang.ar : Lang.en,
   themeMode: ThemeMode.values.asNameMap()[q['theme']] ?? ThemeMode.system,
@@ -48,6 +49,7 @@ PrototypeSettings settingsFromUrl(Map<String, String> q) => PrototypeSettings(
 
 ScrubberState stateFromUrl(Map<String, String> q) {
   final s = ScrubberState();
+  if (q['welcome'] == '1') s.events = fixtureAwayEvents();
   final hm = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(q['t'] ?? '');
   if (hm != null) {
     s.setTime(
@@ -87,7 +89,10 @@ class PrototypeApp extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Mizan prototype',
+      // App-level too, so sheets and dialogs mirror in Arabic.
       locale: Locale(settings.lang.name),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       themeMode: settings.themeMode,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),

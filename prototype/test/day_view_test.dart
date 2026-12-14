@@ -157,6 +157,15 @@ void main() {
     // Opened on the present: the line is inside the scrolled viewport.
     final view = viewport(tester);
     expect(now, inExclusiveRange(view.top, view.bottom));
+    // ...and no prayer rule is cut in half by the top edge.
+    for (final p in PrayerId.values) {
+      final r = rect(tester, prayerKey(p));
+      expect(
+        r.top < view.top && r.bottom > view.top,
+        isFalse,
+        reason: '${p.name} rule $r cut by the top at ${view.top}',
+      );
+    }
   });
 
   testWidgets("the tray holds Today's list; anytime items get no rows", (
@@ -172,6 +181,23 @@ void main() {
       );
       expect(find.text(name), findsOneWidget, reason: '$name only in tray');
     }
+  });
+
+  testWidgets('21:00: an item moved onto the list shows once, as its row', (
+    tester,
+  ) async {
+    final s = await pump(tester, h: 21, m: 0);
+    // Season cards replace timed habits in the evening: Qiyam joins the list.
+    expect(
+      s.queue.todaysList.habits.map((e) => e.ref),
+      contains(item('qiyam')),
+    );
+    expect(find.byKey(rowKey(key(item('qiyam')))), findsOneWidget);
+    expect(find.text('Qiyam'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(trayKey), matching: find.text('Qiyam')),
+      findsNothing,
+    );
   });
 
   for (final (lang, name, words) in [

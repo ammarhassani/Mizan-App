@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +14,7 @@ import 'package:mizan_prototype/sky.dart';
 import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 
-import 'now_screen_test.dart' show loadFonts;
+import 'now_screen_test.dart' show loadContent, loadFonts;
 import 'sky_test.dart' show contrast;
 
 Key knob(String name, [Object? v]) => ValueKey('knob:$name${v ?? ''}');
@@ -23,23 +22,7 @@ Key knob(String name, [Object? v]) => ValueKey('knob:$name${v ?? ''}');
 void main() {
   setUpAll(() async {
     initEngineTimeZones();
-    fixtureSeasons = SeasonPack.fromJsonList([
-      for (final f in Directory('assets/content/seasons').listSync())
-        if (f.path.endsWith('.json'))
-          for (final j in jsonDecode((f as File).readAsStringSync()) as List)
-            (j as Map).cast<String, Object?>(),
-    ]);
-    fixturePaths = {
-      for (final f in Directory('assets/content/paths').listSync())
-        if (f.path.endsWith('.json'))
-          for (final p in [
-            PathDef.fromJson(
-              jsonDecode((f as File).readAsStringSync())
-                  as Map<String, Object?>,
-            ),
-          ])
-            p.id: p,
-    };
+    loadContent();
     await loadFonts();
   });
 
@@ -132,6 +115,27 @@ void main() {
     await tapKnob(tester, knob('locale', 'en'));
     await tester.pumpAndSettle();
     expect(dir(tester), TextDirection.ltr);
+  });
+
+  testWidgets('in Arabic the knobs sheet itself is right to left', (
+    tester,
+  ) async {
+    await pumpApp(tester, PrototypeSettings(lang: Lang.ar));
+    await tester.tap(find.byTooltip(const S(Lang.ar).knobsTitle));
+    await tester.pumpAndSettle();
+    expect(
+      Directionality.of(tester.element(find.byType(KnobsPanel))),
+      TextDirection.rtl,
+    );
+  });
+
+  testWidgets('the knobs panel shows numbers in the chosen digits', (
+    tester,
+  ) async {
+    await pumpApp(tester, PrototypeSettings()..setDigits(true));
+    await openPanel(tester);
+    expect(find.text('٢٤'), findsOneWidget); // corner radius
+    expect(find.text('24'), findsNothing);
   });
 
   testWidgets('long-pressing the banner opens the panel too', (tester) async {

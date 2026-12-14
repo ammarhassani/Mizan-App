@@ -10,15 +10,16 @@ import 'package:flutter/material.dart';
 /// The six skies of a Mizan day. Boundaries: `skyPeriodAt` in sky.dart.
 enum SkyPeriod { preDawn, sunrise, day, afternoon, dusk, night }
 
-/// The silhouette a kind draws, so kind never rests on color alone.
-enum KindShape { arch, bar, capsule, leaf, tick }
+/// The silhouette a kind draws, so kind never rests on color alone. No
+/// kind is a check: a check means done, and an open task is not.
+enum KindShape { arch, bar, capsule, leaf, flag }
 
 enum MizanKind {
   prayer(KindShape.arch, Icons.mosque_outlined),
   axiom(KindShape.bar, Icons.work_outline),
   intake(KindShape.capsule, Icons.medication_outlined),
   habit(KindShape.leaf, Icons.eco_outlined),
-  task(KindShape.tick, Icons.task_alt);
+  task(KindShape.flag, Icons.flag_outlined);
 
   const MizanKind(this.shape, this.icon);
   final KindShape shape;

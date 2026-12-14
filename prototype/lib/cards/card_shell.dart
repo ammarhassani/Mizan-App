@@ -565,14 +565,18 @@ class _MarkPainter extends CustomPainter {
             line,
           )
           ..drawLine(Offset(w * .15, h * .85), Offset(w * .55, h * .45), line);
-      case KindShape.tick:
-        canvas.drawPath(
-          Path()
-            ..moveTo(w * .14, h * .52)
-            ..lineTo(w * .4, h * .76)
-            ..lineTo(w * .86, h * .26),
-          line,
-        );
+      case KindShape.flag:
+        // A pennant on its pole: something marked to do.
+        canvas
+          ..drawLine(Offset(w * .26, h * .9), Offset(w * .26, h * .1), line)
+          ..drawPath(
+            Path()
+              ..moveTo(w * .26, h * .12)
+              ..lineTo(w * .84, h * .32)
+              ..lineTo(w * .26, h * .52)
+              ..close(),
+            fill,
+          );
       case null:
         canvas.drawPath(
           Path.combine(
