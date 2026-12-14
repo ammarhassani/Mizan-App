@@ -84,19 +84,9 @@ List<SeasonCard> seasonCardsFor(
     final target = c.night ? mizanDay.addDays(1) : mizanDay;
     final h = clock.hijriDaytime(target);
     if (!applies(c, target, h)) continue;
-    // A night fast yields to a higher-layer day fast on its target day: no
-    // voluntary suhoor before a Ramadan day (R86).
-    if (c.night &&
-        c.isFast &&
-        pack.cards.any(
-          (d) =>
-              d.isFast &&
-              !d.night &&
-              d.layer.index > c.layer.index &&
-              applies(d, target, h),
-        )) {
-      continue;
-    }
+    // Ramadan's obligatory fast makes a voluntary-fast intention card wrong;
+    // before any other fast, suhoor still serves (R86).
+    if (c.night && c.isFast && h.isRamadan) continue;
     final optional =
         c.isFast &&
         coverageForFastCard(target, periods, clock) == Coverage.optional;

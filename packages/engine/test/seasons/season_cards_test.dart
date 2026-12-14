@@ -149,6 +149,14 @@ void main() {
     expect(ids(cards(const CivilDate(2027, 2, 14))), contains('ramadan_fast'));
   });
 
+  test('suhoor_monday stays before an Ayyam al-Beed Monday (R86)', () {
+    const sun = CivilDate(2027, 8, 15);
+    expect(sun.weekday, DateTime.sunday);
+    expect(clock.hijriDaytime(sun.addDays(1)), const HijriDate(1449, 3, 14));
+    expect(ids(cards(sun.addDays(1))), contains('ayyam_al_beed'));
+    expect(ids(cards(sun)), contains('suhoor_monday'));
+  });
+
   group('states', () {
     const mon = CivilDate(2027, 4, 12);
     StatePeriod p(StateType t) => StatePeriod(
