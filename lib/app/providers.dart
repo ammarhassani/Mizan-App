@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -10,6 +13,7 @@ import '../data/db/database.dart';
 import '../data/repos/event_log.dart';
 import '../data/repos/item_repository.dart';
 import '../data/repos/settings_repository.dart';
+import '../services/backup_service.dart';
 import '../services/flutter_notification_platform.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
@@ -34,10 +38,44 @@ Duration? appRetry(int count, Object error) =>
     ? null
     : ProviderContainer.defaultRetry(count, error);
 
-/// Overridden with the opened database in main() and in tests.
-final databaseProvider = Provider<MizanDatabase>(
-  (ref) => throw UnimplementedError('override databaseProvider'),
+/// `mizan.sqlite`, resolved and prepared ([prepareDatabaseFile]) by boot.
+final databaseFileProvider = Provider<File>(
+  (ref) => throw UnimplementedError('override databaseFileProvider'),
 );
+
+/// Holds exports only: [BackupService.deleteAll] empties it.
+final exportDirProvider = Provider<Directory>(
+  (ref) => throw UnimplementedError('override exportDirProvider'),
+);
+
+/// Opens a connection to a database file; tests use a NativeDatabase.
+final databaseExecutorProvider = Provider<QueryExecutor Function(File)>(
+  (ref) => openDatabaseFile,
+);
+
+/// The live database. Invalidating it (after an import swapped the file)
+/// closes this connection and opens the file afresh; everything built on it
+/// rebuilds.
+final databaseProvider = Provider<MizanDatabase>((ref) {
+  final db = MizanDatabase(
+    ref.watch(databaseExecutorProvider)(ref.watch(databaseFileProvider)),
+  );
+  ref.onDispose(db.close);
+  return db;
+});
+
+final backupServiceProvider = Provider((ref) {
+  final file = ref.watch(databaseFileProvider);
+  return BackupService(
+    db: () => ref.read(databaseProvider),
+    dbFile: file,
+    outDir: ref.watch(exportDirProvider),
+    reopen: () async {
+      await prepareDatabaseFile(file);
+      ref.invalidate(databaseProvider);
+    },
+  );
+});
 
 // ponytail: the zone is cosmetic: the engine normalizes every instant to the
 // location's zone (R79), and the Now queue converts `now` to it.
@@ -97,9 +135,10 @@ final dayContextLoaderProvider = FutureProvider<DayContextLoader>((ref) async {
   );
 }, retry: appRetry);
 
-/// The device's IANA time zone. The app calls [onResume] when it comes
-/// back (a border may have been crossed): the clock re-ticks and a
-/// device-following saved location is refreshed.
+/// The device's IANA time zone. Bootstrap calls [onResume] when the app
+/// comes back (a border may have been crossed): the clock re-ticks, a
+/// device-following saved location is refreshed, and the notifications are
+/// rescheduled.
 class DeviceTimeZone extends AsyncNotifier<String> {
   @override
   Future<String> build() async =>

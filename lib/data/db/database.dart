@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 part 'database.g.dart';
@@ -114,11 +113,10 @@ Future<void> restorePreImportIfMissing(File db) async {
   if (!db.existsSync() && pre.existsSync()) await pre.rename(db.path);
 }
 
-/// Opens `mizan.sqlite` in the application support directory, backing it up
-/// first if the schema is about to be migrated.
-Future<MizanDatabase> openMizanDatabase() async {
-  final dir = await getApplicationSupportDirectory();
-  final file = File('${dir.path}/mizan.sqlite');
+/// Gets the database file ready to open, at boot and again before reopening
+/// after an import: finishes a crashed import, drops an abandoned import
+/// temp file, and backs the file up if its schema is about to be migrated.
+Future<void> prepareDatabaseFile(File file) async {
   await restorePreImportIfMissing(file);
   final tmp = File('${file.path}.import-tmp'); // abandoned import
   if (tmp.existsSync()) tmp.deleteSync();
@@ -129,10 +127,11 @@ Future<MizanDatabase> openMizanDatabase() async {
       mizanSchemaVersion,
     );
   }
-  return MizanDatabase(
-    driftDatabase(
-      name: 'mizan',
-      native: DriftNativeOptions(databasePath: () async => file.path),
-    ),
-  );
 }
+
+/// A connection to [file] on drift's background isolate, opened on the first
+/// query.
+QueryExecutor openDatabaseFile(File file) => driftDatabase(
+  name: 'mizan',
+  native: DriftNativeOptions(databasePath: () async => file.path),
+);
