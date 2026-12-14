@@ -196,12 +196,12 @@ A vertical timeline of the whole Mizan day (Fajr → Fajr), reachable from every
 - **Top level, always.** A prayer is never hidden by, merged into, or ranked below anything else. It cuts axioms (§6.5) and leads the Now queue whenever its window is open.
 - Offline calculation with `adhan_dart`; settings: calculation method, Asr method (Shafi'i/Hanafi), high-latitude rule, per-prayer minute offsets, Hijri offset. Defaults chosen from location (Umm al-Qura in KSA, etc.).
 - Location from device GPS (works offline) or manual pick from a **bundled city list** (no network geocoding).
-- **Windows, not points.** A prayer card is valid from its start until the next prayer's start (Isha until Fajr; Fajr until sunrise). **No "late" label inside a valid window** (Abu Dawud 393, Muslim 612).
+- **Windows, not points.** A prayer card is valid from its start until the next prayer's start (Fajr until sunrise), except: **Isha until midnight**, halfway between sunset and the next Fajr (Muslim 612, «إلى نصف الليل»; fiqh D1); and **Asr's chosen time ends when an object's shadow is twice its length**, plus its noon shadow (the Jibril hadith's second day, Abu Dawud 393; fiqh D9, owner's choice), which does not apply with the Hanafi Asr setting because Asr starts there. Past midnight or past Asr's chosen end the prayer is still owed, so the card stays until Fajr or Maghrib, neutral: no "late" word, no red, no shame copy. A prayer logged then counts as made up, not within window. **No "late" label inside a valid window** (Abu Dawud 393, Muslim 612).
 - Logging prayers is **on by default, private**, with a setting "Use prayers as anchors only — don't log them".
 - **Made-up prayer** (after sleeping or forgetting) logs as made-up and counts (Muslim 684).
-- **Jumu'ah:** on Fridays the Dhuhr card becomes Jumu'ah, with a user choice to keep it as Dhuhr.
+- **Jumu'ah:** on Fridays the Dhuhr card becomes Jumu'ah, with a user choice to keep it as Dhuhr. Travelling on the road, Friday shows Dhuhr; staying in a city, it shows Jumu'ah (fiqh D2). Asr is never combined with Jumu'ah.
 - **Adhan notification** per prayer, user-controlled (§6.14). Adhan audio files from the old app may be reused if licensing allows (builder to check).
-- **Excused**, **Sick** and **Travelling** state periods (§6.9.1). While travelling, combining Dhuhr+Asr and Maghrib+Isha follows the madhhab setting (Hanafi: no combining except at Arafah and Muzdalifah); a prayer prayed inside the combined window logs as within its window, not made-up.
+- **Excused**, **Sick** and **Travelling** state periods (§6.9.1). Travelling has two modes, asked once when it is switched on and changeable any time (fiqh D2): **On the road** combines Dhuhr+Asr and Maghrib+Isha per the madhhab setting (Hanafi: no combining except at Arafah and Muzdalifah); **Staying in a city** keeps normal windows, with no combining. A prayer prayed inside the combined window logs as within its window, not made-up; the combined windows end where Asr's chosen time and Isha end. While travelling, Dhuhr, Asr and Isha cards note "2 rak'ahs" (fiqh D3). By default (Ibn Baz) a stay planned for more than 4 days counts as resident, so nothing is shortened; a setting offers Ibn Uthaymeen's view, with no day limit.
 - **No headline prayer streak.** Rolling "within window" consistency appears only inside the evening muhasabah (§6.13).
 - **Voluntary prayers** (rawatib, Duha, Qiyam) are **habits** timed relative to prayers and must never be suggested in the disliked times (Bukhari 586, Muslim 831). The old `NawafilConfig.json` is the starting reference for nawafil timing and is ported into content.
 
@@ -260,7 +260,7 @@ A vertical timeline of the whole Mizan day (Fajr → Fajr), reachable from every
   - **Reserves are per habit** (each habit has its own 2), matching how emergency reserves were tested (per goal).
 - **Streaks** exist for voluntary worship (private) and life habits, in natural units. No other kind has streaks.
 - **Four grace layers** (report §4 — a synthesis, not a tested design):
-  1. **State periods** — Excused, Sick, Travelling (§6.9.1). Unlimited, neutral, freeze runs, ask no reason, never shown in any summary. Reward of a regular deed continues during illness or travel (Bukhari 2996) — shown as the reason.
+  1. **State periods** — Excused, Sick, Travelling (§6.9.1). Unlimited, neutral, freeze runs, ask no reason, never shown in any summary. The reason shown is the hadith itself, quoted rather than promised in the app's voice: «إذا مرض العبد أو سافر كتب الله له مثل ما كان يعمل مقيمًا صحيحًا» (Bukhari 2996). It covers deeds the user already did regularly. For Excused it is worded as a hope, «يُرجى» (Ibn Baz). It is never shown as a reason to skip deeds while travelling (fiqh D8).
   2. **Sunnah make-up windows** — a night wird missed through sleep can be made up between Fajr and Dhuhr with full credit (Muslim 747). "Intended but missed" can be acknowledged (Ibn Majah 1344) but never auto-credits.
   3. **Emergency reserves** — at most **2** per habit, free, visible from the start, applied **automatically** so a run never visibly breaks, refilling at each new Hijri month. Tunable.
   4. **Welcome back** — the first completion after a gap gets the warmest moment in the app; no backlog; no count of misses.
@@ -271,9 +271,9 @@ A state is a **period** the user switches on (from the Now screen's overflow or 
 
 | State | Default scope | Prayer cards | Fast / season cards | Other items |
 |---|---|---|---|---|
-| **Excused** (every user, no gender question; covers menstruation and postpartum, Muslim 335) | Obligatory prayers, fasts, voluntary prayer habits | Hidden. Prayer **times still act as anchors**, so items timed "after Asr" still appear | Fast cards hidden; missed Ramadan fasts noted privately for later make-up | Other worship (dhikr, dua, listening) and life habits continue unless added. Quran recitation follows a setting, because scholars differ |
+| **Excused** (every user, no gender question; covers menstruation and postpartum, Muslim 335) | Obligatory prayers, fasts, voluntary prayer habits | Hidden. Prayer **times still act as anchors**, so items timed "after Asr" still appear | Fast cards hidden; missed Ramadan fasts noted privately for later make-up | Other worship (dhikr, dua, listening) and life habits continue unless added. Quran recitation follows a setting, which says what the scholars say: reciting from memory is allowed; Ibn Uthaymeen prefers it only for a need and counts the daily wird as one; the mushaf is not touched directly, but may be held through gloves (Ibn Baz) (fiqh D8) |
 | **Sick** | Life habits, voluntary worship, axioms | Shown (the obligation remains) | Fasting optional | Intake and tasks continue |
-| **Travelling** | Nothing frozen by default | Shown with combined windows per madhhab (§6.4) | Fasting optional | Continue; user can add items |
+| **Travelling** | Nothing frozen by default | Shown. On the road: combined windows per madhhab. Staying in a city: normal windows and Jumu'ah (§6.4) | Fasting optional | Continue; user can add items |
 
 Travelling is switched on manually in M1; suggesting it from a location change is later.
 
@@ -289,7 +289,7 @@ Travelling is switched on manually in M1; suggesting it from a location change i
 
 ### 6.11 Seasons (Hijri content engine)
 
-- **Weekly:** Jumu'ah (Friday card, Surat al-Kahf reading card, salawat), Monday/Thursday fasts (Tirmidhi 747).
+- **Weekly:** Jumu'ah (Friday card, Surat al-Kahf reading card from Friday Fajr until Friday Maghrib (fiqh D4), salawat), Monday/Thursday fasts (Tirmidhi 747).
 - **Monthly:** new-moon card, Ayyam al-Beed (13–15; Tirmidhi 761), monthly recap.
 - **Annual:** Ramadan (daily fast card, taraweeh, Quran khatma plan sized to the user's floor, last ten nights), Eid, six days of Shawwal (Muslim 1164), first ten of Dhul Hijjah (Bukhari 969), Day of Arafah, Ashura with the 9th (Muslim 1134), and others the content team adds.
 - **Season tracks** are free, finishable with normal effort, never expire forever, re-run every year, and close with a recap and a bridge to the next goal. "This Ramadan vs last Ramadan" uses the event log.
@@ -297,7 +297,7 @@ Travelling is switched on manually in M1; suggesting it from a location change i
 - **Eid taper:** on Eid day, a card offers to keep **one** Ramadan habit at a smaller dose, alongside the Shawwal six-fasts tracker (report §5).
 - **Fresh starts:** "New chapter" cards at the start of a Hijri month or season are shown to **lapsed** users. Users mid-run see seasons add chapters without wiping anything. No "restart when Ramadan comes" teasers weeks ahead; a short preview a few days before is fine.
 - **Seasonal cards replace, not stack:** on an already-full day they take the place of lower-priority timed habit cards rather than adding to the queue.
-- **Fiqh guards (must be tested):** no fast cards on the two Eids (Bukhari 1990) or days of Tashriq (Muslim 1141) — which suppresses Ayyam al-Beed on 13 Dhul Hijjah; never prompt a Friday-only fast (Bukhari 1985); respect the Hijri offset; mark "scholars differ" where narrations conflict (e.g. fasting the first nine of Dhul Hijjah: Abu Dawud 2437 vs Muslim 1176).
+- **Fiqh guards (must be tested):** no fast cards on the two Eids (Bukhari 1990) or days of Tashriq (Muslim 1141) — which suppresses Ayyam al-Beed on 13 Dhul Hijjah; never prompt a Friday-only fast (Bukhari 1985); from 16 Sha'ban to the month's end, Monday/Thursday fast and suhoor cards only for a user who already keeps that fast (Ibn Baz; fiqh D5); respect the Hijri offset; mark "scholars differ" only where the allowed scholars differ. Fasting the first nine of Dhul Hijjah is recommended (Bukhari 969, Abu Dawud 2437; fiqh D7), not "scholars differ".
 - **State interplay:** no fast prompts while Excused; fasting cards optional while Sick or Travelling.
 
 ### 6.12 Tasks

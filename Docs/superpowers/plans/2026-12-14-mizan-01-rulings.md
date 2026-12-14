@@ -58,7 +58,7 @@ Result: `packages/engine` has 251 tests passing, and `dart analyze` and `flutter
 | # | Ruling | Cost if wrong |
 |---|---|---|
 | R39 / R89 | Season JSON schema. Parsers reject unknown keys (except `x-review`) and require `isFast` and `night` explicitly. Worship paths tagged quran or fast must declare ceilings. | Content typos fail loudly instead of silently disabling fiqh guards. |
-| R40 | References were added for seed cards the plan left without one: Kahf "Sahih al-Jami 6470", Ramadan "Quran 2:183", last ten "Bukhari 2017", Eid taper "Muslim 1164", Arafah "Muslim 1162", new moon "Tirmidhi 3451", suhoor "Bukhari 1923". Every seed card is marked `x-review: scholar`. | Fixed in scholar review (plan 05 / release gate). |
+| R40 | References were added for seed cards the plan left without one: Kahf "Sahih al-Jami 6470", Ramadan "Quran 2:183", last ten "Bukhari 2017", Eid taper "Muslim 1164", Arafah "Muslim 1162", new moon "Tirmidhi 3451", suhoor "Bukhari 1923". Every seed card is marked `x-review: scholar`. **Superseded:** the references are now those of fiqh decisions D6 and D7 ([decisions](../../fiqh/2026-12-14-decisions.md)). | Fixed in scholar review (plan 05 / release gate). |
 | R41 / R42 / R86 | Suhoor and intention cards are fast prompts that target the next day: hidden while Excused, and dropped when the next day is a forbidden fast day or in Ramadan. | — |
 | R43 / R82 | The fresh-start card is shown only to lapsed users: no habit activity in 7 days, at least one ever, and no state period in that window. | — |
 | R44 | Shawwal six counts completions within the Hijri month. | — |
@@ -75,7 +75,7 @@ Result: `packages/engine` has 251 tests passing, and `dart analyze` and `flutter
 | R51 | During an axiom, other timed items wait until it ends. An item whose window closes inside the axiom is dropped quietly, with no event written. | — |
 | R52 | A season card on a full day with no habit card left to replace is still added. | One extra card on rare days. |
 | R63 | Combined prayers while travelling are shown in prayer order (Dhuhr before Asr). | — |
-| R65 | No Jumu'ah card while travelling; it shows as Dhuhr. **Flagged for scholar review.** | Fiqh. |
+| R65 | No Jumu'ah card while travelling; it shows as Dhuhr. **Flagged for scholar review.** **Superseded by fiqh D2:** on the road Friday shows Dhuhr; staying in a city it shows Jumu'ah ([decisions](../../fiqh/2026-12-14-decisions.md)). | Fiqh. |
 | Kept | A timed task card's deadline is its occurrence end (time plus grace). The UI shows the item's own time. | UI must not show the deadline as the appointment time. |
 
 ## Facts, stats, notifications
