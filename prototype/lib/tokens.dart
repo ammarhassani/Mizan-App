@@ -105,9 +105,13 @@ class MizanPalette {
   /// [inkSoft] there is under 4.5:1 in the light theme.
   final Color ink, inkSoft;
 
-  /// One primary action at a time, and the focus ring; text on it.
+  /// One primary action at a time; text on it.
   final Color accent, onAccent;
   final Map<SkyPeriod, SkyStop> sky;
+
+  /// The keyboard focus ring: [accent] on a light wall, [ink] on the night
+  /// wall, where the accent is under 3:1.
+  Color get focus => wall.computeLuminance() < 0.2 ? ink : accent;
 
   Map<String, Object?> toJson() => {
     'wall': _hex(wall),

@@ -341,7 +341,7 @@ class _NowScreenState extends State<NowScreen>
                               Tap(
                                 key: knobsKey,
                                 onTap: knobs,
-                                focus: look.accent,
+                                focus: look.focus,
                                 builder: (_, down) => Semantics(
                                   label: s.knobsTitle,
                                   child: SizedBox.square(

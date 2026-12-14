@@ -158,7 +158,7 @@ class SunBand extends StatelessWidget {
                     child: Tap(
                       key: tickKey(p),
                       onTap: () => onTick(p),
-                      focus: look.accent,
+                      focus: look.focus,
                       radius: t.radius,
                       builder: (_, down) => Center(
                         child: Text(

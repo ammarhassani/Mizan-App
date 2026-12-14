@@ -212,7 +212,7 @@ Widget listRow(
       ? row
       : Tap(
           onTap: onTap,
-          focus: look.accent,
+          focus: look.focus,
           radius: look.t.radius,
           builder: (_, _) => row,
         );

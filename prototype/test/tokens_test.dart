@@ -103,6 +103,8 @@ void main() {
           greaterThanOrEqualTo(3),
           reason: why,
         );
+        // The keyboard focus ring: WCAG non-text, 3:1 on the wall.
+        expect(contrast(p.focus, p.wall), greaterThanOrEqualTo(3), reason: why);
       }
     }
   });

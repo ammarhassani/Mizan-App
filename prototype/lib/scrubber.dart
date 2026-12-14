@@ -116,7 +116,7 @@ class ScrubberBar extends StatelessWidget {
               sunset: share(day.start[PrayerId.maghrib]!),
               ink: look.ink,
               soft: look.muted,
-              focus: look.accent,
+              focus: look.focus,
               label: look.s.timeOfDay,
               valueText: look.s.hm(s.now),
               laterText: look.s.hm(clamp(s.now.add(step))),

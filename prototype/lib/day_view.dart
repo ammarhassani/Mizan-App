@@ -221,7 +221,7 @@ class _Header extends StatelessWidget {
       Tap(
         key: backKey,
         onTap: () => Navigator.maybePop(context),
-        focus: look.accent,
+        focus: look.focus,
         radius: look.t.radius,
         builder: (_, down) => Semantics(
           label: look.s.back,

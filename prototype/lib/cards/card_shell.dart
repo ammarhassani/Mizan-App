@@ -35,6 +35,7 @@ class Look {
   Color get ink => pal.ink;
   Color get muted => pal.inkSoft;
   Color get accent => pal.accent;
+  Color get focus => pal.focus;
 
   /// The lip of a cut where the light catches it. Derived, not a seventh
   /// token: by day the palest plaster there is (onAccent, the near-white of
@@ -158,7 +159,7 @@ class Look {
       // A chosen choice is sunk and outlined in ink: at night the sunk face
       // is lighter than a raised one, so depth alone would not tell.
       edge: sunk ?? false ? ink : muted,
-      focus: pal.accent,
+      focus: pal.focus,
       radius: t.radius,
       minHeight: small ? 44 : 52,
       sunk: sunk,
@@ -176,7 +177,7 @@ class Look {
       Tap(
         key: key,
         onTap: onTap,
-        focus: pal.accent,
+        focus: pal.focus,
         radius: t.radius,
         builder: (context, down) => ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),

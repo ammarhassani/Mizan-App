@@ -36,7 +36,7 @@ Two walls (light, dark) and one accent. The sky colours already in the prototype
 | `wallShade` | `#CDB48E` | `#2E251C` | Carved recesses, pressed state, panels |
 | `ink` | `#2B2016` palm-wood brown | `#EEDFC6` lamp-lit plaster | Text, marks |
 | `inkSoft` | `#5E4C39` | `#B3A189` | Secondary text |
-| `accent` | `#2F3C86` Asiri/Sadu indigo | `#4B5BB5` | One primary action at a time; focus ring |
+| `accent` | `#2F3C86` Asiri/Sadu indigo | `#4B5BB5` | One primary action at a time; the focus ring by day (at night the ring is `ink`, because the accent is under 3:1 on the night wall) |
 | `onAccent` | `#F3E9D8` | `#EEDFC6` | Text on accent |
 
 Contrast (WCAG): ink on wall 10.7 and 13.3; inkSoft on wall 5.5 and 6.9; accent on wall 6.7 and 2.9; onAccent on accent 8.3 and 4.6. All text passes AA. At night the accent face alone is under 3:1 on the wall, so every slab, the accent one included, carries an `inkSoft` outline, which is 6.9 against the night wall.

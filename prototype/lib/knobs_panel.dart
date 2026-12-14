@@ -256,7 +256,7 @@ class _KnobsPanelState extends State<KnobsPanel> {
             sunset: 1,
             ink: look.ink,
             soft: look.ink,
-            focus: look.accent,
+            focus: look.focus,
             label: label,
             valueText: shown(value),
             laterText: shown(at(value + step)),
