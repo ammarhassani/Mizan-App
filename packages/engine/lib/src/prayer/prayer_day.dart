@@ -12,6 +12,9 @@ final class PrayerDay {
   final Map<PrayerId, tz.TZDateTime> start;
   final tz.TZDateTime sunrise;
   final tz.TZDateTime nextFajr;
+
+  /// Halfway from sunset to the next Fajr: the end of Isha (D1).
+  final tz.TZDateTime midnight;
   final PrayerSettings settings;
 
   const PrayerDay({
@@ -19,13 +22,16 @@ final class PrayerDay {
     required this.start,
     required this.sunrise,
     required this.nextFajr,
+    required this.midnight,
     required this.settings,
   });
 
   bool get isFriday => date.weekday == DateTime.friday;
 
-  /// A prayer is valid from its start until the next prayer's start.
-  TimeWindow window(PrayerId p, {bool travelling = false}) {
+  /// The prayer's whole time, from its start until the next prayer's start
+  /// (Isha until Fajr). The card stays this long, because the prayer is
+  /// still owed, and items anchored to the prayer follow it.
+  TimeWindow fullWindow(PrayerId p, {bool travelling = false}) {
     final combine = travelling && settings.travelCombining;
     final s = start;
     return switch (p) {
@@ -47,6 +53,19 @@ final class PrayerDay {
       PrayerId.isha when combine => TimeWindow(s[PrayerId.maghrib]!, nextFajr),
       PrayerId.maghrib => TimeWindow(s[PrayerId.maghrib]!, s[PrayerId.isha]!),
       PrayerId.isha => TimeWindow(s[PrayerId.isha]!, nextFajr),
+    };
+  }
+
+  /// The prayer's chosen time: a prayer logged inside it is "within window";
+  /// after it, a log counts as made up. Isha, alone or combined with
+  /// Maghrib, ends at [midnight] (D1).
+  TimeWindow window(PrayerId p, {bool travelling = false}) {
+    final w = fullWindow(p, travelling: travelling);
+    final combine = travelling && settings.travelCombining;
+    return switch (p) {
+      PrayerId.isha => TimeWindow(w.start, midnight),
+      PrayerId.maghrib when combine => TimeWindow(w.start, midnight),
+      _ => w,
     };
   }
 
@@ -146,6 +165,8 @@ PrayerDay? _tryDay(
   for (var i = 1; i < seq.length; i++) {
     if (!seq[i - 1].isBefore(seq[i])) return null;
   }
+  final sunset = conv(t.sunset);
+  final mid = sunset.add(nextFajr.difference(sunset) ~/ 2);
   return PrayerDay(
     date: date,
     start: {
@@ -157,6 +178,9 @@ PrayerDay? _tryDay(
     },
     sunrise: sunrise,
     nextFajr: nextFajr,
+    // ponytail: where a high-latitude rule puts Isha at or past midnight,
+    // Isha keeps its whole time to Fajr rather than an empty window.
+    midnight: mid.isAfter(isha) && mid.isBefore(nextFajr) ? mid : nextFajr,
     settings: s,
   );
 }

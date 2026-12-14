@@ -77,7 +77,8 @@ void main() {
   });
 
   test('windows', () {
-    expect(day.window(PrayerId.isha).end, day.nextFajr);
+    expect(day.window(PrayerId.isha).end, day.midnight);
+    expect(day.fullWindow(PrayerId.isha).end, day.nextFajr);
     expect(day.window(PrayerId.fajr).end, day.sunrise);
     expect(day.window(PrayerId.dhuhr).end, day.start[PrayerId.asr]);
     expect(day.window(PrayerId.maghrib).end, day.start[PrayerId.isha]);
@@ -98,10 +99,14 @@ void main() {
     expect(day.window(PrayerId.asr, travelling: true), TimeWindow(dhuhr, mag));
     expect(
       day.window(PrayerId.maghrib, travelling: true),
-      TimeWindow(mag, day.nextFajr),
+      TimeWindow(mag, day.midnight),
     );
     expect(
       day.window(PrayerId.isha, travelling: true),
+      TimeWindow(mag, day.midnight),
+    );
+    expect(
+      day.fullWindow(PrayerId.isha, travelling: true),
       TimeWindow(mag, day.nextFajr),
     );
     final hanafi = computePrayerDay(
@@ -113,6 +118,32 @@ void main() {
       hanafi.window(PrayerId.asr, travelling: true),
       hanafi.window(PrayerId.asr),
     );
+  });
+
+  test('Isha ends at midnight, halfway from sunset to Fajr (D1)', () {
+    final mag = day.start[PrayerId.maghrib]!; // Umm al-Qura: at sunset
+    final mid = mag.add(day.nextFajr.difference(mag) ~/ 2);
+    expect(day.midnight, mid);
+    expectNear(mid, '23:06');
+    expect(
+      day.window(PrayerId.isha),
+      TimeWindow(day.start[PrayerId.isha]!, mid),
+    );
+    // Still owed until Fajr: the whole time runs on.
+    expect(
+      day.fullWindow(PrayerId.isha),
+      TimeWindow(day.start[PrayerId.isha]!, day.nextFajr),
+    );
+    // From sunset, not from a Maghrib shifted by the method (Dubai: +3).
+    final dubai = computePrayerDay(
+      d,
+      const GeoLocation(25.2048, 55.2708, 'Asia/Dubai'),
+      PrayerSettings.defaults(method: CalcMethod.dubai),
+    );
+    final sunset = dubai.start[PrayerId.maghrib]!.subtract(
+      const Duration(minutes: 3),
+    );
+    expect(dubai.midnight, sunset.add(dubai.nextFajr.difference(sunset) ~/ 2));
   });
 
   test('disliked times', () {
@@ -214,6 +245,9 @@ void main() {
     for (var i = 1; i < seq.length; i++) {
       expect(seq[i - 1].isBefore(seq[i]), isTrue, reason: '$day $loc $seq');
     }
+    // Isha's chosen time is never empty and never outlasts its whole time.
+    expect(p.midnight.isAfter(p.start[PrayerId.isha]!), isTrue);
+    expect(p.midnight.isAfter(p.nextFajr), isFalse);
   }
 
   void sweep(GeoLocation loc, CivilDate from, CivilDate to, HighLatRule rule) {

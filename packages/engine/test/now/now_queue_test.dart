@@ -305,6 +305,33 @@ void main() {
     expect(night.nextPrayerAt, pd().nextFajr);
   });
 
+  test('Isha past midnight stays, neutral, until Fajr (D1)', () {
+    final isha = NowCard(
+      level: Ladder.prayer,
+      ref: ItemRef.prayer(PrayerId.isha),
+      occurrenceKey: occurrenceKey(ItemRef.prayer(PrayerId.isha), d, 0),
+      start: pd().start[PrayerId.isha],
+      deadline: pd().midnight,
+    );
+    expect(queue(t(14, 22), items: []).cards, [isha]);
+    // After midnight it is still owed: same card, its deadline passed.
+    expect(queue(t(15, 0, 30), items: []).cards, [isha]);
+    expect(queue(t(15, 4, 30), items: []).cards, [isha]);
+    // Logged after midnight, it is gone like any logged prayer.
+    final late = ev(
+      t(15, 0, 30),
+      ItemRef.prayer(PrayerId.isha),
+      EventKind.madeUp,
+      key: isha.occurrenceKey,
+    );
+    expect(queue(t(15, 0, 40), items: [], events: [late]).cards, isEmpty);
+    // Fajr's time ends at sunrise: no card after it.
+    expect(
+      queue(pd().sunrise.add(const Duration(minutes: 1)), items: []).cards,
+      isEmpty,
+    );
+  });
+
   test('excused at 16:05: no Asr; Quran hidden only by quranInExcused', () {
     final walk = item('walk', ItemKind.habit, const [
       AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),

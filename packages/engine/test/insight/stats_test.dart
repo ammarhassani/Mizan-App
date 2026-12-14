@@ -301,6 +301,26 @@ void main() {
         const PrayerConsistency(9, 11),
       );
     });
+    test('Isha done after midnight counts as made up, not within (D1)', () {
+      final isha = ItemRef.prayer(PrayerId.isha);
+      PrayerConsistency of(tz.TZDateTime at) => prayerConsistency(
+        PrayerId.isha,
+        today,
+        events: EffectiveEvents([
+          ev('first', isha, EventKind.done, t(12, 19)),
+          ev('x', isha, EventKind.done, at),
+        ]),
+        periods: const [],
+        clock: clock,
+      );
+      // Both are Mizan day 13; midnight there is about 23:06.
+      expect(of(t(13, 22)), const PrayerConsistency(2, 2));
+      expect(
+        of(t(14, 0).add(const Duration(minutes: 30))),
+        const PrayerConsistency(1, 2),
+      );
+    });
+
     test('a new user is judged only since the first event (R77)', () {
       final fajr = ItemRef.prayer(PrayerId.fajr);
       final fiveDays = [

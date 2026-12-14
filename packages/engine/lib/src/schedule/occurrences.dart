@@ -132,7 +132,7 @@ List<Occurrence> expandOccurrences(
         }
         // The prayer's window end, capped at day end; once past it
         // ("Maghrib + 90" = Isha) open until day end.
-        final w = p.window(anchor.prayer, travelling: travelling).end;
+        final w = p.fullWindow(anchor.prayer, travelling: travelling).end;
         final capped = w.isBefore(day.end) ? w : day.end;
         return ordered(s, s.isBefore(capped) ? capped : day.end);
     }

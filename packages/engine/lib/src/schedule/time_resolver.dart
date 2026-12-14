@@ -32,7 +32,7 @@ final class TimeResolver {
   tz.TZDateTime? anchorAt(AnchorRef a, PrayerDay p) => switch (a) {
     PrayerStartAnchor(:final prayer) => p.start[prayer],
     PrayerEndAnchor(:final prayer) =>
-      p.window(prayer, travelling: travelling).end,
+      p.fullWindow(prayer, travelling: travelling).end,
     SunriseAnchor() => p.sunrise,
     AxiomStartAnchor() || AxiomEndAnchor() => axiomAnchor(a),
     // Only valid as an AfterEvent anchor, handled there.

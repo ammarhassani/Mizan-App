@@ -116,7 +116,10 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   for (final p in PrayerId.values) {
     final w = pd.window(p, travelling: travelling);
     final ref = ItemRef.prayer(p);
-    if (!w.contains(now) ||
+    // Past its chosen end (Isha after midnight) the prayer is still owed: the
+    // card stays until its whole time ends, its deadline passed, like
+    // critical intake past its window (D1).
+    if (!pd.fullWindow(p, travelling: travelling).contains(now) ||
         coverageForPrayer(p, day, periods, clock) == Coverage.hidden ||
         events
             .forRef(ref)
