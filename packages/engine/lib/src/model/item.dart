@@ -189,8 +189,9 @@ final class Item {
     } else if (timings.length > 1 && timings.any((t) => t is AnytimeTiming)) {
       errors.add('anytime timing must be the only timing');
     }
-    if (critical && kind != ItemKind.intake)
+    if (critical && kind != ItemKind.intake) {
       errors.add('critical is only for intake');
+    }
     if ((habitClass != null) != (kind == ItemKind.habit)) {
       errors.add('habitClass must be set iff kind is habit');
     }
@@ -205,8 +206,9 @@ final class Item {
         'itemDone anchor only valid as another item\'s afterEvent anchor',
       );
     }
-    if (amountType == AmountType.measure && unit == null)
+    if (amountType == AmountType.measure && unit == null) {
       errors.add('measure needs a unit');
+    }
     if (target != null && target! <= 0) errors.add('target must be > 0');
     final r = repeat;
     final repeatError = switch (r) {
