@@ -14,6 +14,7 @@ import 'cards/season_card.dart';
 import 'cards/task_card.dart';
 import 'cards/todays_list_card.dart';
 import 'cards/welcome_card.dart';
+import 'day_view.dart';
 import 'scrubber.dart';
 import 'sky.dart';
 import 'strings.dart';
@@ -29,7 +30,6 @@ class NowScreen extends StatefulWidget {
     this.lang = Lang.en,
     this.arabicDigits,
     this.bottom,
-    this.onSeeWholeDay,
   });
   final ScrubberState state;
   final MizanTokens tokens;
@@ -40,9 +40,6 @@ class NowScreen extends StatefulWidget {
 
   /// Sits under the cards on its own surface (the scrubber).
   final Widget? bottom;
-
-  /// Null opens a placeholder until the day view exists (Task 4).
-  final VoidCallback? onSeeWholeDay;
 
   @override
   State<NowScreen> createState() => _NowScreenState();
@@ -155,25 +152,17 @@ class _NowScreenState extends State<NowScreen>
     };
   }
 
-  void _seeDay(Look look) {
-    if (widget.onSeeWholeDay case final f?) return f();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Directionality(
-          textDirection: look.s.ar ? TextDirection.rtl : TextDirection.ltr,
-          child: Scaffold(
-            backgroundColor: look.sky.surface,
-            appBar: AppBar(
-              backgroundColor: look.sky.surface,
-              foregroundColor: look.ink,
-              title: look.text(look.s.seeWholeDay, look.t.title),
-            ),
-            body: Center(child: look.text(look.s.dayViewSoon, look.t.body)),
-          ),
-        ),
+  void _seeDay() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DayView(
+        state: widget.state,
+        tokens: widget.tokens,
+        lang: widget.lang,
+        arabicDigits: widget.arabicDigits,
+        bottom: widget.bottom,
       ),
-    );
-  }
+    ),
+  );
 
   Widget _card(NowCard c, DayContext ctx, Look look) {
     final input = CardIn(
@@ -181,7 +170,7 @@ class _NowScreenState extends State<NowScreen>
       ctx,
       look,
       (kind) => _log(look, c.ref, c.occurrenceKey, kind),
-      () => _seeDay(look),
+      _seeDay,
       () => _claimed.add(c.occurrenceKey),
     );
     return switch (c.level) {
@@ -260,7 +249,7 @@ class _NowScreenState extends State<NowScreen>
               _listAside = false;
               _listOpen = true;
             }),
-            onSeeDay: () => _seeDay(look),
+            onSeeDay: _seeDay,
           ),
         ),
       ];

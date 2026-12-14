@@ -141,8 +141,84 @@ class S {
   String get newDay => _('New day.', 'يوم جديد.');
   String get bismillah => _('Bismillah.', 'بسم الله.');
   String get begin => _("Let's begin", 'لنبدأ');
-  String get dayViewSoon =>
-      _('The day view comes next.', 'عرض اليوم في الخطوة القادمة.');
+
+  // Day view (spec §6.3).
+  String weekday(CivilDate d) => _(
+    const [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ][d.weekday - 1],
+    const [
+      'الإثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ][d.weekday - 1],
+  );
+  String date(CivilDate d) => '${weekday(d)} ${n(d.day)} ${_month(d.month)}';
+  String _month(int m) => _(
+    const [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ][m - 1],
+    const [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ][m - 1],
+  );
+
+  /// After midnight the Mizan day goes on until Fajr. Never "ليلة الإثنين":
+  /// in Arabic that is the night before Monday.
+  String stillDay(CivilDate d) =>
+      _('Night, still ${weekday(d)}', 'الليل، وما زال يوم ${weekday(d)}');
+  String get sunrise => _('Sunrise', 'الشروق');
+  String get now => _('Now', 'الآن');
+  String get back => _('Back', 'رجوع');
+  String breakUntil(DateTime t) =>
+      _('Break until ${hm(t)}', 'استراحة حتى ${hm(t)}');
+
+  // An item's timing in words, for the day view's sheet.
+  String then(String a, String b) => _('$a · $b', '$a، $b');
+  String untilPrayer(PrayerId p) => _('until ${prayer(p)}', 'حتى ${prayer(p)}');
+  String windowSpan(DateTime a, DateTime b) =>
+      _('Window ${hm(a)}–${hm(b)}', 'بين ${hm(a)} و${hm(b)}');
+  String fixedAt(DateTime a, int? minutes) => minutes == null
+      ? _('Fixed ${hm(a)}', 'الساعة ${hm(a)}')
+      : _(
+          'Fixed ${hm(a)} · ${n(minutes)} min',
+          'الساعة ${hm(a)} لمدة ${n(minutes)} دقيقة',
+        );
+  String fromTo(DateTime a, DateTime b) =>
+      _('From ${hm(a)} to ${hm(b)}', 'من ${hm(a)} إلى ${hm(b)}');
+  String get anytimeToday => _('Anytime today', 'في أي وقت اليوم');
 
   // The completion moment (spec §6.10).
   String get alhamdulillah => _('Alhamdulillah', 'الحمد لله');
