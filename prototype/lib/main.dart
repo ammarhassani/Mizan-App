@@ -7,6 +7,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'fixture.dart';
 import 'scrubber.dart';
+import 'sky.dart';
+import 'tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,9 +28,25 @@ Future<void> main() async {
 class PrototypeApp extends StatelessWidget {
   const PrototypeApp({super.key});
   @override
-  Widget build(BuildContext context) =>
-      MaterialApp(title: 'Mizan prototype', home: const _Home());
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Mizan prototype',
+    theme: _theme(Brightness.light),
+    darkTheme: _theme(Brightness.dark),
+    home: const _Home(),
+  );
 }
+
+// ponytail: one tokens instance until the knobs panel (Task 5) owns it.
+final _tokens = MizanTokens.defaults();
+
+ThemeData _theme(Brightness b) => ThemeData(
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: _tokens.palette(b).kinds[MizanKind.prayer]!,
+    brightness: b,
+  ),
+  fontFamily: _tokens.latinFont,
+  fontFamilyFallback: [_tokens.arabicFont],
+);
 
 class _Home extends StatefulWidget {
   const _Home();
@@ -44,15 +62,68 @@ class _HomeState extends State<_Home> {
     listenable: s,
     builder: (context, _) {
       final q = s.queue;
+      final sky = skyAt(
+        s.now,
+        fixtureClock.prayerDay(fixtureClock.mizanDayOf(s.now)),
+        brightness: Theme.of(context).brightness,
+        intensity: _tokens.skyIntensity,
+      );
+      // Text never sits on the sky: only on surfaces.
+      Widget surface(Widget child) => Material(
+        color: sky.surface,
+        borderRadius: BorderRadius.circular(_tokens.cardRadius),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
       return Scaffold(
-        appBar: AppBar(title: Text('Now ${_hm(s.now)}')),
-        body: ListView(
-          children: [
-            for (final c in q.cards)
-              ListTile(title: Text(c.ref.key), subtitle: Text(c.level.name)),
-          ],
+        body: AnimatedContainer(
+          duration: _tokens.slow,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topCenter,
+              end: AlignmentDirectional.bottomCenter,
+              colors: [sky.top, sky.bottom],
+            ),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsetsDirectional.all(_tokens.space(4)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: surface(
+                      ListView(
+                        shrinkWrap: true,
+                        children: [
+                          ListTile(
+                            textColor: sky.onSurface,
+                            title: Text(
+                              'Now ${_hm(s.now)}',
+                              style: TextStyle(
+                                fontSize: _tokens.title.size,
+                                height: _tokens.title.latinHeight,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          for (final c in q.cards)
+                            ListTile(
+                              textColor: sky.onSurface,
+                              title: Text(c.ref.key),
+                              subtitle: Text(c.level.name),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: _tokens.space(3)),
+                  surface(_Scrubber(s)),
+                ],
+              ),
+            ),
+          ),
         ),
-        bottomNavigationBar: _Scrubber(s),
       );
     },
   );
