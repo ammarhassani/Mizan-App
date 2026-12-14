@@ -1,10 +1,7 @@
 @Tags(['capture'])
 library;
 
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:mizan_prototype/day_view.dart';
@@ -25,14 +22,6 @@ void main() {
     initEngineTimeZones();
     loadContent();
     await loadFonts();
-    // The icon font, so tune / restart icons are not boxes.
-    final icons = File(
-      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-    );
-    await (FontLoader(
-          'MaterialIcons',
-        )..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync()))))
-        .load();
   });
 
   void taken(ScrubberState s, int dose) => s.log(

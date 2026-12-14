@@ -32,12 +32,12 @@ In the knobs panel, tap Export. Either Copy and paste it to Claude, or (on Chrom
 
 Phone size, real fonts. Each state in English and Arabic, light and dark.
 
-How these screenshots were made: the build machine (Windows) had no iPhone simulator or Android emulator. So the 36 images are drawn by the app's own test renderer at phone size with the real fonts. The Chrome screenshot is the one live run, taken before the latest changes. The app has not yet been run on an iPhone or an Android phone, so please try it on your phone or the Mac.
+How these screenshots were made: the build machine (Windows) had no iPhone simulator or Android emulator. So the 36 images are drawn by the app's own test renderer at phone size with the real fonts. The app has not yet been run on an iPhone or an Android phone, so please try it on your phone or the Mac.
 
 | State | English light | English dark | Arabic light | Arabic dark |
 |---|---|---|---|---|
 | 08:05, the morning medicine is due | [en light](screens/0805-critical-en-light.png) | [en dark](screens/0805-critical-en-dark.png) | [ar light](screens/0805-critical-ar-light.png) | [ar dark](screens/0805-critical-ar-dark.png) |
-| 10:30, the 08:00 dose was never answered: the quiet "Missed dose?" card | [en light](screens/missed-dose-en-light.png) | [en dark](screens/missed-dose-en-dark.png) | [ar light](screens/missed-dose-ar-light.png) | [ar dark](screens/missed-dose-ar-dark.png) |
+| 10:30, the 08:00 dose was never answered: the quiet "Did you take the 08:00 dose?" card | [en light](screens/missed-dose-en-light.png) | [en dark](screens/missed-dose-en-dark.png) | [ar light](screens/missed-dose-ar-light.png) | [ar dark](screens/missed-dose-ar-dark.png) |
 | 12:00, Dhuhr during the work break | [en light](screens/1200-dhuhr-break-en-light.png) | [en dark](screens/1200-dhuhr-break-en-dark.png) | [ar light](screens/1200-dhuhr-break-ar-light.png) | [ar dark](screens/1200-dhuhr-break-ar-dark.png) |
 | 13:30, Today's list open at work: two items ticked, water at 1.25 of 3 L | [en light](screens/list-open-en-light.png) | [en dark](screens/list-open-en-dark.png) | [ar light](screens/list-open-ar-light.png) | [ar dark](screens/list-open-ar-dark.png) |
 | 16:05, after work: Asr prayed and the morning dose taken, so the Doctor appointment is up | [en light](screens/1605-after-work-en-light.png) | [en dark](screens/1605-after-work-en-dark.png) | [ar light](screens/1605-after-work-ar-light.png) | [ar dark](screens/1605-after-work-ar-dark.png) |
@@ -45,8 +45,6 @@ How these screenshots were made: the build machine (Windows) had no iPhone simul
 | The end card: nothing timed is due | [en light](screens/end-card-en-light.png) | [en dark](screens/end-card-en-dark.png) | [ar light](screens/end-card-ar-light.png) | [ar dark](screens/end-card-ar-dark.png) |
 | Welcome back after a few days away. Dhuhr was open, so it came first; this is just after it was marked prayed | [en light](screens/welcome-back-en-light.png) | [en dark](screens/welcome-back-en-dark.png) | [ar light](screens/welcome-back-ar-light.png) | [ar dark](screens/welcome-back-ar-dark.png) |
 | The whole day at 15:30 | [en light](screens/day-view-1530-en-light.png) | [en dark](screens/day-view-1530-en-dark.png) | [ar light](screens/day-view-1530-ar-light.png) | [ar dark](screens/day-view-1530-ar-dark.png) |
-
-A live run in Chrome (Arabic, 12:00): [live-chrome-ar-1200](screens/live-chrome-ar-1200.png)
 
 ## Questions
 
