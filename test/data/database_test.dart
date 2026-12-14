@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/data/db/database.dart';
 
@@ -67,6 +68,57 @@ void main() {
       await backupBeforeMigration(f, 2, 2);
       await backupBeforeMigration(f, 0, 2);
       expect(dir.listSync().length, 1);
+    });
+  });
+
+  test('trigger and indexes are listed', () async {
+    final rows = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type IN ('trigger','index')",
+        )
+        .get();
+    final names = rows.map((r) => r.read<String>('name')).toSet();
+    expect(
+      names,
+      containsAll([
+        'events_no_update',
+        'events_day',
+        'events_ref_day',
+        'events_occurrence',
+      ]),
+    );
+  });
+
+  group('on disk', () {
+    late Directory dir;
+    late File file;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('mizan_disk');
+      file = File('${dir.path}/mizan.sqlite');
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('readUserVersion reads the pragma', () {
+      final c = sqlite.sqlite3.open(file.path)
+        ..execute('PRAGMA user_version=3');
+      c.close();
+      expect(readUserVersion(file), 3);
+    });
+
+    test('reopen restores a missing trigger', () async {
+      var d = MizanDatabase.forTesting(NativeDatabase(file));
+      await d.customStatement('DROP TRIGGER events_no_update');
+      await d.close();
+      d = MizanDatabase.forTesting(NativeDatabase(file));
+      await d.customStatement(
+        "INSERT INTO events (id, occurred_at_utc, mizan_day, hijri, tz_name, "
+        "ref_key, kind, payload) VALUES ('e1', 1, 'd', 'h', 'UTC', 'r', 'k', '{}')",
+      );
+      await expectLater(
+        d.customStatement("UPDATE events SET kind='x'"),
+        throwsA(predicate((e) => e.toString().contains('append-only'))),
+      );
+      await d.close();
     });
   });
 }

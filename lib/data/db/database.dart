@@ -71,13 +71,15 @@ class MizanDatabase extends _$MizanDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
-      await m.createAll();
-      await customStatement(
-        "CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN "
-        "SELECT RAISE(ABORT, 'events are append-only'); END;",
-      );
-    },
+    onCreate: (m) => m.createAll(),
+    // Runs after create/upgrade on every open, so a rebuilt events table
+    // can never lose the trigger.
+    beforeOpen: (_) => _ensureAppendOnlyTrigger(),
+  );
+
+  Future<void> _ensureAppendOnlyTrigger() => customStatement(
+    'CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events '
+    "BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;",
   );
 }
 
