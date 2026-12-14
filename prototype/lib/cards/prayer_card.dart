@@ -125,10 +125,21 @@ class _PrayerCardState extends State<PrayerCard>
               ),
             ],
           );
-    final note = switch (card.deadline) {
-      final end? => look.text(s.openUntil(end), t.body, color: look.muted),
-      null => null,
-    };
+    // Until its chosen end (window().end, the card's deadline) the prayer
+    // is open until then; after it, still owed, the card turns neutral.
+    final lines = [
+      if (card.deadline case final end?)
+        widget.input.now.isBefore(end) ? s.openUntil(end) : s.prayItNow,
+      if (card.shortened) s.twoRakahs,
+    ];
+    final note = lines.isEmpty
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final l in lines) look.text(l, t.body, color: look.muted),
+            ],
+          );
     final doses = [for (final d in widget.beneath) beneath(d)];
     // Clipped: a line with no room is set aside out of view.
     return ClipRect(
@@ -178,8 +189,8 @@ class _PrayerCardState extends State<PrayerCard>
 
 enum _Part { opening, note, prayed, head, line, foot }
 
-/// Top to bottom: the opening, its note (Open until), Prayed, then each
-/// dose beneath (its name, its lines, its answers).
+/// Top to bottom: the opening, its note (Open until, 2 rak'ahs), Prayed,
+/// then each dose beneath (its name, its lines, its answers).
 ///
 /// What must stay on screen comes first: Prayed, and every dose's name and
 /// answers. What is left goes to the opening up to [_minOpening], then to

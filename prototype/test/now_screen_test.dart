@@ -810,8 +810,7 @@ void main() {
     final taken = tester.getRect(find.text('Taken'));
     final skipped = tester.getRect(find.text('Skipped'));
     expect(
-      Directionality.of(tester.element(find.text('Taken'))) ==
-              TextDirection.ltr
+      Directionality.of(tester.element(find.text('Taken'))) == TextDirection.ltr
           ? taken.left < skipped.left
           : taken.left > skipped.left,
       isTrue,
@@ -929,6 +928,81 @@ void main() {
       );
     await pump(tester, s);
     expect(find.byKey(beneathKey), findsNothing);
+  });
+
+  group("a prayer's chosen time", () {
+    const en = S(Lang.en), ar = S(Lang.ar);
+
+    for (final p in [PrayerId.isha, PrayerId.asr]) {
+      testWidgets('${p.name}: open until its chosen end, then neutral', (
+        tester,
+      ) async {
+        final day = fixtureClock.prayerDay(fixtureDay);
+        final end = p == PrayerId.isha ? day.midnight : day.asrChosenEnd!;
+        final before = ScrubberState()
+          ..setTime(end.subtract(const Duration(minutes: 10)));
+        expect(before.queue.cards.first.ref, prayer(p));
+        await pump(tester, before);
+        expect(find.text(en.openUntil(end)), findsOneWidget);
+        expect(find.text(en.prayItNow), findsNothing);
+
+        // Past it the prayer is still owed: no time, no "Open until".
+        for (final (lang, s) in [(Lang.en, en), (Lang.ar, ar)]) {
+          final after = ScrubberState()
+            ..setTime(end.add(const Duration(minutes: 10)));
+          expect(after.queue.cards.first.ref, prayer(p));
+          await pump(tester, after, lang: lang);
+          expect(find.text(s.prayItNow), findsOneWidget);
+          expect(find.textContaining(s.openUntil(end)), findsNothing);
+          expect(find.textContaining(s.hm(end)), findsNothing);
+          expect(find.byKey(primary).hitTestable(), findsOneWidget);
+        }
+        expect(ar.prayItNow, 'صلِّها الآن');
+      });
+    }
+  });
+
+  testWidgets("a traveller's shortened prayer reads 2 rak'ahs", (tester) async {
+    ScrubberState travelling() => stateAt(12, 0)
+      ..events = [
+        ...fixtureSeedEvents(),
+        fixtureClock.stamp(
+          id: 'trip',
+          at: at(5, 30),
+          ref: const ItemRef.none(),
+          kind: EventKind.stateStarted,
+          payload: const {'type': 'travelling', 'travelMode': 'staying'},
+        ),
+      ];
+    expect(travelling().queue.cards.first.shortened, isTrue);
+    await pump(tester, travelling());
+    expect(find.text("2 rak'ahs"), findsOneWidget);
+    await pump(tester, travelling(), lang: Lang.ar);
+    expect(find.text('ركعتان'), findsOneWidget);
+    // At home, nothing is shortened.
+    await pump(tester, stateAt(12, 0));
+    expect(find.text("2 rak'ahs"), findsNothing);
+  });
+
+  testWidgets('a season card shows its note when it has one', (tester) async {
+    addTearDown(loadContent);
+    fixtureSeasons = SeasonPack.fromJsonList([
+      for (final f in Directory('assets/content/seasons').listSync())
+        if (f.path.endsWith('.json'))
+          for (final j in jsonDecode((f as File).readAsStringSync()) as List)
+            {
+              ...(j as Map).cast<String, Object?>(),
+              if (j['id'] == 'fast_monday')
+                'body': const {'en': 'A note.', 'ar': 'ملاحظة.'},
+            },
+    ]);
+    ScrubberState dawn() =>
+        stateAt(5, 30)..log(prayer(PrayerId.fajr), EventKind.done);
+    await pump(tester, dawn());
+    expect(find.text('Fast Monday'), findsOneWidget);
+    expect(find.text('A note.'), findsOneWidget);
+    await pump(tester, dawn(), lang: Lang.ar);
+    expect(find.text('ملاحظة.'), findsOneWidget);
   });
 
   testWidgets('the Prayed slab does what the swipe does', (tester) async {

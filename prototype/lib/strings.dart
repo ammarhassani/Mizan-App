@@ -90,6 +90,13 @@ class S {
   // Timing and deadlines: neutral, never "late" inside a window (§6.4).
   String openUntil(DateTime t) =>
       _('Open until ${hm(t)}', 'يمتد وقتها حتى ${hm(t)}');
+
+  /// Past a prayer's chosen time (Isha after midnight, Asr after twice the
+  /// shadow) it is still owed: no time, no verdict.
+  String get prayItNow => _('Pray it now', 'صلِّها الآن');
+
+  /// A traveller's shortened Dhuhr, Asr or Isha.
+  String get twoRakahs => _("${n(2)} rak'ahs", 'ركعتان');
   String after(String anchor) => _('After $anchor', 'بعد $anchor');
   String until(DateTime t) => _('until ${hm(t)}', 'حتى ${hm(t)}');
   String join(String a, String b) => _('$a, $b', '$a، $b');
