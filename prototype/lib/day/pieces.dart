@@ -34,18 +34,28 @@ class DayRule extends StatelessWidget {
     this.prayer,
     this.text,
     this.note,
+    this.neutral = false,
   });
   final Look look;
   final DateTime at;
   final double gutter, lane;
   final PrayerId? prayer;
 
+  /// A prayer on an excused day: time and hairline only, no name or note.
+  final bool neutral;
+
   /// A quiet rule's words; a prayer's [note] is the break it cuts.
   final String? text, note;
 
   @override
   Widget build(BuildContext context) {
-    final t = look.t, p = prayer;
+    final t = look.t;
+    final p = neutral ? null : prayer;
+    final label = p != null
+        ? _prayer(p)
+        : text == null
+        ? null
+        : look.text(text!, t.label, color: look.muted);
     return Row(
       children: [
         SizedBox(
@@ -67,22 +77,21 @@ class DayRule extends StatelessWidget {
                     ? look.muted.withValues(alpha: .35)
                     : look.accent(MizanKind.prayer),
               ),
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  start: lane / 2 + t.space(3),
-                ),
-                child: ColoredBox(
-                  color: look.sky.surface,
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: t.space(2),
+              if (label != null)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: lane / 2 + t.space(3),
+                  ),
+                  child: ColoredBox(
+                    color: look.sky.surface,
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.symmetric(
+                        horizontal: t.space(2),
+                      ),
+                      child: label,
                     ),
-                    child: p == null
-                        ? look.text(text!, t.label, color: look.muted)
-                        : _prayer(p),
                   ),
                 ),
-              ),
             ],
           ),
         ),

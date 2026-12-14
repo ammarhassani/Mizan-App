@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
+import 'package:mizan_prototype/day/pieces.dart';
 import 'package:mizan_prototype/day_view.dart';
+import 'package:mizan_prototype/fixture.dart';
 import 'package:mizan_prototype/now_screen.dart';
 import 'package:mizan_prototype/scrubber.dart';
 import 'package:mizan_prototype/strings.dart';
@@ -31,9 +33,22 @@ void main() {
     Lang lang = Lang.en,
     double scale = 1,
     bool reduceMotion = false,
+    bool excused = false,
   }) async {
     phone(tester);
     final s = ScrubberState()..setTime(at(h, m));
+    if (excused) {
+      s.events = [
+        ...s.events,
+        fixtureClock.stamp(
+          id: 'excused',
+          at: at(5, 30),
+          ref: const ItemRef.none(),
+          kind: EventKind.stateStarted,
+          payload: const {'type': 'excused'},
+        ),
+      ];
+    }
     await tester.pumpWidget(
       MaterialApp(
         builder: (c, child) => MediaQuery(
@@ -70,6 +85,18 @@ void main() {
   Rect rect(WidgetTester tester, Key k) => tester.getRect(find.byKey(k));
   double midY(WidgetTester tester, Key k) => rect(tester, k).center.dy;
   String hm(DateTime t) => const S(Lang.en).hm(t);
+  DayRule rule(WidgetTester tester, PrayerId p) => tester.widget(
+    find.descendant(
+      of: find.byKey(prayerKey(p)),
+      matching: find.byType(DayRule),
+    ),
+  );
+  Rect viewport(WidgetTester tester) => tester.getRect(
+    find.ancestor(
+      of: find.byKey(nowKey),
+      matching: find.byType(SingleChildScrollView),
+    ),
+  );
 
   testWidgets('Work is three blocks, cut by the Dhuhr and Asr breaks', (
     tester,
@@ -106,6 +133,9 @@ void main() {
     }
     expect(find.text('Break until 12:08'), findsOneWidget);
     expect(find.text('Break until 15:07'), findsOneWidget);
+    for (final p in PrayerId.values) {
+      expect(rule(tester, p).neutral, isFalse, reason: p.name);
+    }
     // After midnight is still this Mizan day.
     expect(find.text('Night, still Monday'), findsOneWidget);
   });
@@ -123,12 +153,7 @@ void main() {
     expect(rect(tester, rowKey(key(item('gym')))).top, greaterThan(now));
     expect(rect(tester, rowKey(key(item('doctor')))).top, greaterThan(now));
     // Opened on the present: the line is inside the scrolled viewport.
-    final view = tester.getRect(
-      find.ancestor(
-        of: find.byKey(nowKey),
-        matching: find.byType(SingleChildScrollView),
-      ),
-    );
+    final view = viewport(tester);
     expect(now, inExclusiveRange(view.top, view.bottom));
   });
 
@@ -177,7 +202,8 @@ void main() {
     for (final (id, words) in [
       ('doctor', 'Fixed 16:30 · 45 min'),
       ('vitamin_d', 'Window 08:00–11:00'),
-      ('gym', 'After Work'),
+      ('gym', 'After Work · until Fajr'),
+      ('qiyam', 'After Isha · until Fajr'),
     ]) {
       final row = find.byKey(rowKey(key(item(id))));
       await tester.ensureVisible(row);
@@ -228,6 +254,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(first, greaterThan(closed));
     expect(gap(), first);
+  });
+
+  testWidgets('an excused day: prayers are neutral anchors, no reason', (
+    tester,
+  ) async {
+    final s = await pump(tester, excused: true);
+    final day = axiomsOf(s);
+    for (final p in PrayerId.values) {
+      expect(rule(tester, p).neutral, isTrue, reason: p.name);
+      expect(find.text(const S(Lang.ar).prayer(p)), findsNothing);
+    }
+    expect(find.textContaining('Break until'), findsNothing);
+    expect(find.text('11:48'), findsOneWidget); // Dhuhr's time, still there
+    // Work's gaps are a workplace fact: they stay, the anchor still in them.
+    for (final (i, b) in day.breaks.indexed) {
+      final y = midY(tester, prayerKey(b.prayer));
+      expect(
+        rect(tester, axiomKey(day.segments[i].window)).bottom,
+        lessThan(y),
+      );
+      expect(
+        rect(tester, axiomKey(day.segments[i + 1].window)).top,
+        greaterThan(y),
+      );
+    }
+  });
+
+  testWidgets('scrubbing keeps the now line in view', (tester) async {
+    final s = await pump(tester, h: 8, m: 0);
+    s.setTime(at(23, 30));
+    await tester.pumpAndSettle();
+    final view = viewport(tester);
+    expect(midY(tester, nowKey), inExclusiveRange(view.top, view.bottom));
   });
 
   for (final scale in [1.0, 2.0]) {
