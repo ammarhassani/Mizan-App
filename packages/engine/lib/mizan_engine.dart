@@ -13,6 +13,7 @@ export 'src/model/repeat.dart';
 export 'src/model/timing.dart';
 export 'src/now/day_context.dart';
 export 'src/now/now_queue.dart';
+export 'src/now/now_types.dart';
 export 'src/prayer/prayer_day.dart';
 export 'src/prayer/prayer_settings.dart';
 export 'src/schedule/axioms.dart';

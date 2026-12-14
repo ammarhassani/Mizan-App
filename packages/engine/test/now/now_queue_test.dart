@@ -118,7 +118,7 @@ void main() {
   }) => buildNowQueue(
     at,
     DayContext(
-      clock: clock,
+      clock: settings == null ? clock : DayClock(clock.loc, settings),
       mizanDay: day ?? clock.mizanDayOf(at),
       items: {
         for (final i in items ?? fixture)
@@ -535,8 +535,65 @@ void main() {
     );
   });
 
-  test('the context must be for the Mizan day of now', () {
+  test('the context must be for the Mizan day of now, with one settings', () {
     // 04:00 on the 14th is still the 13th's Mizan day.
     expect(() => queue(t(14, 4), day: d), throwsA(isA<AssertionError>()));
+    expect(
+      () => buildNowQueue(
+        t(14, 9),
+        DayContext(
+          clock: clock,
+          mizanDay: d,
+          items: const {},
+          events: EffectiveEvents(const []),
+          seasons: const SeasonPack([]),
+          settings: clock.settings.copyWith(logPrayers: false),
+        ),
+      ),
+      throwsA(isA<AssertionError>()),
+    );
+  });
+
+  test('a prayer break is still work: other cards wait or drop (R56)', () {
+    final walk = item('walk', ItemKind.habit, const [
+      WindowTiming(ClockRef(11, 30), ClockRef(13, 0)),
+    ]);
+    final metforminTaken = took('metformin', t(14, 8, 10));
+    final asr = prayed(PrayerId.asr, t(14, 14, 50));
+    final q = queue(
+      t(14, 12),
+      items: [...fixture, walk],
+      events: [metforminTaken],
+    );
+    expect(refs(q), ['prayer:dhuhr']);
+    expect(q.banner?.pausedFor, PrayerId.dhuhr);
+    // Its window closed inside work: dropped, not shown after work either.
+    expect(
+      refs(
+        queue(
+          t(14, 16, 5),
+          items: [...fixture, walk],
+          events: [metforminTaken, asr],
+        ),
+      ),
+      ['item:doctor', 'item:quran', 'item:gym'],
+    );
+    // In the Asr break, Quran (open until Maghrib) waits for 16:00.
+    expect(refs(queue(t(14, 14, 55), events: [metforminTaken, asr])), isEmpty);
+  });
+
+  test('a missed appointment does not come back the next day (R57)', () {
+    final yesterday = doctor.copyWith(
+      repeat: const OnceRepeat(CivilDate(2026, 12, 13)),
+    );
+    final q = queue(
+      t(14, 16, 5),
+      items: [for (final i in fixture) i.id == 'doctor' ? yesterday : i],
+      events: [
+        took('metformin', t(14, 8, 10)),
+        prayed(PrayerId.asr, t(14, 14, 50)),
+      ],
+    );
+    expect(refs(q), ['item:quran', 'item:gym']);
   });
 }

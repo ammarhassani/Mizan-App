@@ -27,6 +27,7 @@ void main() {
     bool archived = false,
     double? target,
     Set<String> tags = const {},
+    List<Timing> timings = const [AnytimeTiming(AnytimePeriod.day)],
   }) => ItemHistory(id, [
     ItemRevision(
       first,
@@ -34,7 +35,7 @@ void main() {
         id: id,
         kind: kind,
         name: id,
-        timings: const [AnytimeTiming(AnytimePeriod.day)],
+        timings: timings,
         repeat: repeat,
         startDate: startDate,
         endDate: endDate,
@@ -113,6 +114,17 @@ void main() {
     final done = [ev('e1', 't', const CivilDate(2026, 12, 12), EventKind.done)];
     expect(due(x, const CivilDate(2026, 12, 12), events: done), isTrue);
     expect(due(x, const CivilDate(2026, 12, 13), events: done), isFalse);
+  });
+
+  test('a timed Once task (appointment) is due only on its date', () {
+    final x = h(
+      'doc',
+      const OnceRepeat(CivilDate(2026, 12, 13)),
+      kind: ItemKind.task,
+      timings: const [FixedTiming(ClockRef(16, 0))],
+    );
+    expect(due(x, const CivilDate(2026, 12, 13)), isTrue);
+    expect(due(x, d), isFalse);
   });
 
   test('Weekdays matches the day of week', () {

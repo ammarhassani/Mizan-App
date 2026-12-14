@@ -41,8 +41,11 @@ bool _due(
   if (!isLiveOn(h, d)) return false;
   final item = h.at(d)!;
   return switch (item.repeat) {
-    // Open tasks roll forward; the day they're done is still a due day.
-    OnceRepeat(:final date) when item.kind == ItemKind.task =>
+    // Open untimed tasks roll forward; the day they're done is still a due
+    // day. A timed one (appointment) is due only on its date (R57).
+    OnceRepeat(:final date)
+        when item.kind == ItemKind.task &&
+            item.timings.every((t) => t is AnytimeTiming) =>
       d.compareTo(date) >= 0 &&
           !events
               .forRef(ItemRef.item(h.id))
