@@ -91,7 +91,11 @@ void main() {
       // The night before each Ramadan day, so not the eve of Eid.
       'taraweeh': (d, h) => clock.hijriDaytime(d.addDays(1)).month == 9,
       'ramadan_khatma': (d, h) => h.month == 9,
-      'eid_fitr': (d, h) => h.month == 10 && h.day == 1,
+      // From Maghrib on the eve: the takbir starts at sunset (fatwa 11941).
+      'eid_fitr': (d, h) {
+        final next = clock.hijriDaytime(d.addDays(1));
+        return next.month == 10 && next.day == 1;
+      },
       'eid_adha': (d, h) => h.month == 12 && h.day == 10,
     };
     for (final d in days) {
@@ -123,6 +127,26 @@ void main() {
         c.visibleUntil,
         until == null ? pd.nextFajr : pd.start[until],
         reason: '${c.defId} ${c.mizanDay}',
+      );
+    }
+  });
+
+  test('Eid al-Fitr: the takbir the night before, one card on the morning', () {
+    final eids = {'eid_fitr', 'eid_taper', 'eid_adha'};
+    for (final y in [1448, 1449]) {
+      final eid = civilOf(HijriDate(y, 10, 1));
+      final eve = walk[eid.addDays(-1)]!.firstWhere(
+        (c) => c.defId == 'eid_fitr',
+      );
+      final pd = clock.prayerDay(eid.addDays(-1));
+      expect(eve.visibleFrom, pd.start[PrayerId.maghrib]);
+      expect(eve.visibleUntil, pd.nextFajr);
+      expect(
+        [
+          for (final c in walk[eid]!)
+            if (eids.contains(c.defId)) c.defId,
+        ],
+        ['eid_taper'],
       );
     }
   });

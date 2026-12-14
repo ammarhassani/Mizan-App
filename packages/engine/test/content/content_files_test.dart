@@ -83,11 +83,29 @@ void main() {
     expect(cards['new_moon']!.references, ['Quran 2:189']);
     expect(cards['new_moon']!.body, isNull);
     expect(cards['ramadan_fast']!.references, ['Quran 2:183', 'Quran 2:185']);
-    expect(cards['eid_taper']!.references, ['Bukhari 6464']);
+    // The morning's takbir is folded in: one Eid card on the morning.
+    expect(cards['eid_taper']!.references, [
+      'Ibn Baz, fatwa 11941',
+      'Bukhari 6464',
+    ]);
     expect(cards['eid_taper']!.body, {
-      'en': 'Keep one Ramadan habit going, even if small.',
-      'ar': 'حافظ على عمل واحد من أعمال رمضان ولو كان قليلًا.',
+      'en':
+          'Say the takbir until the Eid khutbah ends, then keep one Ramadan '
+          'habit going, even if small.',
+      'ar':
+          'كبِّر حتى تنتهي خطبة العيد، ثم حافظ على عمل واحد من أعمال رمضان '
+          'ولو كان قليلًا.',
     });
+    // The takbir starts at sunset on the eve (Ibn Baz, fatwa 11941).
+    final takbir = cards['eid_fitr']!;
+    expect(takbir.night, isTrue);
+    expect(takbir.references, ['Ibn Baz, fatwa 11941', 'Ibn Baz, fatwa 15812']);
+    final jumuah = cards['jumuah']!;
+    expect(jumuah.title, {'en': "Friday du'a", 'ar': 'الدعاء يوم الجمعة'});
+    expect(
+      jumuah.body!['ar'],
+      startsWith('أكثِر من الدعاء يوم الجمعة، ولا سيما بعد العصر'),
+    );
     expect(cards['shawwal_six']!.body, {
       'en':
           'Make up any Ramadan days you owe first, then fast the six — in a '
@@ -305,6 +323,14 @@ void main() {
           n: j('copy/$n'),
       });
       expect(copy.validate(), isEmpty);
+    });
+
+    test('each ledger reference has one row', () {
+      final refs = [for (final l in ledger.skip(2)) l.ref];
+      expect([
+        for (final r in refs.toSet())
+          if (refs.where((x) => x == r).length > 1) r,
+      ], isEmpty);
     });
 
     test('the shame list catches its words', () {
