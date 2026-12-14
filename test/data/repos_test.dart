@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/data/corrupt_data.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/enrollment_repository.dart';
 import 'package:mizan/data/repos/event_log.dart';
@@ -248,6 +249,65 @@ void main() {
       expect(await s.arabicDigits(), isTrue);
       await s.setOnboardingDone();
       expect(await s.onboardingDone(), isTrue);
+    });
+  });
+
+  group('corrupt data', () {
+    test('unknown event kind throws CorruptDataException', () async {
+      await db.customStatement(
+        "INSERT INTO events (id, occurred_at_utc, mizan_day, hijri, tz_name, "
+        "ref_key, kind, payload) VALUES ('bad1', 1, '2026-12-14', "
+        "'1448-06-03', 'UTC', 'item:h1', 'bogus', '{}')",
+      );
+      await expectLater(
+        EventLog(db).all(),
+        throwsA(
+          isA<CorruptDataException>()
+              .having((e) => e.table, 'table', 'events')
+              .having((e) => e.rowId, 'rowId', 'bad1'),
+        ),
+      );
+      await expectLater(
+        EventLog(db).range(d1, const CivilDate(2026, 12, 20)),
+        throwsA(isA<CorruptDataException>()),
+      );
+    });
+
+    test('corrupt item revision json throws CorruptDataException', () async {
+      await db.customStatement(
+        "INSERT INTO item_revisions (item_id, revision, effective_from, json, "
+        "created_at_utc) VALUES ('h9', 1, '2026-12-10', 'not json', 1)",
+      );
+      await expectLater(
+        ItemRepository(db).loadAll(),
+        throwsA(
+          isA<CorruptDataException>()
+              .having((e) => e.table, 'table', 'item_revisions')
+              .having((e) => e.rowId, 'rowId', contains('h9')),
+        ),
+      );
+    });
+
+    test('corrupt settings fall back to defaults', () async {
+      Future<void> put(String k, String j) => db.customStatement(
+        "INSERT INTO settings_kv (key, json) VALUES ('$k', '$j')",
+      );
+      await put('prayerSettings', '{"method": 5}');
+      await put('location', '{"cityLabel": "x"}');
+      await put('notificationPrefs', '[1]');
+      await put('languageCode', '7');
+      await put('arabicDigits', '"yes"');
+      await put('onboardingDone', 'not json');
+      final s = SettingsRepository(db);
+      expect(await s.prayerSettings(), isNull);
+      expect(await s.location(), isNull);
+      expect(
+        (await s.notificationPrefs()).toJson(),
+        NotificationPrefs.defaults().toJson(),
+      );
+      expect(await s.languageCode(), isNull);
+      expect(await s.arabicDigits(), isFalse);
+      expect(await s.onboardingDone(), isFalse);
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../corrupt_data.dart';
 import '../db/database.dart';
 import '../ids.dart';
 
@@ -26,7 +27,9 @@ class EventLog {
     payload: jsonEncode(e.payload),
   );
 
-  LogEvent _event(EventRow r) => LogEvent(
+  LogEvent _event(EventRow r) => decodeRow('events', r.id, () => _decode(r));
+
+  LogEvent _decode(EventRow r) => LogEvent(
     id: r.id,
     occurredAtUtc: DateTime.fromMicrosecondsSinceEpoch(
       r.occurredAtUtc,

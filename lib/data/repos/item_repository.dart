@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
+import '../corrupt_data.dart';
 import '../db/database.dart';
 
 /// Item definitions as append-only revisions (spec §7.3).
@@ -74,9 +75,13 @@ class ItemRepository {
     final byId = <String, List<ItemRevision>>{};
     for (final r in rows) {
       (byId[r.itemId] ??= []).add(
-        ItemRevision(
-          CivilDate.parse(r.effectiveFrom),
-          Item.fromJson((jsonDecode(r.json) as Map).cast<String, Object?>()),
+        decodeRow(
+          'item_revisions',
+          '${r.itemId}#${r.revision}',
+          () => ItemRevision(
+            CivilDate.parse(r.effectiveFrom),
+            Item.fromJson((jsonDecode(r.json) as Map).cast<String, Object?>()),
+          ),
         ),
       );
     }
