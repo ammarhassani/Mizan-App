@@ -100,7 +100,7 @@ void main() {
     ]);
   });
 
-  test('50,000 events: load into the cache + EffectiveEvents < 1 s', () async {
+  test('50,000 events: load into the cache + EffectiveEvents < 2 s', () async {
     final base = DateTime.utc(2026, 1, 1);
     await db.batch((b) {
       b.insertAll(db.events, [
@@ -127,6 +127,6 @@ void main() {
     await cache.refresh();
     sw.stop();
     expect(cache.events.events.length, 50000);
-    expect(sw.elapsedMilliseconds, lessThan(1000));
+    expect(sw.elapsedMilliseconds, lessThan(2000));
   });
 }

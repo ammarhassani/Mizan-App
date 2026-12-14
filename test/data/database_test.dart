@@ -8,7 +8,9 @@ import 'package:mizan/data/db/database.dart';
 
 void main() {
   // Intentional: the on-disk tests open a second MizanDatabase (reopen) while
-  // the per-test in-memory one is open; they use different executors.
+  // the per-test in-memory one is open; they use different executors. This mutates a global drift option
+  // and never resets it: safe only because flutter test runs each file in its
+  // own isolate; don't move it into a shared helper.
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   late MizanDatabase db;
   setUp(() => db = MizanDatabase.forTesting(NativeDatabase.memory()));
