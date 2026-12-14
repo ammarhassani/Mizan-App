@@ -68,6 +68,64 @@ void main() {
     );
   });
 
+  SeasonPack everyDay() => SeasonPack([
+    SeasonCardDef(
+      id: 'every_day',
+      layer: SeasonLayer.annual,
+      trigger: HijriDaysTrigger(null, [for (var i = 1; i <= 30; i++) i]),
+      isFast: true,
+    ),
+  ]);
+
+  List<SeasonCard> everyDayOn(CivilDate d) => seasonCardsFor(
+    d,
+    pack: everyDay(),
+    clock: clock,
+    periods: const [],
+    events: none,
+  );
+
+  test('no fast on 1 Shawwal, fast on 2 Shawwal', () {
+    expect(clock.hijriDaytime(const CivilDate(2027, 3, 9)).day, 1);
+    expect(everyDayOn(const CivilDate(2027, 3, 9)), isEmpty);
+    expect(everyDayOn(const CivilDate(2027, 3, 10)), isNotEmpty);
+  });
+
+  test('Eid al-Adha and Tashriq forbid fasts; Arafah allowed', () {
+    for (final day in [10, 11, 12, 13]) {
+      final d = CivilDate(2027, 5, 6 + day);
+      expect(clock.hijriDaytime(d).day, day);
+      expect(everyDayOn(d), isEmpty, reason: '$day');
+    }
+    const arafahDay = CivilDate(2027, 5, 15);
+    expect(clock.hijriDaytime(arafahDay).day, 9);
+    final arafah = cards(arafahDay);
+    expect(ids(arafah), contains('arafah'));
+    expect(ids(arafah), isNot(contains('dhul_hijjah_ten')));
+  });
+
+  test('14 and 15 Dhul Hijjah still show ayyam_al_beed', () {
+    for (final d in [
+      const CivilDate(2027, 5, 20),
+      const CivilDate(2027, 5, 21),
+    ]) {
+      expect(ids(cards(d)), contains('ayyam_al_beed'), reason: '$d');
+    }
+  });
+
+  test('a Ramadan Monday shows ramadan_fast, not fast_monday', () {
+    const d = CivilDate(2027, 2, 15);
+    expect(d.weekday, DateTime.monday);
+    expect(clock.hijriDaytime(d).month, 9);
+    expect(
+      [
+        for (final c in cards(d))
+          if (c.isFast) c.defId,
+      ],
+      ['ramadan_fast'],
+    );
+  });
+
   test('suhoor_monday shows from Maghrib on Sunday', () {
     const sun = CivilDate(2027, 2, 21);
     expect(sun.weekday, DateTime.sunday);
@@ -81,11 +139,11 @@ void main() {
   });
 
   group('states', () {
-    const mon = CivilDate(2027, 4, 5);
+    const mon = CivilDate(2027, 4, 12);
     StatePeriod p(StateType t) => StatePeriod(
       type: t,
       startUtc: DateTime.utc(2027, 4, 1),
-      endUtc: DateTime.utc(2027, 4, 10),
+      endUtc: DateTime.utc(2027, 4, 20),
     );
     test('excused hides, travelling marks optional', () {
       expect(mon.weekday, DateTime.monday);
@@ -132,7 +190,7 @@ void main() {
   });
 
   test('hijri offset shifts Ayyam al-Beed', () {
-    const d = CivilDate(2027, 2, 19); // 12 Ramadan
+    const d = CivilDate(2027, 4, 19); // 12 Dhul Qadah
     expect(ids(cards(d)), isNot(contains('ayyam_al_beed')));
     final shifted = DayClock(
       loc,
@@ -141,6 +199,20 @@ void main() {
       ).copyWith(hijriOffsetDays: 1),
     );
     expect(ids(cards(d, c: shifted)), contains('ayyam_al_beed'));
+    final back = DayClock(
+      loc,
+      PrayerSettings.defaults(
+        method: CalcMethod.ummAlQura,
+      ).copyWith(hijriOffsetDays: -1),
+    );
+    expect(
+      ids(cards(const CivilDate(2027, 4, 20), c: back)),
+      isNot(contains('ayyam_al_beed')),
+    );
+    expect(
+      ids(cards(const CivilDate(2027, 4, 21), c: back)),
+      contains('ayyam_al_beed'),
+    );
   });
 
   test('validate rejects Friday fast, missing titles/refs, duplicates', () {

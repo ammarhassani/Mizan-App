@@ -88,6 +88,19 @@ List<SeasonCard> seasonCardsFor(
       ),
     );
   }
+  // One fast card per target day: highest layer wins, ties by id (§6.11).
+  final layerOf = {for (final c in pack.cards) c.id: c};
+  for (final night in [false, true]) {
+    final fasts = out
+        .where((c) => c.isFast && layerOf[c.defId]!.night == night)
+        .toList();
+    if (fasts.length < 2) continue;
+    fasts.sort((a, b) {
+      final l = layerOf[b.defId]!.layer.index - layerOf[a.defId]!.layer.index;
+      return l != 0 ? l : a.defId.compareTo(b.defId);
+    });
+    out.removeWhere((c) => fasts.skip(1).contains(c));
+  }
   return out..sort((a, b) {
     final v = a.visibleFrom.compareTo(b.visibleFrom);
     return v != 0 ? v : a.defId.compareTo(b.defId);
