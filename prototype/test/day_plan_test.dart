@@ -45,7 +45,7 @@ void main() {
         seasons: ctx.seasons,
       ),
       s: S(lang),
-      travelling: false,
+      now: at(14, 12, 0),
     );
   }
 
@@ -186,6 +186,41 @@ void main() {
     expect(find(ar, key('qiyam')).$2.until, 'حتى الفجر');
     expect(find(en, key('vitamin_d')).$2.until, 'until 11:00');
     expect(find(en, key('metformin')).$2.until, isNull); // a moment, no span
+  });
+
+  test('on the road prayers combine; staying, the windows are a '
+      "resident's", () {
+    // An item after Dhuhr runs to the end of Dhuhr's window: Asr's start at
+    // home, Maghrib's when Dhuhr and Asr combine.
+    final rawatib = habit(
+      'rawatib',
+      const AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+    );
+    LogEvent trip(String mode) => fixtureClock.stamp(
+      id: 'trip',
+      at: at(14, 5, 30),
+      ref: const ItemRef.none(),
+      kind: EventKind.stateStarted,
+      payload: {'type': 'travelling', 'travelMode': mode},
+    );
+    String? until(List<LogEvent> events) =>
+        find(planned(more: [rawatib], events: events), key('rawatib')).$2.until;
+    expect(until(const []), 'until Asr');
+    expect(until([trip('staying')]), 'until Asr');
+    expect(until([trip('road')]), 'until Maghrib');
+    // The Dhuhr period holds it either way; Asr still parts the day.
+    final road = planned(more: [rawatib], events: [trip('road')]);
+    expect(find(road, key('rawatib')).$1.id, PrayerId.dhuhr);
+    expect(road.periods.map((p) => p.id), contains(PrayerId.asr));
+  });
+
+  test('anytime occurrences are recorded for Today\'s list', () {
+    final p = planned();
+    expect(
+      p.anytime,
+      containsAll([key('creatine'), key('water'), key('passport')]),
+    );
+    expect(p.anytime, isNot(contains(key('doctor'))));
   });
 
   test('done lines are marked done', () {

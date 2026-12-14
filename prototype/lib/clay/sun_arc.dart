@@ -184,6 +184,15 @@ class SunPath {
   const SunPath(this.sunrise, this.noon, this.sunset);
   final double sunrise, noon, sunset;
 
+  @override
+  bool operator ==(Object other) =>
+      other is SunPath &&
+      other.sunrise == sunrise &&
+      other.noon == noon &&
+      other.sunset == sunset;
+  @override
+  int get hashCode => Object.hash(sunrise, noon, sunset);
+
   /// Above 0 by day: the cos of the hour angle less the cos of the half-day,
   /// so it crosses 0 exactly at sunrise and sunset.
   double alt(double f) =>

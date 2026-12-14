@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -282,11 +283,17 @@ class _Band extends CustomPainter {
 
   @override
   bool shouldRepaint(_Band old) =>
+      old.sun != sun ||
       old.now != now ||
       old.rtl != rtl ||
+      old.r != r ||
+      old.h != h ||
       old.ink != ink ||
+      old.soft != soft ||
       old.wall != wall ||
-      old.sky.join() != sky.join() ||
-      old.ticks.join() != ticks.join() ||
-      old.leaders.join() != leaders.join();
+      old.lit != lit ||
+      !listEquals(old.sky, sky) ||
+      !listEquals(old.ticks, ticks) ||
+      !listEquals(old.quiet, quiet) ||
+      !listEquals(old.leaders, leaders);
 }

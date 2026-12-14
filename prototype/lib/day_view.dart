@@ -26,7 +26,7 @@ Key lineKey(Object id) => ValueKey<Object>(('line', id));
 /// The whole Mizan day, reachable from every card (spec §6.3): the sun's
 /// path across the top, then the day as a list, period by period between
 /// the prayers, the night one period; Today's list at its foot.
-class DayView extends StatefulWidget {
+class DayView extends StatelessWidget {
   const DayView({
     super.key,
     required this.state,
@@ -45,11 +45,25 @@ class DayView extends StatefulWidget {
   /// Sits at the foot of the wall (the scrubber).
   final Widget? bottom;
 
+  // Keyed by the Mizan day: a new day opens afresh on its current period.
   @override
-  State<DayView> createState() => _DayViewState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: state,
+    builder: (context, _) =>
+        _Day(key: ValueKey(state.context.mizanDay), view: this),
+  );
 }
 
-class _DayViewState extends State<DayView> {
+/// One Mizan day of the view, with its scroll and where it last followed.
+class _Day extends StatefulWidget {
+  const _Day({super.key, required this.view});
+  final DayView view;
+
+  @override
+  State<_Day> createState() => _DayState();
+}
+
+class _DayState extends State<_Day> {
   final _scroll = ScrollController();
   final _periods = <Object, GlobalKey>{};
   final _now = GlobalKey();
@@ -65,7 +79,7 @@ class _DayViewState extends State<DayView> {
   void _toPeriod(Object id, {bool animate = true}) {
     final c = _periods[id]?.currentContext;
     if (c == null) return;
-    final t = widget.tokens;
+    final t = widget.view.tokens;
     Scrollable.ensureVisible(
       c,
       duration: animate ? t.motion(context, t.standard) : Duration.zero,
@@ -82,7 +96,7 @@ class _DayViewState extends State<DayView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (open) return _toPeriod(period, animate: false);
-      final t = widget.tokens;
+      final t = widget.view.tokens;
       _now.currentContext?.findRenderObject()?.showOnScreen(
         duration: t.motion(context, t.standard),
         curve: Curves.easeInOutCubic,
@@ -91,122 +105,113 @@ class _DayViewState extends State<DayView> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.state,
-    builder: (context, _) {
-      final t = widget.tokens, ctx = widget.state.context;
-      final now = widget.state.now;
-      final brightness = Theme.of(context).brightness;
-      final s = S(widget.lang, arabicDigits: widget.arabicDigits);
-      final look = Look(
-        t,
-        skyAt(
-          now,
-          ctx.clock.prayerDay(ctx.mizanDay),
-          brightness: brightness,
-          intensity: t.skyIntensity,
-          tokens: t,
-        ),
-        s,
-        brightness,
-      );
-      // Combined windows only on the road; a staying traveller's day is a
-      // resident's (fiqh D2).
-      final plan = planDay(
-        ctx,
-        s: s,
-        travelling: onTheRoad(now, statePeriodsFrom(ctx.events)),
-      );
-      final current = plan.periodAt(now);
-      _follow(now, current.id);
-      final col =
-          MediaQuery.textScalerOf(context).scale(t.label.size) * 3.4 +
-          t.space(2);
+  Widget build(BuildContext context) {
+    final view = widget.view, t = view.tokens, ctx = view.state.context;
+    final now = view.state.now;
+    final brightness = Theme.of(context).brightness;
+    final s = S(view.lang, arabicDigits: view.arabicDigits);
+    final look = Look(
+      t,
+      skyAt(
+        now,
+        ctx.clock.prayerDay(ctx.mizanDay),
+        brightness: brightness,
+        intensity: t.skyIntensity,
+        tokens: t,
+      ),
+      s,
+      brightness,
+    );
+    final plan = planDay(ctx, s: s, now: now);
+    final current = plan.periodAt(now);
+    _follow(now, current.id);
+    final col =
+        MediaQuery.textScalerOf(context).scale(t.label.size) * 3.4 + t.space(2);
 
-      return Directionality(
-        textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
-        child: DefaultTextStyle(
-          style: look.style(t.body, ''),
-          child: ColoredBox(
-            color: look.wall,
-            child: SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: t.space(5),
-                      vertical: t.space(3),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Header(look: look, day: ctx.mizanDay),
-                        look.gap(3),
-                        SunBand(
-                          look: look,
-                          plan: plan,
-                          now: now,
-                          onTick: _toPeriod,
-                        ),
-                        look.gap(2),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            controller: _scroll,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final p in plan.periods)
-                                  KeyedSubtree(
-                                    key: periodKey(p.id),
-                                    child: _Period(
-                                      key: _periods.putIfAbsent(
-                                        p.id,
-                                        GlobalKey.new,
-                                      ),
-                                      look: look,
-                                      period: p,
-                                      col: col,
-                                      now: identical(p, current)
-                                          ? KeyedSubtree(
-                                              key: nowKey,
-                                              child: _NowLine(
-                                                key: _now,
-                                                look: look,
-                                                now: now,
-                                                col: col,
-                                              ),
-                                            )
-                                          : null,
-                                      at: now,
+    return Directionality(
+      textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
+      child: DefaultTextStyle(
+        style: look.style(t.body, ''),
+        child: ColoredBox(
+          color: look.wall,
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: t.space(5),
+                    vertical: t.space(3),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(look: look, day: ctx.mizanDay),
+                      look.gap(3),
+                      SunBand(
+                        look: look,
+                        plan: plan,
+                        now: now,
+                        onTick: _toPeriod,
+                      ),
+                      look.gap(2),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final p in plan.periods)
+                                KeyedSubtree(
+                                  key: periodKey(p.id),
+                                  child: _Period(
+                                    key: _periods.putIfAbsent(
+                                      p.id,
+                                      GlobalKey.new,
                                     ),
+                                    look: look,
+                                    period: p,
+                                    col: col,
+                                    now: identical(p, current)
+                                        ? KeyedSubtree(
+                                            key: nowKey,
+                                            child: _NowLine(
+                                              key: _now,
+                                              look: look,
+                                              now: now,
+                                              col: col,
+                                            ),
+                                          )
+                                        : null,
+                                    at: now,
                                   ),
-                                look.gap(5),
-                                _List(
-                                  look: look,
-                                  ctx: ctx,
-                                  list: widget.state.queue.todaysList,
                                 ),
-                                look.gap(3),
-                              ],
-                            ),
+                              look.gap(5),
+                              _List(
+                                look: look,
+                                ctx: ctx,
+                                list: view.state.queue.todaysList,
+                                anytime: plan.anytime,
+                              ),
+                              look.gap(3),
+                            ],
                           ),
                         ),
-                        if (widget.bottom case final bottom?) ...[
-                          look.gap(2),
-                          bottom,
-                        ],
+                      ),
+                      if (view.bottom case final bottom?) ...[
+                        look.gap(2),
+                        bottom,
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }
 
 /// Back, a clay mark pointing to where reading starts; and the date.
@@ -469,10 +474,18 @@ class _NowLine extends StatelessWidget {
 /// panel. A timed item moved onto the list (a season card took its place)
 /// already has its line above: once is enough.
 class _List extends StatelessWidget {
-  const _List({required this.look, required this.ctx, required this.list});
+  const _List({
+    required this.look,
+    required this.ctx,
+    required this.list,
+    required this.anytime,
+  });
   final Look look;
   final DayContext ctx;
   final TodaysList list;
+
+  /// The anytime occurrences, from the day's plan.
+  final Set<String> anytime;
 
   @override
   Widget build(BuildContext context) {
@@ -485,9 +498,7 @@ class _List extends StatelessWidget {
         (MizanKind.task, list.tasks),
       ])
         for (final e in all)
-          if (item(e).timings[int.parse(e.occurrenceKey.split('|').last)]
-              is AnytimeTiming)
-            (kind, e),
+          if (anytime.contains(e.occurrenceKey)) (kind, e),
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
     return Recess(

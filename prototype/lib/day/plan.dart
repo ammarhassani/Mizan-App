@@ -51,6 +51,9 @@ class DayPlan {
   /// Where Asr's and Isha's chosen times end, unless excused.
   final chosenEnds = <tz.TZDateTime>[];
 
+  /// The occurrences due anytime today: Today's list's, not the day's lines.
+  final anytime = <String>{};
+
   /// The period [t] falls in.
   DayPeriod periodAt(DateTime t) =>
       periods.lastWhere((p) => !t.isBefore(p.at), orElse: () => periods.first);
@@ -59,13 +62,14 @@ class DayPlan {
 const _done = {EventKind.done, EventKind.taken};
 
 /// Plans the day of [ctx] from the same engine inputs the Now queue uses.
-/// [travelling] is "on the road" (combining prayers), never "staying".
-/// Anytime items are left to Today's list. Pure: no widgets, no `now`.
-DayPlan planDay(DayContext ctx, {required S s, required bool travelling}) {
+/// Prayers combine only on the road at [now], never while staying in a city
+/// (fiqh D2). Anytime items are left to Today's list. Pure: no widgets.
+DayPlan planDay(DayContext ctx, {required S s, required tz.TZDateTime now}) {
   final clock = ctx.clock, today = ctx.mizanDay, events = ctx.events;
   final pd = clock.prayerDay(today), day = clock.mizanDayWindow(today);
   final histories = ctx.items.values;
   final states = statePeriodsFrom(events);
+  final travelling = onTheRoad(now, states);
   final sick = sickAxiomIds(today, histories, states, clock);
   final weekStart = clock.settings.weekStart;
   bool excused(PrayerId p) =>
@@ -132,6 +136,7 @@ DayPlan planDay(DayContext ctx, {required S s, required bool travelling}) {
   )) {
     final item = ctx.items[o.ref.id]!.at(today)!;
     final (start, end, timing) = (o.start, o.end, o.timing);
+    if (timing is AnytimeTiming) plan.anytime.add(o.key);
     if (start == null ||
         end == null ||
         coverageForItem(

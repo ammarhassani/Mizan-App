@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -282,5 +283,5 @@ class _Stacked extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_Stacked old) =>
-      old.gap != gap || old.lines.join() != lines.join();
+      old.gap != gap || !listEquals(old.lines, lines);
 }

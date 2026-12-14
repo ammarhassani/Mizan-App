@@ -70,8 +70,8 @@ class PrototypeApp extends StatelessWidget {
   final PrototypeSettings settings;
   final ScrubberState state;
 
-  /// Plumbing only: brightness, the wall under every route, the text face,
-  /// and no splashes. Nothing on the Now screen is a Material component.
+  /// Plumbing only: brightness, the text face, and no splashes. Nothing on
+  /// screen is a Material component.
   ThemeData _theme(Brightness b) {
     final t = settings.tokens, ar = settings.lang == Lang.ar;
     final p = t.palette(b);
@@ -84,7 +84,6 @@ class PrototypeApp extends StatelessWidget {
         surface: p.wall,
         onSurface: p.ink,
       ),
-      scaffoldBackgroundColor: p.wall,
       splashFactory: NoSplash.splashFactory,
       fontFamily: ar ? t.arabicFont : t.latinFont,
       fontFamilyFallback: [ar ? t.latinFont : t.arabicFont],

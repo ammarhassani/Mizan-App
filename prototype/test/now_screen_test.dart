@@ -841,6 +841,15 @@ void main() {
           expect(screen.intersect(tester.getRect(f)), tester.getRect(f));
           // Its name too, and Prayed above it, all at once.
           expect(find.byKey(beneathKey).hitTestable(), findsOneWidget);
+          final prayed = find.byKey(primary).hitTestable();
+          expect(prayed, findsOneWidget);
+          expect(
+            find.descendant(
+              of: prayed,
+              matching: find.text(lang == Lang.en ? 'Prayed' : 'صلّيت'),
+            ),
+            findsOneWidget,
+          );
           expectOnScreen(tester);
           expect(tester.takeException(), isNull);
         });

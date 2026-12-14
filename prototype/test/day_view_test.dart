@@ -8,6 +8,7 @@ import 'package:mizan_prototype/now_screen.dart';
 import 'package:mizan_prototype/scrubber.dart';
 import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'now_screen_test.dart'
     show at, item, key, loadContent, loadFonts, longName;
@@ -216,6 +217,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(inPeriod(PrayerId.isha, find.byKey(nowKey)), findsOneWidget);
     expect(inView(tester, nowKey), isTrue);
+  });
+
+  testWidgets('a new Mizan day opens afresh on its current period', (
+    tester,
+  ) async {
+    final s = await pump(tester);
+    await tester.tap(find.byKey(tickKey(PrayerId.fajr)));
+    await tester.pumpAndSettle();
+    expect(
+      rect(tester, periodKey(PrayerId.fajr)).top,
+      closeTo(viewport(tester).top, 1),
+    );
+    // Tuesday, 12:30: the next Mizan day, in its Dhuhr period.
+    s.setTime(tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 15, 12, 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuesday 15 December'), findsOneWidget);
+    expect(
+      rect(tester, periodKey(PrayerId.dhuhr)).top,
+      closeTo(viewport(tester).top, 1),
+    );
   });
 
   testWidgets("the chosen ends are named in the list; Today's list is the "
