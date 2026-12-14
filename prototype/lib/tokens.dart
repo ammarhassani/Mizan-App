@@ -334,8 +334,10 @@ const _dark = MizanPalette(
   wallShade: Color(0xFF2E251C),
   ink: Color(0xFFEEDFC6), // lamp-lit plaster
   inkSoft: Color(0xFFB3A189),
-  accent: Color(0xFF9FA9E8),
-  onAccent: Color(0xFF1F1914),
+  // Indigo dyed deep, lamp-lit plaster on it. On the night wall it is under
+  // 3:1, so every slab carries an inkSoft outline (6.9:1).
+  accent: Color(0xFF4B5BB5),
+  onAccent: Color(0xFFEEDFC6),
   sky: {
     SkyPeriod.preDawn: SkyStop(Color(0xFF0B0E2A), Color(0xFF282853)),
     SkyPeriod.sunrise: SkyStop(Color(0xFF212B4C), Color(0xFF583C48)),

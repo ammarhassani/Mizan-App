@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mizan_prototype/sky.dart' show contrast;
+import 'package:mizan_prototype/cards/card_shell.dart' show Look;
+import 'package:mizan_prototype/clay/slab.dart';
+import 'package:mizan_prototype/sky.dart' show SkyColors, contrast;
+import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 
 void main() {
@@ -46,7 +49,7 @@ void main() {
       ],
       [
         ...['e3d2b4', 'cdb48e', '2b2016', '5e4c39', '2f3c86', 'f3e9d8'],
-        ...['1f1914', '2e251c', 'eedfc6', 'b3a189', '9fa9e8', '1f1914'],
+        ...['1f1914', '2e251c', 'eedfc6', 'b3a189', '4b5bb5', 'eedfc6'],
       ],
     );
     expect(t.wallTone, WallTone.mud);
@@ -77,13 +80,15 @@ void main() {
           reason: why,
         );
         expect(
-          contrast(p.accent, p.wall),
+          contrast(p.onAccent, p.accent),
           greaterThanOrEqualTo(4.5),
           reason: why,
         );
+        // The accent slab's edge is its inkSoft outline, not its face (at
+        // night the face alone is under 3:1 on the wall): WCAG non-text.
         expect(
-          contrast(p.onAccent, p.accent),
-          greaterThanOrEqualTo(4.5),
+          contrast(p.inkSoft, p.wall),
+          greaterThanOrEqualTo(3),
           reason: why,
         );
         // Panels and pressed slabs: ink only (inkSoft is not used there).
@@ -100,6 +105,24 @@ void main() {
         );
       }
     }
+  });
+
+  test('the accent slab is outlined in inkSoft, both themes', () {
+    final t = MizanTokens.defaults();
+    for (final b in Brightness.values) {
+      final p = t.palette(b);
+      final look = Look(
+        t,
+        SkyColors(p.wallShade, p.wallShade, p.ink),
+        const S(Lang.en),
+        b,
+      );
+      final slab = look.slab('Prayed', () {}, accent: true) as Slab;
+      expect(slab.fill, p.accent, reason: b.name);
+      expect(slab.edge, p.inkSoft, reason: b.name);
+    }
+    // The night accent itself is the design's: under 3:1 on the wall.
+    expect(contrast(t.dark.accent, t.dark.wall), lessThan(3));
   });
 
   test('knobs are clamped to their ranges on import', () {
