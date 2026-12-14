@@ -32,6 +32,8 @@ void main() {
       pathProgress,
       SeasonPack.new,
       seasonCardsFor,
+      khatmaPlan,
+      KhatmaPlan.new,
       DayContext.new,
       buildNowQueue,
       NowQueue.new,

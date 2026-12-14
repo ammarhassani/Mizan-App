@@ -1,1 +1,5 @@
-{ "x-review": ["native-arabic"] }
+{
+  "x-review": ["native-arabic"],
+  "scholarsDiffer": {"en": "Scholars differ on this.", "ar": "اختلف أهل العلم في هذه المسألة."},
+  "freshStart": {"en": "A new month, a fresh start. Begin with one small step.", "ar": "شهر جديد وبداية جديدة. ابدأ بخطوة صغيرة."}
+}
