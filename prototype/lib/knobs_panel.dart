@@ -421,22 +421,16 @@ class _KnobsPanelState extends State<KnobsPanel> {
         look.gap(2),
         Row(
           children: [
-            look.slab(
-              s.copy,
-              () async {
-                await Clipboard.setData(ClipboardData(text: json));
-                if (mounted) setState(() => _copied = true);
-              },
-              key: const ValueKey('knob:copy'),
-              small: true,
-            ),
+            look.slab(s.copy, () async {
+              await Clipboard.setData(ClipboardData(text: json));
+              if (mounted) setState(() => _copied = true);
+            }, key: const ValueKey('knob:copy')),
             if (kIsWeb) ...[
               look.gap(2),
               look.slab(
                 s.download,
                 () => downloadJson('chosen-tokens.json', json),
                 key: const ValueKey('knob:download'),
-                small: true,
               ),
             ],
             if (_copied) ...[
