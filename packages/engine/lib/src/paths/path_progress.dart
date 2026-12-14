@@ -13,7 +13,8 @@ import '../schedule/occurrences.dart';
 import '../schedule/repeat_eval.dart';
 import 'path_def.dart';
 
-/// A habit's place on a path; [contentVersion] pins the pack it started on.
+/// A habit's place on a path; [contentVersion] pins the pack it started on
+/// and [floor] is the floor at enrollment (step-ups: [currentFloor]).
 final class PathEnrollment {
   final String itemId;
   final String pathId;
@@ -66,9 +67,9 @@ final class PathProgress {
 /// later rung starts the day after the previous one completes. Frequency
 /// rungs count credited days of [item] in the whole current calendar period
 /// (never before the lookback), but complete only from their start day;
-/// cumulative rungs sum `done` (no amount = the floor), `partial` and
-/// `amountAdded` amounts since their start. Steps reached are never lost
-/// within a rung.
+/// cumulative rungs sum `done` (no amount = the floor in force that day),
+/// `partial` and `amountAdded` amounts since their start, plus the previous
+/// cumulative rung's excess. Steps reached are never lost within a rung.
 PathProgress pathProgress(
   PathDef def,
   PathEnrollment e, {
@@ -77,11 +78,18 @@ PathProgress pathProgress(
   required DayClock clock,
   required CivilDate today,
 }) {
+  if (item.latest.kind != ItemKind.habit || item.id != e.itemId) {
+    throw ArgumentError.value(item.id, 'item', 'not the enrolled habit');
+  }
   final credited = creditedDays(item, events, clock);
+  final ups = _stepUps(e, events).toList();
+  double floorOn(CivilDate d) =>
+      ups.lastWhereOrNull((u) => u.mizanDay.compareTo(d) <= 0)?.amount ??
+      e.floor;
   final amounts = <CivilDate, double>{};
   for (final ev in events.forRef(ItemRef.item(e.itemId))) {
     final a = switch (ev.kind) {
-      EventKind.done => ev.amount ?? e.floor,
+      EventKind.done => ev.amount ?? floorOn(ev.mizanDay),
       EventKind.partial || EventKind.amountAdded => ev.amount ?? 0,
       _ => 0.0,
     };
@@ -122,17 +130,30 @@ PathProgress pathProgress(
     best = math.max(best, value);
     if (value < r.target) continue;
     if (rung == def.rungs.length - 1) return at(rung, value, complete: true);
-    (rung, value, best) = (rung + 1, 0, 0);
-  }
-  // A frequency rung shows its whole current period from the moment it
-  // appears (R38); it can only complete from its start day on.
-  final r = def.rungs[rung];
-  if (r.measure == RungMeasure.frequency) {
-    value = periodCount(r.period, today);
-    best = math.max(best, value);
+    // The next rung appears at once, seeded from today: a frequency rung with
+    // its whole period (R38), a cumulative one with the excess (R46). It can
+    // only complete from tomorrow.
+    final n = def.rungs[++rung];
+    value = n.measure == RungMeasure.frequency
+        ? periodCount(n.period, d)
+        : r.measure == RungMeasure.cumulative
+        ? value - r.target
+        : 0;
+    best = value;
   }
   return at(rung, value);
 }
+
+/// Effective `stepUpAccepted` events for [e]'s item, oldest first; each
+/// carries the accepted floor as its `amount`.
+Iterable<LogEvent> _stepUps(PathEnrollment e, EffectiveEvents events) => events
+    .forRef(ItemRef.item(e.itemId))
+    .where((ev) => ev.kind == EventKind.stepUpAccepted && ev.amount != null);
+
+/// The floor in force: the latest effective accepted step-up, else the
+/// enrollment floor (R45).
+double currentFloor(PathEnrollment e, EffectiveEvents events) =>
+    _stepUps(e, events).lastOrNull?.amount ?? e.floor;
 
 /// Whether to *offer* the next floor (never applied without acceptance):
 /// [kStepUpDone] in [c], [kStepUpMinDaysOnFloor] days on the current floor
@@ -145,13 +166,9 @@ bool stepUpEligible(
   CivilDate today, {
   required EffectiveEvents events,
 }) {
-  final since =
-      events
-          .forRef(ItemRef.item(e.itemId))
-          .lastWhereOrNull((ev) => ev.kind == EventKind.stepUpAccepted)
-          ?.mizanDay ??
-      e.startedOn;
-  final next = def.floors.firstWhereOrNull((f) => f > e.floor);
+  final since = _stepUps(e, events).lastOrNull?.mizanDay ?? e.startedOn;
+  final floor = currentFloor(e, events);
+  final next = def.floors.firstWhereOrNull((f) => f > floor);
   return c.done >= kStepUpDone &&
       since.daysUntil(today) >= kStepUpMinDaysOnFloor &&
       next != null &&

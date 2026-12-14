@@ -213,7 +213,17 @@ void main() {
       expect(p(const CivilDate(2027, 1, 2)), at(2, 2, 0));
     });
 
-    test('a cumulative rung completes; the next starts the following day', () {
+    test('steps hold when a rung completes on a period\'s last day', () {
+      final e = enroll(gymPath, 'gym', const CivilDate(2026, 12, 1));
+      final evs = [
+        for (final d in [28, 29, 30, 31]) log('gym', CivilDate(2026, 12, d)),
+      ];
+      PathProgress p(CivilDate today) => progress(gymPath, e, gym, evs, today);
+      expect(p(const CivilDate(2026, 12, 31)), at(1, 2, 4));
+      expect(p(const CivilDate(2027, 1, 1)), at(1, 2, 0));
+    });
+
+    test('a cumulative rung completes; the excess carries over (R46)', () {
       final wird = one(item('wird'));
       final e = enroll(quran, 'wird', const CivilDate(2026, 12, 1), floor: 10);
       final evs = [
@@ -234,16 +244,16 @@ void main() {
       PathProgress p(int day) =>
           progress(quran, e, wird, evs, CivilDate(2026, 12, day));
       expect(p(1), at(0, 2, 10));
-      expect(p(2), at(1, 0, 0)); // 22 >= 20; the next rung appears at once
-      expect(p(3), at(1, 0, 7));
+      expect(p(2), at(1, 0, 2)); // 22 >= 20; the next rung appears at once
+      expect(p(3), at(1, 0, 9));
     });
 
     test('all rungs done: complete', () {
       final wird = one(item('wird'));
       final e = enroll(quran, 'wird', const CivilDate(2026, 12, 1));
       final evs = [
-        for (var d = 1; d <= 5; d++)
-          log('wird', CivilDate(2026, 12, d), amount: 604),
+        for (final (i, a) in [20.0, 60.0, 120.0, 302.0, 604.0].indexed)
+          log('wird', CivilDate(2026, 12, i + 1), amount: a),
       ];
       expect(
         progress(quran, e, wird, evs, const CivilDate(2026, 12, 4)),
@@ -252,6 +262,50 @@ void main() {
       expect(
         progress(quran, e, wird, evs, const CivilDate(2026, 12, 9)),
         at(4, 4, 604, complete: true),
+      );
+    });
+
+    test('a done without an amount is valued at its day\'s floor (R45)', () {
+      final wird = one(item('wird'));
+      final e = enroll(quran, 'wird', const CivilDate(2026, 12, 1), floor: 2);
+      final evs = [
+        log('wird', const CivilDate(2026, 12, 1)),
+        log('wird', const CivilDate(2026, 12, 2)),
+        log(
+          'wird',
+          const CivilDate(2026, 12, 3),
+          kind: EventKind.stepUpAccepted,
+          amount: 10,
+          hour: 8,
+        ),
+        log('wird', const CivilDate(2026, 12, 3)),
+      ];
+      PathProgress p(int day) =>
+          progress(quran, e, wird, evs, CivilDate(2026, 12, day));
+      expect(p(2), at(0, 0, 4)); // 2 + 2
+      expect(p(3), at(0, 2, 14)); // past days keep their floor of 2
+    });
+
+    test('habits only, and only the enrolled item (R47)', () {
+      final e = enroll(gymPath, 'gym', const CivilDate(2026, 12, 1));
+      final intake = one(
+        Item(
+          id: 'gym',
+          kind: ItemKind.intake,
+          name: 'gym',
+          timings: const [AnytimeTiming(AnytimePeriod.day)],
+          repeat: const DailyRepeat(),
+          startDate: const CivilDate(2026, 11, 1),
+        ),
+      );
+      const day = CivilDate(2026, 12, 1);
+      expect(
+        () => progress(gymPath, e, intake, const [], day),
+        throwsArgumentError,
+      );
+      expect(
+        () => progress(gymPath, e, one(item('run')), const [], day),
+        throwsArgumentError,
       );
     });
   });
@@ -274,34 +328,50 @@ void main() {
       expect(ok(23, 15), isFalse);
     });
 
-    test('the floor starts at the latest accepted step-up', () {
-      final e = enroll(quran, 'wird', start, floor: 2);
-      final events = EffectiveEvents([
+    test('the floor is the latest effective accepted step-up (R45)', () {
+      final e = enroll(quran, 'wird', start); // floor 1
+      final up10 = log(
+        'wird',
+        const CivilDate(2026, 12, 10),
+        kind: EventKind.stepUpAccepted,
+        amount: 10,
+      );
+      final evs = [
         log(
           'gym',
           const CivilDate(2026, 12, 12),
           kind: EventKind.stepUpAccepted,
+          amount: 2,
         ),
         log(
           'wird',
           const CivilDate(2026, 12, 5),
           kind: EventKind.stepUpAccepted,
+          amount: 2,
         ),
-        log(
-          'wird',
-          const CivilDate(2026, 12, 10),
-          kind: EventKind.stepUpAccepted,
+        up10,
+        clock.stamp(
+          id: 'undo-up10',
+          at: tz.TZDateTime(rz, 2026, 12, 10, 13),
+          ref: const ItemRef.item('wird'),
+          kind: EventKind.undo,
+          payload: {'eventId': up10.id},
         ),
-      ]);
-      bool ok(int day) => stepUpEligible(
+      ];
+      final undone = EffectiveEvents(evs);
+      final kept = EffectiveEvents(evs.take(3).toList());
+      bool ok(int day, EffectiveEvents events) => stepUpEligible(
         quran,
         e,
         cons(28),
         CivilDate(2026, 12, day),
         events: events,
       );
-      expect(ok(23), isFalse); // 13 days since Dec 10
-      expect(ok(24), isTrue);
+      expect(currentFloor(e, undone), 2);
+      expect(ok(18, undone), isFalse); // 13 days since Dec 5
+      expect(ok(19, undone), isTrue); // offers 10
+      expect(currentFloor(e, kept), 10);
+      expect(ok(31, kept), isFalse); // already on the top floor
     });
 
     test('no larger floor, no offer; never above the ceiling', () {
