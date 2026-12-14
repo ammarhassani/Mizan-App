@@ -1,26 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import '../data/ids.dart';
 import '../data/repos/event_log.dart';
 import 'clock.dart';
 import 'providers.dart';
-
-/// The Now queue: rebuilt when items, events or settings change, and
-/// recomputed at every minute boundary from the same snapshot.
-final nowQueueProvider = StreamProvider<NowQueue>((ref) async* {
-  final clock = ref.watch(clockProvider);
-  final loader = await ref.watch(dayContextLoaderProvider.future);
-  NowQueue at(tz.TZDateTime t) {
-    final now = tz.TZDateTime.from(t, loader.clock.loc.zone);
-    return buildNowQueue(now, loader.load(loader.clock.mizanDayOf(now)));
-  }
-
-  yield at(clock.now());
-  // yield*, not await-for: a rebuild must be able to cancel it at once.
-  yield* clock.ticks.map(at);
-}, retry: appRetry);
 
 /// Writes to the log; the Now queue picks every write up via the cache.
 class LogActions {

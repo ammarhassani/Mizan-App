@@ -57,7 +57,9 @@ class NowView {
   final DayContext ctx;
 }
 
-/// As `nowQueueProvider`, keeping `now` and the day context with the queue.
+/// The Now queue, rebuilt when items, events or settings change and
+/// recomputed at every minute boundary from the same snapshot, with the
+/// instant and the day it was built from. The one source for Now.
 final nowViewProvider = StreamProvider<NowView>((ref) async* {
   final clock = ref.watch(clockProvider);
   final loader = await ref.watch(dayContextLoaderProvider.future);

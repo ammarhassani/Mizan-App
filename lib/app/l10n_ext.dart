@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:mizan_engine/mizan_engine.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/digits.dart';
@@ -23,8 +24,37 @@ extension L10nX on BuildContext {
     arabic: dependOnInheritedWidgetOfExactType<DigitScope>()?.arabic ?? false,
   );
 
+  /// [t] as HH:MM in the user's digits.
+  String hm(DateTime t) => n(
+    '${t.hour.toString().padLeft(2, '0')}:'
+    '${t.minute.toString().padLeft(2, '0')}',
+  );
+
+  /// An amount, whole numbers without a decimal point.
+  String qty(num v) => n(v == v.roundToDouble() ? '${v.round()}' : '$v');
+
+  /// [p]'s name, or Jumu'ah.
+  String prayerName(PrayerId p, {bool jumuah = false}) =>
+      prayerWord(l10n, p, jumuah: jumuah);
+
+  /// Bundled bilingual content ({en, ar}) in the UI language.
+  String pick(Map<String, String> t) =>
+      t[Localizations.localeOf(this).languageCode] ?? t['en'] ?? '';
+
   /// [items] joined with the language's comma: «، » in Arabic.
   String joinList(List<String> items) => items.join(
     Localizations.localeOf(this).languageCode == 'ar' ? '، ' : ', ',
   );
 }
+
+/// [p]'s name in [l]'s language, or Jumu'ah.
+String prayerWord(AppLocalizations l, PrayerId p, {bool jumuah = false}) =>
+    jumuah
+    ? l.jumuah
+    : switch (p) {
+        PrayerId.fajr => l.prayerFajr,
+        PrayerId.dhuhr => l.prayerDhuhr,
+        PrayerId.asr => l.prayerAsr,
+        PrayerId.maghrib => l.prayerMaghrib,
+        PrayerId.isha => l.prayerIsha,
+      };

@@ -11,11 +11,10 @@ import '../app/providers.dart';
 import '../app/ui_providers.dart';
 import '../design/clay/slab.dart';
 import '../design/look.dart';
-import '../design/route.dart';
 import '../design/tokens.dart';
 import '../l10n/app_localizations.dart';
 import '../services/backup_service.dart';
-import 'menu_screen.dart';
+import 'now/now_screen.dart';
 
 /// Boots and shows the app. Any failure, a corrupt row in the history
 /// included, shows [RecoveryScreen] instead: never a blank screen. Its Try
@@ -150,9 +149,9 @@ class HomeGate extends ConsumerWidget {
           exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
           retry: () => ref.invalidate(onboardingDoneProvider),
         ),
-        // ponytail: Task 12 puts OnboardingFlow here, Task 4 its NowScreen.
+        // ponytail: Task 12 puts OnboardingFlow here.
         AsyncData(value: false) => const ComingSoon(),
-        AsyncData(value: true) => const ComingSoon(menu: true),
+        AsyncData(value: true) => const NowScreen(),
         _ => const WallScreen(children: []), // settings still loading
       };
 }
@@ -213,33 +212,17 @@ class WallScreen extends StatelessWidget {
   }
 }
 
-/// Stands in for a screen a later task builds (Now's carries the menu link).
+/// Stands in for a screen a later task builds.
 // ponytail: each later task replaces its use of this; delete it after the last.
 class ComingSoon extends StatelessWidget {
-  const ComingSoon({super.key, this.menu = false});
-  final bool menu;
+  const ComingSoon({super.key});
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final l = context.l10n;
     return WallScreen(
       children: [
-        look.text(l.comingSoon, look.t.body, color: look.muted),
-        if (menu) ...[
-          look.gap(4),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: look.link(
-              l.menu,
-              () => Navigator.push(
-                context,
-                ClayRoute<void>(context, builder: (_) => const MenuScreen()),
-              ),
-              step: look.t.body,
-            ),
-          ),
-        ],
+        look.text(context.l10n.comingSoon, look.t.body, color: look.muted),
       ],
     );
   }

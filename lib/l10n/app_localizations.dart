@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// End of the Now queue; the list always ends.
   ///
   /// In en, this message translates to:
-  /// **'That is all until {prayer} at {time}.'**
+  /// **'Done until {prayer}, {time}'**
   String endCardUntil(String prayer, String time);
 
   /// Greeting on the first open of a new day.
@@ -355,6 +355,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export the raw file'**
   String get exportRawFile;
+
+  /// The prayer card's one primary action.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayed'**
+  String get prayed;
+
+  /// Quiet link on a habit, intake or task card.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip today'**
+  String get skipToday;
+
+  /// Quiet link: show the card again in 15 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze'**
+  String get snooze;
+
+  /// Link under the Now screen to the day view.
+  ///
+  /// In en, this message translates to:
+  /// **'See the whole day'**
+  String get seeWholeDay;
+
+  /// Screen-reader label of the + mark that adds an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
+
+  /// Answer on a dose card past its follow-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taken'**
+  String get notTaken;
+
+  /// A dose unanswered past its follow-up: a question, never a verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you take the {time} dose?'**
+  String doseQuestion(String time);
+
+  /// A dose's amount and its time.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} at {time}'**
+  String doseAt(String dose, String time);
+
+  /// When the dose was last taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Last taken today {time}'**
+  String lastTakenToday(String time);
+
+  /// When the dose was last taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Last taken yesterday {time}'**
+  String lastTakenYesterday(String time);
+
+  /// When the dose was last taken; date is day/month.
+  ///
+  /// In en, this message translates to:
+  /// **'Last taken {date} {time}'**
+  String lastTakenOn(String date, String time);
+
+  /// A prayer's chosen time ends at time.
+  ///
+  /// In en, this message translates to:
+  /// **'Open until {time}'**
+  String openUntil(String time);
+
+  /// Past a prayer's chosen time, still owed: no time, no verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Pray it now'**
+  String get prayItNow;
+
+  /// A traveller's shortened prayer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rak\'ahs'**
+  String twoRakahs(String count);
+
+  /// A traveller staying: logs the combined prayer as prayed now.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayed {prayer} with it'**
+  String prayedWithIt(String prayer);
+
+  /// Status line: the commitment running now, in its own name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} until {time}'**
+  String axiomUntil(String name, String time);
+
+  /// Status line: a commitment's prayer break.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused for {prayer}'**
+  String pausedFor(String prayer);
+
+  /// Status line: a prayer break while excused; names no prayer.
+  ///
+  /// In en, this message translates to:
+  /// **'On a break until {time}'**
+  String onBreakUntil(String time);
+
+  /// The one fact about what comes next.
+  ///
+  /// In en, this message translates to:
+  /// **'Then: {what} at {time}'**
+  String thenAt(String what, String time);
+
+  /// The one fact about what comes next, already due.
+  ///
+  /// In en, this message translates to:
+  /// **'Then: {what}'**
+  String thenOnly(String what);
+
+  /// How many more cards are due before the next prayer (2 or more).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more before {prayer}'**
+  String moreBefore(String count, String prayer);
+
+  /// Line under the Now screen: open items on Today's list.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s list, {count} left'**
+  String listLeft(String count);
+
+  /// Welcome back card action.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s begin'**
+  String get begin;
+
+  /// An item's timing: after a prayer or another item.
+  ///
+  /// In en, this message translates to:
+  /// **'After {name}'**
+  String afterAnchor(String name);
+
+  /// An item's deadline, after its timing.
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String untilTime(String time);
+
+  /// A clock window.
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end}'**
+  String timeSpan(String start, String end);
+
+  /// A task's own time and length.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} for {minutes} min'**
+  String forMinutes(String time, String minutes);
+
+  /// Where a habit stands on its path.
+  ///
+  /// In en, this message translates to:
+  /// **'{rung}, step {step} of {of}'**
+  String pathStep(String rung, String step, String of);
+
+  /// A card made optional by a state (sick, travelling).
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get optional;
+
+  /// A night habit missed last night, open to make up until Dhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Make up last night\'s {name}'**
+  String makeUpLastNight(String name);
+
+  /// Opens the partial-amount entry on a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Log part'**
+  String get logPart;
+
+  /// Progress toward a target amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{logged} of {target} {unit}'**
+  String amountOf(String logged, String target, String unit);
+
+  /// Adds an amount.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} {unit}'**
+  String plusAmount(String amount, String unit);
+
+  /// A capped season card's progress this month.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {max}'**
+  String ofCount(String done, String max);
+
+  /// The Ramadan khatma plan.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages a day'**
+  String khatmaPerDay(String pages);
+
+  /// Offered when the khatma plan is far above the user's floor; no pressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your {pages} pages a day'**
+  String keepPages(String pages);
+
+  /// Title of the fresh-start card on a new Hijri month.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh start'**
+  String get freshStart;
+
+  /// Eid card: opens the choice of one Ramadan habit to keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a habit to keep'**
+  String get eidTaperChoose;
+
+  /// A unit's name; unknown units show as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit, select, pages{pages} verses{verses} rakahs{rak\'ahs} sessions{sessions} prayers{prayers} fasts{fasts} visits{visits} steps{steps} nights{nights} meals{meals} L{L} ml{ml} mg{mg} other{{unit}}}'**
+  String unitName(String unit);
 }
 
 class _AppLocalizationsDelegate

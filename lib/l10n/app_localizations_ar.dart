@@ -51,7 +51,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String endCardUntil(String prayer, String time) {
-    return 'هذا كل شيء حتى $prayer في $time.';
+    return 'تمّ كل شيء حتى $prayer، $time';
   }
 
   @override
@@ -79,13 +79,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get jumuah => 'الجمعة';
 
   @override
-  String get taken => 'تم';
+  String get taken => 'أخذتها';
 
   @override
-  String get skipped => 'تم التخطي';
+  String get skipped => 'تخطّيتها';
 
   @override
-  String get notSure => 'لست متأكدًا';
+  String get notSure => 'لا أذكر';
 
   @override
   String todaysListLeft(int count) {
@@ -201,4 +201,191 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exportRawFile => 'تصدير الملف الخام';
+
+  @override
+  String get prayed => 'صلّيت';
+
+  @override
+  String get skipToday => 'تخطَّ اليوم';
+
+  @override
+  String get snooze => 'أجِّل';
+
+  @override
+  String get seeWholeDay => 'عرض اليوم كاملًا';
+
+  @override
+  String get add => 'إضافة';
+
+  @override
+  String get notTaken => 'لم آخذها';
+
+  @override
+  String doseQuestion(String time) {
+    return 'هل أخذت جرعة الساعة $time؟';
+  }
+
+  @override
+  String doseAt(String dose, String time) {
+    return '$dose الساعة $time';
+  }
+
+  @override
+  String lastTakenToday(String time) {
+    return 'آخر جرعة اليوم $time';
+  }
+
+  @override
+  String lastTakenYesterday(String time) {
+    return 'آخر جرعة أمس $time';
+  }
+
+  @override
+  String lastTakenOn(String date, String time) {
+    return 'آخر جرعة $date $time';
+  }
+
+  @override
+  String openUntil(String time) {
+    return 'يمتد وقتها حتى $time';
+  }
+
+  @override
+  String get prayItNow => 'صلِّها الآن';
+
+  @override
+  String twoRakahs(String count) {
+    return 'ركعتان';
+  }
+
+  @override
+  String prayedWithIt(String prayer) {
+    return 'صلّيت $prayer جمعًا معها';
+  }
+
+  @override
+  String axiomUntil(String name, String time) {
+    return '$name حتى $time';
+  }
+
+  @override
+  String pausedFor(String prayer) {
+    return 'متوقف لصلاة $prayer';
+  }
+
+  @override
+  String onBreakUntil(String time) {
+    return 'في استراحة حتى $time';
+  }
+
+  @override
+  String thenAt(String what, String time) {
+    return 'بعدها: $what الساعة $time';
+  }
+
+  @override
+  String thenOnly(String what) {
+    return 'بعدها: $what';
+  }
+
+  @override
+  String moreBefore(String count, String prayer) {
+    return '$count أخرى قبل $prayer';
+  }
+
+  @override
+  String listLeft(String count) {
+    return 'قائمة اليوم، بقي $count';
+  }
+
+  @override
+  String get begin => 'لنبدأ';
+
+  @override
+  String afterAnchor(String name) {
+    return 'بعد $name';
+  }
+
+  @override
+  String untilTime(String time) {
+    return 'حتى $time';
+  }
+
+  @override
+  String timeSpan(String start, String end) {
+    return '$start–$end';
+  }
+
+  @override
+  String forMinutes(String time, String minutes) {
+    return '$time لمدة $minutes دقيقة';
+  }
+
+  @override
+  String pathStep(String rung, String step, String of) {
+    return '$rung، الخطوة $step من $of';
+  }
+
+  @override
+  String get optional => 'اختياري';
+
+  @override
+  String makeUpLastNight(String name) {
+    return 'اقضِ $name الليلة الماضية';
+  }
+
+  @override
+  String get logPart => 'سجّل جزءًا';
+
+  @override
+  String amountOf(String logged, String target, String unit) {
+    return '$logged من $target $unit';
+  }
+
+  @override
+  String plusAmount(String amount, String unit) {
+    return '‏+$amount $unit';
+  }
+
+  @override
+  String ofCount(String done, String max) {
+    return '$done من $max';
+  }
+
+  @override
+  String khatmaPerDay(String pages) {
+    return '$pages صفحة في اليوم';
+  }
+
+  @override
+  String keepPages(String pages) {
+    return 'ابقَ على $pages صفحة في اليوم';
+  }
+
+  @override
+  String get freshStart => 'بداية جديدة';
+
+  @override
+  String get eidTaperChoose => 'اختر عملًا تحافظ عليه';
+
+  @override
+  String unitName(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'pages': 'صفحات',
+      'verses': 'آيات',
+      'rakahs': 'ركعات',
+      'sessions': 'مرات',
+      'prayers': 'صلوات',
+      'fasts': 'أيام صيام',
+      'visits': 'زيارات',
+      'steps': 'خطوات',
+      'nights': 'ليالٍ',
+      'meals': 'وجبات',
+      'L': 'لتر',
+      'ml': 'مل',
+      'mg': 'ملغ',
+      'other': '$unit',
+    });
+    return '$_temp0';
+  }
 }

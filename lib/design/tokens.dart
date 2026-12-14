@@ -29,6 +29,8 @@ enum Glyph {
   balance,
   steps,
   sliders,
+  menu,
+  plus,
 }
 
 enum MizanKind {

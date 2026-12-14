@@ -9,6 +9,7 @@ import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/now_controller.dart';
 import 'package:mizan/app/providers.dart';
+import 'package:mizan/app/ui_providers.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -100,9 +101,9 @@ void main() {
       'again', () async {
     await seed();
     var queue = <String>[];
-    c.listen<AsyncValue<NowQueue>>(nowQueueProvider, (_, v) {
+    c.listen<AsyncValue<NowView>>(nowViewProvider, (_, v) {
       if (v case AsyncData(:final value) when !v.isLoading) {
-        queue = [for (final x in value.cards) x.ref.key];
+        queue = [for (final x in value.queue.cards) x.ref.key];
       }
     }, fireImmediately: true);
     await (await c.read(logActionsProvider.future)).log(

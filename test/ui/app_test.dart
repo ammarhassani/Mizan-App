@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/l10n_ext.dart';
 import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
@@ -11,6 +12,8 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/menu_screen.dart';
+import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan_engine/mizan_engine.dart';
 
 const _en = [
   'Whole day',
@@ -30,6 +33,8 @@ const _ar = [
   'الإحصاءات',
   'الإعدادات',
 ];
+
+const riyadh = GeoLocation(24.7136, 46.6753, 'Asia/Riyadh');
 
 /// Settings whose onboarding flag cannot be read.
 class _Unreadable extends SettingsRepository {
@@ -64,11 +69,23 @@ void main() {
   Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          // No content to read from the bundle: Now comes up at once.
+          contentProvider.overrideWithValue(
+            const AsyncData(ContentBundle(seasons: SeasonPack([]), paths: {})),
+          ),
+        ],
         child: const MizanApp(),
       ),
     );
     await settle(tester);
+  }
+
+  /// Now's database streams close on a zero timer: let it run.
+  Future<void> unmount(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   }
 
   BuildContext home(WidgetTester tester) =>
@@ -132,26 +149,32 @@ void main() {
     expect(Theme.of(home(tester)).extension<MizanTokens>(), isNotNull);
   });
 
-  testWidgets('home: onboarding until it is done, then Now, whose Menu link '
+  testWidgets('home: onboarding until it is done, then Now, whose menu mark '
       'opens the menu', (tester) async {
-    await tester.runAsync(() => settings.saveLanguageCode('en'));
+    await tester.runAsync(() async {
+      await settings.saveLanguageCode('en');
+      await settings.saveLocation(riyadh);
+    });
     await pumpApp(tester);
-    expect(find.text('Menu'), findsNothing);
+    expect(find.byType(NowScreen), findsNothing);
 
     await write(tester, settings.setOnboardingDone);
-    await tester.tap(find.text('Menu'));
+    expect(find.byType(NowScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pumpAndSettle();
     expect(find.byType(MenuScreen), findsOneWidget);
+    await unmount(tester);
   });
 
   testWidgets('menu: the 7 destinations in English; each opens and the back '
       'mark returns', (tester) async {
     await tester.runAsync(() async {
       await settings.saveLanguageCode('en');
+      await settings.saveLocation(riyadh);
       await settings.setOnboardingDone();
     });
     await pumpApp(tester);
-    await tester.tap(find.text('Menu'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pumpAndSettle();
     for (final label in _en) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -165,15 +188,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MenuScreen), findsOneWidget, reason: label);
     }
+    await unmount(tester);
   });
 
   testWidgets('menu: the 7 destinations in Arabic', (tester) async {
     await tester.runAsync(() async {
       await settings.saveLanguageCode('ar');
+      await settings.saveLocation(riyadh);
       await settings.setOnboardingDone();
     });
     await pumpApp(tester);
-    await tester.tap(find.text('القائمة'));
+    await tester.tap(find.bySemanticsLabel('القائمة'));
     await tester.pumpAndSettle();
     for (final label in _ar) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -183,6 +208,7 @@ void main() {
       Directionality.of(tester.element(find.byType(MenuScreen))),
       TextDirection.rtl,
     );
+    await unmount(tester);
   });
 
   testWidgets('onboarding state unreadable: the recovery screen, never a '

@@ -50,10 +50,7 @@ void main() {
     expect(l.factCountSinceMonth(0), '0 days this month');
     expect(l.factStepReached(3, 5), 'Step 3 of 5');
     expect(l.factBestRun(6), 'Longest run: 6');
-    expect(
-      l.endCardUntil('Maghrib', '17:06'),
-      'That is all until Maghrib at 17:06.',
-    );
+    expect(l.endCardUntil('Maghrib', '17:06'), 'Done until Maghrib, 17:06');
     expect(l.reminderNamed('Metformin'), 'Reminder: Metformin');
   });
 
@@ -67,10 +64,7 @@ void main() {
     expect(l.factCountSinceMonth(0), 'لا أيام هذا الشهر');
     expect(l.factStepReached(3, 5), 'الخطوة 3 من 5');
     expect(l.factBestRun(6), 'أطول تتابع: 6');
-    expect(
-      l.endCardUntil('Maghrib', '17:06'),
-      'هذا كل شيء حتى Maghrib في 17:06.',
-    );
+    expect(l.endCardUntil('Maghrib', '17:06'), 'تمّ كل شيء حتى Maghrib، 17:06');
     expect(l.reminderNamed('Metformin'), 'تذكير: Metformin');
   });
 }

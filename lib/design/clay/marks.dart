@@ -151,6 +151,24 @@ class _MarkPainter extends CustomPainter {
               fill,
             );
         }
+      case Glyph.menu:
+        // Three roof beams, shorter toward the reading end: what else
+        // there is.
+        for (final (i, y) in [.24, .5, .76].indexed) {
+          final len = .84 - i * .18;
+          final (a, b) = dir == TextDirection.ltr
+              ? (.08, .08 + len)
+              : (.92 - len, .92);
+          canvas.drawRect(
+            Rect.fromLTRB(w * a, h * (y - .07), w * b, h * (y + .07)),
+            fill,
+          );
+        }
+      case Glyph.plus:
+        // Two beams crossed: something to add.
+        canvas
+          ..drawRect(Rect.fromLTRB(w * .14, h * .43, w * .86, h * .57), fill)
+          ..drawRect(Rect.fromLTRB(w * .43, h * .14, w * .57, h * .86), fill);
     }
   }
 

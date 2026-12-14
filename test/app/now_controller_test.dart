@@ -6,6 +6,7 @@ import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/now_controller.dart';
 import 'package:mizan/app/providers.dart';
+import 'package:mizan/app/ui_providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/item_repository.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
@@ -128,8 +129,10 @@ void main() {
   /// Every value the Now queue settles on, in order (one live listener).
   List<NowQueue> settled(ProviderContainer c) {
     final out = <NowQueue>[];
-    c.listen<AsyncValue<NowQueue>>(nowQueueProvider, (_, v) {
-      if (v case AsyncData(:final value) when !v.isLoading) out.add(value);
+    c.listen<AsyncValue<NowView>>(nowViewProvider, (_, v) {
+      if (v case AsyncData(:final value) when !v.isLoading) {
+        out.add(value.queue);
+      }
     }, fireImmediately: true);
     return out;
   }
@@ -236,15 +239,15 @@ void main() {
   test('no saved location: SetupRequired until one is saved; '
       'prayer settings default to MWL', () async {
     final c = container();
-    c.listen(nowQueueProvider, (_, _) {});
+    c.listen(nowViewProvider, (_, _) {});
     await expectLater(
-      c.read(nowQueueProvider.future),
+      c.read(nowViewProvider.future),
       throwsA(isA<SetupRequired>()),
     );
     await SettingsRepository(db).saveLocation(riyadh);
     final dc = await eventually(() => c.read(dayClockProvider).asData?.value);
     expect(dc.loc, riyadh);
     expect(dc.settings.method, CalcMethod.muslimWorldLeague);
-    await c.read(nowQueueProvider.future);
+    await c.read(nowViewProvider.future);
   });
 }
