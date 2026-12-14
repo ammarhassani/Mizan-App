@@ -415,6 +415,29 @@ void main() {
     );
   });
 
+  test('validate: a body line needs both languages', () {
+    SeasonCardDef def(Map<String, String> body) => SeasonCardDef(
+      id: 'a',
+      layer: SeasonLayer.weekly,
+      trigger: const WeekdayTrigger(DateTime.monday),
+      title: const {'en': 'a', 'ar': 'b'},
+      body: body,
+      references: const ['x'],
+    );
+    expect(
+      SeasonPack([
+        def(const {'en': 'a', 'ar': 'b'}),
+      ]).validate(),
+      isEmpty,
+    );
+    expect(
+      SeasonPack([
+        def(const {'en': 'a'}),
+      ]).validate(),
+      isNotEmpty,
+    );
+  });
+
   test('validate rejects Friday fast, missing titles/refs, duplicates', () {
     SeasonCardDef def(
       String id, {

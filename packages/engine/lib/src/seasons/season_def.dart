@@ -66,6 +66,8 @@ final class SeasonCardDef {
   final bool untilMaghrib;
   final int? maxCompletionsInWindow;
   final Map<String, String> title;
+
+  /// An optional line under the title, in both languages.
   final Map<String, String>? body;
   final List<String> references;
 
@@ -140,6 +142,11 @@ final class SeasonPack {
       }
       if ((c.title['en'] ?? '').isEmpty || (c.title['ar'] ?? '').isEmpty) {
         errors.add('${c.id}: needs en and ar titles');
+      }
+      final body = c.body;
+      if (body != null &&
+          ((body['en'] ?? '').isEmpty || (body['ar'] ?? '').isEmpty)) {
+        errors.add('${c.id}: a body line needs en and ar');
       }
       if (c.references.isEmpty) errors.add('${c.id}: needs references');
       if (c.night && c.untilMaghrib) {

@@ -1,7 +1,7 @@
 [
   {"id":"kahf_friday","layer":"weekly","trigger":{"type":"weekday","weekday":5},"isFast":false,"night":false,"scholarsDiffer":false,"untilMaghrib":true,
    "tags":["quran"],
-   "title":{"en":"Read Surat al-Kahf","ar":"قراءة سورة الكهف"},"references":["Sahih al-Jami 6470"],"x-review":"scholar"},
+   "title":{"en":"Read Surat al-Kahf","ar":"قراءة سورة الكهف"},"body":{"en":"Any time on Friday, until sunset.","ar":"في أي وقت من يوم الجمعة إلى غروب الشمس."},"references":["Mishkat al-Masabih 2175","Ibn Baz, Majmu' al-Fatawa 12/415"],"x-review":"scholar"},
   {"id":"fast_monday","layer":"weekly","trigger":{"type":"weekday","weekday":1},"isFast":true,"night":false,"scholarsDiffer":false,
    "title":{"en":"Fast Monday","ar":"صيام الاثنين"},"references":["Tirmidhi 747"],"x-review":"scholar"},
   {"id":"fast_thursday","layer":"weekly","trigger":{"type":"weekday","weekday":4},"isFast":true,"night":false,"scholarsDiffer":false,
