@@ -20,6 +20,10 @@ List<double> _nums(Object? j) => [
 
 Set<String> _tags(Object? j) => {...(j as List? ?? const []).cast<String>()};
 
+List<Timing>? _timings(Object? j) => j == null
+    ? null
+    : [for (final t in j as List) Timing.fromJson((t as Map).cast())];
+
 List<Map> _entries(Map<String, Object?> file) =>
     (_strict(file, const {'presets'})['presets'] as List).cast<Map>();
 
@@ -71,17 +75,17 @@ final class IntakePreset {
       period: j['period'] == null
           ? null
           : AnytimePeriod.values.byName(j['period'] as String),
-      timings: j['timings'] == null
-          ? null
-          : [
-              for (final t in j['timings'] as List)
-                Timing.fromJson((t as Map).cast()),
-            ],
+      timings: _timings(j['timings']),
       tags: _tags(j['tags']),
     );
   }
 }
 
+/// [floors] are the path's (R9: per the first rung's period). The item's
+/// day amount is [target] (default the first floor) with [quickAdds]
+/// (default the floors); [timings] override [suggestedAnchor]; [repeat]
+/// defaults to daily. A worship preset without [pathId] carries its own
+/// [references].
 final class HabitPreset {
   final String id;
   final Map<String, String> title;
@@ -91,6 +95,11 @@ final class HabitPreset {
   final AnchorRef? suggestedAnchor;
   final String? pathId;
   final Set<String> tags;
+  final List<Timing>? timings;
+  final RepeatRule? repeat;
+  final double? target;
+  final List<double>? quickAdds;
+  final List<String> references;
   const HabitPreset({
     required this.id,
     required this.title,
@@ -100,7 +109,16 @@ final class HabitPreset {
     this.suggestedAnchor,
     this.pathId,
     this.tags = const {},
+    this.timings,
+    this.repeat,
+    this.target,
+    this.quickAdds,
+    this.references = const [],
   });
+
+  bool get isWorship =>
+      habitClass == HabitClass.worshipVoluntary ||
+      tags.any(const {kTagPrayer, kTagFast, kTagQuran}.contains);
 
   static HabitPreset fromJson(Map j) {
     _strict(j, const {
@@ -112,6 +130,11 @@ final class HabitPreset {
       'suggestedAnchor',
       'pathId',
       'tags',
+      'timings',
+      'repeat',
+      'target',
+      'quickAdds',
+      'references',
     });
     return HabitPreset(
       id: j['id'] as String,
@@ -124,6 +147,13 @@ final class HabitPreset {
           : AnchorRef.fromJson((j['suggestedAnchor'] as Map).cast()),
       pathId: j['pathId'] as String?,
       tags: _tags(j['tags']),
+      timings: _timings(j['timings']),
+      repeat: j['repeat'] == null
+          ? null
+          : RepeatRule.fromJson((j['repeat'] as Map).cast()),
+      target: (j['target'] as num?)?.toDouble(),
+      quickAdds: j['quickAdds'] == null ? null : _nums(j['quickAdds']),
+      references: [...(j['references'] as List? ?? const []).cast<String>()],
     );
   }
 }
@@ -206,6 +236,11 @@ final class PresetPack {
         errors.add('$id: $e');
       }
     }
+    for (final p in habits) {
+      if (p.isWorship && p.pathId == null && p.references.isEmpty) {
+        errors.add('${p.id}: worship presets need a pathId or references');
+      }
+    }
     return errors;
   }
 
@@ -238,17 +273,19 @@ final class PresetPack {
         id: id,
         kind: ItemKind.habit,
         name: p.title['en']!,
-        timings: [
-          a == null
-              ? const AnytimeTiming(AnytimePeriod.day)
-              : AfterEventTiming(a),
-        ],
-        repeat: const DailyRepeat(),
+        timings:
+            p.timings ??
+            [
+              a == null
+                  ? const AnytimeTiming(AnytimePeriod.day)
+                  : AfterEventTiming(a),
+            ],
+        repeat: p.repeat ?? const DailyRepeat(),
         startDate: startDate,
         amountType: AmountType.measure,
         unit: p.unit,
-        target: p.floors.isEmpty ? null : p.floors.first,
-        quickAdds: p.floors,
+        target: p.target ?? (p.floors.isEmpty ? null : p.floors.first),
+        quickAdds: p.quickAdds ?? p.floors,
         habitClass: p.habitClass,
         tags: p.tags,
         details: {'pathId': ?p.pathId},

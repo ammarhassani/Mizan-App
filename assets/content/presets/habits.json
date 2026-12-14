@@ -2,14 +2,682 @@
   "presets": [
     {
       "id": "quran_wird",
-      "title": { "en": "Quran wird", "ar": "ورد القرآن" },
+      "title": {
+        "en": "Quran wird",
+        "ar": "ورد القرآن"
+      },
       "habitClass": "worshipVoluntary",
       "unit": "pages",
-      "floors": [1, 2, 10],
-      "suggestedAnchor": { "type": "prayerEnd", "prayer": "fajr" },
+      "floors": [
+        1,
+        2,
+        10
+      ],
+      "suggestedAnchor": {
+        "type": "prayerEnd",
+        "prayer": "fajr"
+      },
       "pathId": "quran_wird",
-      "tags": ["quran"],
-      "x-review": ["scholar", "native-arabic"]
+      "tags": [
+        "quran"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "qiyam",
+      "title": {
+        "en": "Night prayer",
+        "ar": "قيام الليل"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "verses",
+      "floors": [
+        10,
+        100,
+        1000
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "isha"
+      },
+      "pathId": "qiyam",
+      "tags": [
+        "night",
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "rawatib",
+      "title": {
+        "en": "The twelve Sunnah prayers",
+        "ar": "السنن الرواتب"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2,
+        6,
+        12
+      ],
+      "timings": [
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "fajr"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "dhuhr"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "maghrib"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "isha"
+          },
+          "offsetMinutes": 0
+        }
+      ],
+      "pathId": "rawatib",
+      "tags": [
+        "prayer",
+        "fajr_sunnah"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "duha",
+      "title": {
+        "en": "Duha prayer",
+        "ar": "صلاة الضحى"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2,
+        4,
+        8
+      ],
+      "timings": [
+        {
+          "type": "window",
+          "start": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "sunrise"
+            },
+            "offsetMinutes": 30
+          },
+          "end": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "prayerStart",
+              "prayer": "dhuhr"
+            },
+            "offsetMinutes": -30
+          }
+        }
+      ],
+      "pathId": "duha",
+      "references": [
+        "Ibn Baz, Majmu' al-Fatawa 11/397",
+        "Ibn Uthaymeen, Nur 'ala ad-Darb tape 368",
+        "Ibn Baz, Majmu' al-Fatawa 30/56"
+      ],
+      "tags": [
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "adhkar_morning",
+      "title": {
+        "en": "Morning adhkar",
+        "ar": "أذكار الصباح"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "sessions",
+      "floors": [
+        3,
+        5,
+        7
+      ],
+      "timings": [
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "fajr"
+          },
+          "offsetMinutes": 0,
+          "deadline": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "prayerStart",
+              "prayer": "dhuhr"
+            },
+            "offsetMinutes": 0
+          }
+        }
+      ],
+      "repeat": {
+        "type": "timesPer",
+        "count": 3,
+        "period": "week"
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "adhkar_morning",
+      "tags": [],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "adhkar_evening",
+      "title": {
+        "en": "Evening adhkar",
+        "ar": "أذكار المساء"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "sessions",
+      "floors": [
+        3,
+        5,
+        7
+      ],
+      "timings": [
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "asr"
+          },
+          "offsetMinutes": 0,
+          "deadline": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "prayerStart",
+              "prayer": "isha"
+            },
+            "offsetMinutes": 0
+          }
+        }
+      ],
+      "repeat": {
+        "type": "timesPer",
+        "count": 3,
+        "period": "week"
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "adhkar_evening",
+      "tags": [],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "tasbih_after_prayer",
+      "title": {
+        "en": "Tasbih after the prayer",
+        "ar": "التسبيح بعد الصلاة"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "prayers",
+      "floors": [
+        1,
+        3,
+        5
+      ],
+      "timings": [
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "fajr"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "dhuhr"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "asr"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "maghrib"
+          },
+          "offsetMinutes": 0
+        },
+        {
+          "type": "afterEvent",
+          "anchor": {
+            "type": "prayerStart",
+            "prayer": "isha"
+          },
+          "offsetMinutes": 0
+        }
+      ],
+      "quickAdds": [
+        1
+      ],
+      "pathId": "tasbih_after_prayer",
+      "tags": [],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "fast_mon_thu",
+      "title": {
+        "en": "Fast Mondays and Thursdays",
+        "ar": "صيام الاثنين والخميس"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "fasts",
+      "floors": [
+        1,
+        2
+      ],
+      "repeat": {
+        "type": "weekdays",
+        "weekdays": [
+          1,
+          4
+        ]
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "fast_mon_thu",
+      "tags": [
+        "fast"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "ayyam_al_beed_path",
+      "title": {
+        "en": "Fast the White Days",
+        "ar": "صيام الأيام البيض"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "fasts",
+      "floors": [
+        1,
+        2,
+        3
+      ],
+      "repeat": {
+        "type": "monthlyHijri",
+        "day": 13
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "ayyam_al_beed_path",
+      "tags": [
+        "fast"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "gym_visits",
+      "title": {
+        "en": "Gym",
+        "ar": "النادي الرياضي"
+      },
+      "habitClass": "life",
+      "unit": "visits",
+      "floors": [
+        1,
+        2,
+        3
+      ],
+      "repeat": {
+        "type": "timesPer",
+        "count": 1,
+        "period": "week"
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "gym_visits",
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "walking_steps",
+      "title": {
+        "en": "Walking",
+        "ar": "المشي"
+      },
+      "habitClass": "life",
+      "unit": "steps",
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "repeat": {
+        "type": "timesPer",
+        "count": 3,
+        "period": "week"
+      },
+      "target": 6000,
+      "quickAdds": [
+        1000,
+        2000
+      ],
+      "pathId": "walking_steps",
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "reading_pages",
+      "title": {
+        "en": "Reading",
+        "ar": "القراءة"
+      },
+      "habitClass": "life",
+      "unit": "pages",
+      "floors": [
+        5,
+        10,
+        20
+      ],
+      "pathId": "reading_pages",
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sleep_bedtime",
+      "title": {
+        "en": "Bedtime",
+        "ar": "موعد النوم"
+      },
+      "habitClass": "life",
+      "unit": "nights",
+      "floors": [
+        1,
+        2,
+        3
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "isha"
+      },
+      "repeat": {
+        "type": "timesPer",
+        "count": 1,
+        "period": "week"
+      },
+      "target": 1,
+      "quickAdds": [],
+      "pathId": "sleep_bedtime",
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sunnah_fajr",
+      "title": {
+        "en": "Sunnah before Fajr",
+        "ar": "سنة الفجر"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "fajr"
+      },
+      "references": [
+        "Muslim 728",
+        "Muslim 723"
+      ],
+      "tags": [
+        "prayer",
+        "fajr_sunnah"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sunnah_dhuhr_before",
+      "title": {
+        "en": "Sunnah before Dhuhr",
+        "ar": "سنة الظهر القبلية"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        4
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "dhuhr"
+      },
+      "references": [
+        "Muslim 728"
+      ],
+      "tags": [
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sunnah_dhuhr_after",
+      "title": {
+        "en": "Sunnah after Dhuhr",
+        "ar": "سنة الظهر البعدية"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "dhuhr"
+      },
+      "references": [
+        "Muslim 728"
+      ],
+      "tags": [
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sunnah_maghrib",
+      "title": {
+        "en": "Sunnah after Maghrib",
+        "ar": "سنة المغرب"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "maghrib"
+      },
+      "references": [
+        "Muslim 728"
+      ],
+      "tags": [
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "sunnah_isha",
+      "title": {
+        "en": "Sunnah after Isha",
+        "ar": "سنة العشاء"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "rakahs",
+      "floors": [
+        2
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "isha"
+      },
+      "references": [
+        "Muslim 728"
+      ],
+      "tags": [
+        "prayer"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "suhoor",
+      "title": {
+        "en": "Suhoor",
+        "ar": "السحور"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "meals",
+      "floors": [
+        1
+      ],
+      "timings": [
+        {
+          "type": "window",
+          "start": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "prayerStart",
+              "prayer": "fajr"
+            },
+            "offsetMinutes": -30
+          },
+          "end": {
+            "type": "anchorOffset",
+            "anchor": {
+              "type": "prayerStart",
+              "prayer": "fajr"
+            },
+            "offsetMinutes": 0
+          }
+        }
+      ],
+      "quickAdds": [],
+      "references": [
+        "Bukhari 1923"
+      ],
+      "tags": [
+        "fast",
+        "ramadan"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "iftar",
+      "title": {
+        "en": "Iftar",
+        "ar": "الإفطار"
+      },
+      "habitClass": "worshipVoluntary",
+      "unit": "meals",
+      "floors": [
+        1
+      ],
+      "suggestedAnchor": {
+        "type": "prayerStart",
+        "prayer": "maghrib"
+      },
+      "quickAdds": [],
+      "references": [
+        "Bukhari 1957"
+      ],
+      "tags": [
+        "fast",
+        "ramadan"
+      ],
+      "x-review": [
+        "scholar",
+        "native-arabic"
+      ]
     }
   ]
 }

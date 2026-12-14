@@ -331,4 +331,87 @@ void main() {
     expect(due(x, const CivilDate(2026, 12, 12)), isFalse);
     expect(due(x, d), isTrue);
   });
+
+  group('fast-tagged items (Bukhari 1990, Muslim 1141; D5)', () {
+    CivilDate on(int month, int day) => civilOf(HijriDate(1448, month, day));
+    const fajr = PrayerStartAnchor(PrayerId.fajr);
+    const suhoorAt = [
+      WindowTiming(
+        AnchorOffsetRef(fajr, Duration(minutes: -30)),
+        AnchorOffsetRef(fajr, Duration.zero),
+      ),
+    ];
+    const iftarAt = [AfterEventTiming(PrayerStartAnchor(PrayerId.maghrib))];
+
+    test('not due on the two Eids or the days of Tashriq', () {
+      for (final day in [on(10, 1), on(12, 10), on(12, 13)]) {
+        ItemHistory weekly(Set<String> tags) =>
+            h('f', WeekdaysRepeat({day.weekday}), tags: tags);
+        expect(due(weekly({kTagFast}), day), isFalse, reason: '$day');
+        expect(due(weekly({}), day), isTrue, reason: '$day');
+      }
+      final arafah = on(12, 9);
+      expect(
+        due(h('f', WeekdaysRepeat({arafah.weekday}), tags: {kTagFast}), arafah),
+        isTrue,
+      );
+    });
+
+    test('suhoor serves the next day: held the night before Eid', () {
+      final eid = on(10, 1);
+      final suhoor = h(
+        's',
+        const DailyRepeat(),
+        tags: {kTagFast},
+        timings: suhoorAt,
+      );
+      final iftar = h(
+        'i',
+        const DailyRepeat(),
+        tags: {kTagFast},
+        timings: iftarAt,
+      );
+      expect(due(suhoor, eid.addDays(-1)), isFalse);
+      expect(due(suhoor, eid), isTrue, reason: 'it serves 2 Shawwal');
+      expect(due(iftar, eid.addDays(-1)), isTrue);
+      expect(due(iftar, eid), isFalse);
+    });
+
+    test('ramadan-tagged fasts are due only for a Ramadan fast', () {
+      const tags = {kTagFast, kTagRamadan};
+      final ramadan = on(9, 1);
+      final suhoor = h('s', const DailyRepeat(), tags: tags, timings: suhoorAt);
+      final iftar = h('i', const DailyRepeat(), tags: tags, timings: iftarAt);
+      expect(due(suhoor, ramadan.addDays(-1)), isTrue, reason: 'for 1 Ramadan');
+      expect(due(iftar, ramadan.addDays(-1)), isFalse);
+      expect(due(iftar, ramadan), isTrue);
+      expect(due(suhoor, on(8, 10)), isFalse);
+      expect(due(iftar, on(8, 10)), isFalse);
+    });
+
+    test('from 16 Sha\'ban only for one who already keeps the fast', () {
+      final mid = on(8, 16);
+      var monday = mid;
+      while (monday.weekday != DateTime.monday) {
+        monday = monday.addDays(1);
+      }
+      final fast = h(
+        'm',
+        const WeekdaysRepeat({DateTime.monday}),
+        tags: {kTagFast},
+      );
+      final kept = [
+        ev('a', 'm', monday.addDays(-7), EventKind.done),
+        ev('b', 'm', monday.addDays(-14), EventKind.done),
+      ];
+      expect(due(fast, monday), isFalse);
+      expect(due(fast, monday, events: kept.take(1).toList()), isFalse);
+      expect(due(fast, monday, events: kept), isTrue);
+      expect(due(fast, monday.addDays(-7)), isTrue, reason: 'before the 16th');
+      expect(
+        due(h('m', const WeekdaysRepeat({DateTime.monday})), monday),
+        isTrue,
+      );
+    });
+  });
 }

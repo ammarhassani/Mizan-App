@@ -99,18 +99,30 @@ void main() {
       expect(bad.every((v) => v.contains('disliked time')), isTrue);
     });
 
-    test('flags a fast due on 1 Shawwal', () {
-      final bad = check([
-        habit(
-          'first_of_month_fast',
-          const AnytimeTiming(AnytimePeriod.day),
-          const MonthlyHijriRepeat(1),
-          {kTagFast},
-        ),
-      ]);
-      expect(bad, hasLength(2));
-      expect(bad[0], contains('(1448-10-01)'));
-      expect(bad[1], contains('(1449-10-01)'));
+    // Task 5 put the Eid/Tashriq guard into `isDueOn`, so a fast due on
+    // 1 Shawwal never reaches an occurrence: the check stays as a net.
+    test('a fast due on 1 Shawwal is held back by the engine', () {
+      final first = habit(
+        'first_of_month_fast',
+        const AnytimeTiming(AnytimePeriod.day),
+        const MonthlyHijriRepeat(1),
+        {kTagFast},
+      );
+      expect(check([first]), isEmpty);
+      final clock = DayClock(
+        const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+      );
+      bool due(int month) => isDueOn(
+        ItemHistory(first.id, [ItemRevision(first.startDate, first)]),
+        civilOf(HijriDate(1448, month, 1)),
+        clock: clock,
+        events: EffectiveEvents(const []),
+        all: const {},
+        weekStart: DateTime.saturday,
+      );
+      expect(due(10), isFalse);
+      expect(due(11), isTrue);
     });
 
     // R8: the Fajr Sunnah is prayed after dawn, before the obligatory prayer

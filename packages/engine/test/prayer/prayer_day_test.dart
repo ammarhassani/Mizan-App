@@ -250,11 +250,13 @@ void main() {
   test('disliked times', () {
     final dt = day.dislikedTimes;
     expect(dt, hasLength(3));
+    // The sun is a spear's length up about half an hour after sunrise, the
+    // later of the two scholars' estimates (R5).
     expect(
       dt[0],
       TimeWindow(
         day.start[PrayerId.fajr]!,
-        day.sunrise.add(const Duration(minutes: 15)),
+        day.sunrise.add(const Duration(minutes: 30)),
       ),
     );
     final dhuhr = day.start[PrayerId.dhuhr]!;

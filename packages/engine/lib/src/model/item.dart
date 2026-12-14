@@ -10,6 +10,10 @@ const kTagFast = 'fast';
 const kTagQuran = 'quran';
 const kTagNight = 'night';
 
+/// With [kTagFast]: due only for a Ramadan fast (suhoor, iftar), so it never
+/// prompts a fast every day of the year.
+const kTagRamadan = 'ramadan';
+
 enum ItemKind { axiom, intake, habit, task }
 
 enum HabitClass { worshipVoluntary, life }

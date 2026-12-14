@@ -78,13 +78,16 @@ final class PrayerDay {
     return TimeWindow(w.start, end ?? w.end);
   }
 
-  /// Times when voluntary prayer is disliked, sorted by start.
+  /// Times when voluntary prayer is disliked, sorted by start. The first ends
+  /// when the sun is a spear's length up: half an hour after sunrise, the
+  /// later of the two scholars' estimates (Ibn Uthaymeen, Nur 'ala ad-Darb
+  /// tape 368; Ibn Baz, Majmu' 11/397 says a quarter of an hour; R5).
   List<TimeWindow> get dislikedTimes {
     final dhuhr = start[PrayerId.dhuhr]!;
     return [
       TimeWindow(
         start[PrayerId.fajr]!,
-        sunrise.add(const Duration(minutes: 15)),
+        sunrise.add(const Duration(minutes: 30)),
       ),
       TimeWindow(dhuhr.subtract(const Duration(minutes: 10)), dhuhr),
       TimeWindow(start[PrayerId.asr]!, start[PrayerId.maghrib]!),

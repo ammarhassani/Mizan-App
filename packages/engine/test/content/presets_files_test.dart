@@ -1,0 +1,338 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'year_check.dart';
+
+const _root = '../../assets/content';
+
+Map<String, Object?> _json(String f) =>
+    (jsonDecode(File('$_root/$f').readAsStringSync()) as Map).cast();
+
+PathDef _path(String id) => PathDef.fromJson(_json('paths/$id.json'));
+
+void main() {
+  final pack = PresetPack.fromJson(
+    _json('presets/intake.json'),
+    _json('presets/habits.json'),
+    _json('presets/tasks.json'),
+  );
+  final start = civilOf(const HijriDate(1447, 12, 1));
+  Item item(String id) => pack.toItem(id, id: id, startDate: start);
+  HabitPreset habit(String id) => pack.habits.firstWhere((p) => p.id == id);
+  ItemHistory history(Item i) => ItemHistory(i.id, [ItemRevision(start, i)]);
+  const supplements = [
+    'creatine',
+    'vitamin_d',
+    'omega_3',
+    'magnesium',
+    'protein_shake',
+    'iron',
+    'zinc',
+    'vitamin_c',
+    'vitamin_b12',
+    'multivitamin',
+    'collagen',
+    'probiotic',
+    'calcium',
+    'folic_acid',
+    'electrolytes',
+  ];
+
+  test('every preset builds a valid item (Review Focus 4)', () {
+    expect(pack.validate(), isEmpty);
+    for (final id in [
+      for (final p in pack.intake) p.id,
+      for (final p in pack.habits) p.id,
+      for (final p in pack.tasks) p.id,
+    ]) {
+      final i = item(id);
+      expect(i.validate(), isEmpty, reason: id);
+      if (i.critical) expect(i.kind, ItemKind.intake, reason: id);
+    }
+    for (final p in pack.intake) {
+      if (p.amountType == AmountType.measure) {
+        expect(p.unit, isNotNull, reason: p.id);
+      }
+    }
+  });
+
+  test('water, supplements and medicines', () {
+    final water = pack.intake.firstWhere((p) => p.id == 'water');
+    expect(water.amountType, AmountType.measure);
+    expect(water.unit, 'ml');
+    expect(water.target, 3000);
+    expect(water.quickAdds, [250, 500]);
+    expect(water.critical, isFalse);
+    expect({
+      for (final p in pack.intake) p.id,
+    }, containsAll([...supplements, 'medicine']));
+    for (final id in supplements) {
+      final p = pack.intake.firstWhere((p) => p.id == id);
+      expect(p.critical, isFalse, reason: id);
+      expect(p.unit, isNotNull, reason: id);
+      // No dose advice: the user sets their own amount.
+      expect(p.target, isNull, reason: id);
+      expect(p.quickAdds, isEmpty, reason: id);
+    }
+    final medicines = pack.intake.where((p) => p.critical).toList();
+    expect(medicines.map((p) => p.id), contains('medicine'));
+    expect(pack.intake.firstWhere((p) => p.id == 'medicine').unit, 'pill');
+    expect(
+      {for (final p in medicines) p.unit},
+      {'pill', 'ml', 'mg', 'drop', 'puff', 'injection'},
+    );
+    for (final p in medicines) {
+      expect(p.target, isNull, reason: '${p.id}: no dose advice');
+      expect(p.quickAdds, isEmpty, reason: '${p.id}: no dose advice');
+      expect(item(p.id).showNameOnLockScreen, isFalse, reason: p.id);
+    }
+  });
+
+  test('tasks: common errands and appointments', () {
+    expect(pack.tasks.length, greaterThanOrEqualTo(12));
+    expect(
+      {for (final t in pack.tasks) t.id},
+      containsAll([
+        'doctor_appointment',
+        'dentist_appointment',
+        'bank_visit',
+        'passport_renewal',
+        'car_service',
+        'groceries',
+        'pay_bills',
+      ]),
+    );
+    for (final t in pack.tasks) {
+      // Timed tasks carry a length and a reminder; errands carry neither.
+      expect(t.duration != null, t.timed, reason: t.id);
+      expect(t.reminderLead != null, t.timed, reason: t.id);
+    }
+  });
+
+  test('one habit preset per path, with the path\'s floors (R9)', () {
+    final pathIds = {
+      for (final f in Directory('$_root/paths').listSync())
+        f.uri.pathSegments.last.replaceAll('.json', ''),
+    };
+    final byPath = {
+      for (final p in pack.habits)
+        if (p.pathId != null) p.pathId!: p,
+    };
+    expect(byPath.keys.toSet(), pathIds);
+    expect(
+      pack.habits.where((p) => p.pathId != null),
+      hasLength(pathIds.length),
+    );
+    for (final MapEntry(key: id, value: p) in byPath.entries) {
+      final path = _path(id);
+      expect(p.floors, path.floors, reason: id);
+      expect(p.habitClass, path.habitClass, reason: id);
+      expect(p.tags, containsAll(path.tags), reason: id);
+    }
+  });
+
+  test('frequency floors map to the repeat (R9, R11)', () {
+    Item i(String id) => item(habit(id).id);
+    for (final id in ['adhkar_morning', 'adhkar_evening']) {
+      expect(i(id).repeat, const TimesPerRepeat(3, RepeatPeriod.week));
+      expect(i(id).target, 1, reason: id);
+    }
+    expect(i('gym_visits').repeat, const TimesPerRepeat(1, RepeatPeriod.week));
+    expect(
+      i('sleep_bedtime').repeat,
+      const TimesPerRepeat(1, RepeatPeriod.week),
+    );
+    expect(
+      i('fast_mon_thu').repeat,
+      const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+    );
+    expect(i('ayyam_al_beed_path').repeat, const MonthlyHijriRepeat(13));
+    expect(
+      naturalUnitOf(i('ayyam_al_beed_path').repeat),
+      NaturalUnit.hijriMonth,
+    );
+    final walk = i('walking_steps');
+    expect(walk.unit, 'steps');
+    expect(walk.target, 6000);
+    expect(walk.amountType, AmountType.measure);
+    expect(walk.repeat, const TimesPerRepeat(3, RepeatPeriod.week));
+    expect(walk.details['pathId'], 'walking_steps');
+    // Per-day paths: the first floor is the day's amount.
+    for (final id in ['quran_wird', 'rawatib', 'duha', 'reading_pages']) {
+      expect(i(id).repeat, const DailyRepeat(), reason: id);
+      expect(i(id).target, habit(id).floors.first, reason: id);
+    }
+  });
+
+  group('prayer anchors', () {
+    late DayClock clock;
+    setUpAll(() {
+      initEngineTimeZones();
+      clock = DayClock(
+        const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+      );
+    });
+    const day = CivilDate(2027, 3, 1);
+    List<Occurrence> occ(String id) => expandOccurrences(
+      day,
+      items: [history(item(id))],
+      clock: clock,
+      events: EffectiveEvents(const []),
+      weekStart: DateTime.saturday,
+    );
+
+    test('the Fajr Sunnah: tagged, and inside [Fajr, sunrise) (R4, R8)', () {
+      expect(habit('sunnah_fajr').tags, {kTagPrayer, kTagFajrSunnah});
+      final pd = clock.prayerDay(day);
+      final o = occ('sunnah_fajr').single;
+      expect(o.start, pd.start[PrayerId.fajr]);
+      expect(o.end, pd.sunrise);
+    });
+
+    test('the four before Dhuhr start once Dhuhr has come in (R4)', () {
+      final o = occ('sunnah_dhuhr_before').single;
+      expect(o.start, clock.prayerDay(day).start[PrayerId.dhuhr]);
+      final dhuhrTimings = item('rawatib').timings.where(
+        (t) =>
+            t is AfterEventTiming &&
+            t.anchor == const PrayerStartAnchor(PrayerId.dhuhr),
+      );
+      expect(dhuhrTimings, hasLength(1));
+    });
+
+    test('Duha: half an hour after sunrise to half an hour before Dhuhr '
+        '(R5)', () {
+      final pd = clock.prayerDay(day);
+      final o = occ('duha').single;
+      expect(o.start, pd.sunrise.add(const Duration(minutes: 30)));
+      expect(
+        o.end,
+        pd.start[PrayerId.dhuhr]!.subtract(const Duration(minutes: 30)),
+      );
+      expect(pd.dislikedTimes.any((w) => w.contains(o.start!)), isFalse);
+    });
+
+    test('tasbih follows each prayer and stays while Excused (R10)', () {
+      expect(habit('tasbih_after_prayer').tags, isNot(contains(kTagPrayer)));
+      final pd = clock.prayerDay(day);
+      expect(
+        [for (final o in occ('tasbih_after_prayer')) o.start],
+        [for (final p in PrayerId.values) pd.start[p]],
+      );
+    });
+
+    test('suhoor before Fajr and iftar at Maghrib, Ramadan fasts', () {
+      expect(habit('suhoor').tags, {kTagFast, kTagRamadan});
+      expect(habit('iftar').tags, {kTagFast, kTagRamadan});
+      const fajr = PrayerStartAnchor(PrayerId.fajr);
+      expect(item('suhoor').timings, [
+        const WindowTiming(
+          AnchorOffsetRef(fajr, Duration(minutes: -30)),
+          AnchorOffsetRef(fajr, Duration.zero),
+        ),
+      ]);
+      expect(item('iftar').timings, [
+        const AfterEventTiming(PrayerStartAnchor(PrayerId.maghrib)),
+      ]);
+    });
+  });
+
+  test('nawafil and fasting habits pass the year check (Review Focus 1)', () {
+    final worship = [
+      for (final p in pack.habits)
+        if (p.habitClass == HabitClass.worshipVoluntary ||
+            p.tags.any(const {kTagPrayer, kTagFast}.contains))
+          history(item(p.id)),
+    ];
+    expect(worship.length, greaterThanOrEqualTo(15));
+    expect(yearCheck(worship), isEmpty);
+  });
+
+  group('fast_mon_thu', () {
+    late DayClock clock;
+    setUpAll(() {
+      initEngineTimeZones();
+      clock = DayClock(
+        const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+      );
+    });
+    bool fasts(CivilDate d, {List<LogEvent> events = const []}) =>
+        expandOccurrences(
+          d,
+          items: [history(item('fast_mon_thu'))],
+          clock: clock,
+          events: EffectiveEvents(events),
+          weekStart: DateTime.saturday,
+        ).isNotEmpty;
+
+    test('no fast on an Eid or Tashriq Monday or Thursday', () {
+      final hits = <CivilDate>[];
+      for (final y in [1448, 1449]) {
+        for (final (m, days) in [
+          (10, [1]),
+          (12, [10, 11, 12, 13]),
+        ]) {
+          for (final dd in days) {
+            final d = civilOf(HijriDate(y, m, dd));
+            if (d.weekday == DateTime.monday ||
+                d.weekday == DateTime.thursday) {
+              hits.add(d);
+              expect(fasts(d), isFalse, reason: '$d');
+            }
+          }
+        }
+      }
+      expect(hits, isNotEmpty, reason: 'the years must test the guard');
+    });
+
+    test('none from 16 Sha\'ban without that fasting history (D5)', () {
+      for (final y in [1448, 1449]) {
+        final mid = civilOf(HijriDate(y, 8, 16));
+        final ramadan = civilOf(HijriDate(y, 9, 1));
+        for (var d = mid; d.compareTo(ramadan) < 0; d = d.addDays(1)) {
+          expect(fasts(d), isFalse, reason: '$d');
+        }
+        // Two Mon/Thu fasts logged in the 28 days before: the habit stays.
+        final rz = tz.getLocation('Asia/Riyadh');
+        final kept = [
+          for (var d = mid.addDays(-28); d.compareTo(mid) < 0; d = d.addDays(1))
+            if (d.weekday == DateTime.monday || d.weekday == DateTime.thursday)
+              clock.stamp(
+                id: 'k$d',
+                at: tz.TZDateTime(rz, d.year, d.month, d.day, 12),
+                ref: const ItemRef.item('fast_mon_thu'),
+                kind: EventKind.done,
+              ),
+        ];
+        var next = mid;
+        while (next.weekday != DateTime.monday &&
+            next.weekday != DateTime.thursday) {
+          next = next.addDays(1);
+        }
+        expect(fasts(next, events: kept), isTrue, reason: '$next');
+      }
+    });
+  });
+
+  test('every preset title is in Arabic and English', () {
+    final arabic = RegExp('[؀-ۿ]');
+    for (final f in ['intake', 'habits', 'tasks']) {
+      for (final p
+          in (_json('presets/$f.json')['presets'] as List).cast<Map>()) {
+        final t = p['title'] as Map;
+        expect(t['en'], isNotEmpty, reason: '${p['id']}');
+        expect(
+          arabic.hasMatch(t['ar'] as String),
+          isTrue,
+          reason: '${p['id']}',
+        );
+      }
+    }
+  });
+}

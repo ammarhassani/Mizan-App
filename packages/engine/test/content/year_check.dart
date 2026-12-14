@@ -8,8 +8,10 @@ const kTagFajrSunnah = 'fajr_sunnah';
 /// 1448–1449 in Riyadh (Umm al-Qura); empty means clean. A `prayer`-tagged
 /// (voluntary prayer) occurrence must start outside `PrayerDay.dislikedTimes`
 /// (Bukhari 586, Muslim 831), except a [kTagFajrSunnah] one in [Fajr,
-/// sunrise), and never be untimed; a `fast`-tagged occurrence must not fall
-/// on a day [fastForbidden] marks (Eid, Tashriq).
+/// sunrise), and never be untimed; a `fast`-tagged occurrence must not serve
+/// a fast on a day [fastForbidden] marks (Eid, Tashriq), nor, for this user
+/// with no fasting history, one from 16 Sha'ban (D5). One starting after
+/// midnight (suhoor) serves that civil day's fast.
 List<String> yearCheck(List<ItemHistory> items) {
   initEngineTimeZones();
   final clock = DayClock(
@@ -43,11 +45,17 @@ List<String> yearCheck(List<ItemHistory> items) {
     )) {
       final item = byId[o.ref.id]!.at(d)!;
       final at = '${item.id} on ${d.toIso()} (${hijri.toIso()})';
-      if (item.tags.contains(kTagFast) && fastForbidden(hijri)) {
-        out.add('$at: a fast on a forbidden day');
+      final s = o.start;
+      if (item.tags.contains(kTagFast)) {
+        final fast = clock.hijriDaytime(
+          s == null ? d : CivilDate(s.year, s.month, s.day),
+        );
+        if (fastForbidden(fast)) out.add('$at: a fast on a forbidden day');
+        if (fast.month == 8 && fast.day >= 16) {
+          out.add('$at: a fast from 16 Sha\'ban with no fasting history');
+        }
       }
       if (!item.tags.contains(kTagPrayer)) continue;
-      final s = o.start;
       if (s == null) {
         out.add('$at: an untimed voluntary prayer');
       } else if (disliked.any((w) => w.contains(s)) &&

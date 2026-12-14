@@ -184,15 +184,42 @@ void main() {
       if (worship) expect(r, contains('scholar'), reason: where);
     }
 
-    void checkRefs(Map m, String where) {
-      for (final r in (m['references'] as List? ?? const [])) {
-        expect(
-          ledger.any((l) => l.ref == r && l.ok),
-          isTrue,
-          reason:
-              '$where: "$r" has no allowed-scholar row in content-sources.md',
-        );
+    /// Every reference in [refs] without an allowed-scholar ledger row.
+    List<String> refErrors(Iterable refs, String where) => [
+      for (final r in refs)
+        if (!ledger.any((l) => l.ref == r && l.ok))
+          '$where: "$r" has no allowed-scholar row in content-sources.md',
+    ];
+
+    void checkRefs(Map m, String where) =>
+        expect(refErrors(m['references'] as List? ?? const [], where), isEmpty);
+
+    final paths = {
+      for (final f in files('paths')) (read(f) as Map)['id']: read(f) as Map,
+    };
+
+    /// A preset's `pathId` must name a path. A worship preset (tagged
+    /// prayer, fast or quran, or worshipVoluntary) inherits its path's
+    /// references; without a path it needs its own; every one is in the
+    /// ledger.
+    List<String> presetErrors(Map p, String where) {
+      final tags = ((p['tags'] as List?) ?? const []).cast<String>();
+      final worship =
+          p['habitClass'] == 'worshipVoluntary' ||
+          tags.any(const {'prayer', 'fast', 'quran'}.contains);
+      final path = paths[p['pathId']];
+      if (p['pathId'] != null && path == null) {
+        return ['$where: unknown pathId ${p['pathId']}'];
       }
+      if (!worship) return const [];
+      final refs = [
+        ...?path?['references'] as List?,
+        ...?p['references'] as List?,
+      ];
+      return [
+        if (refs.isEmpty) '$where: a worship preset needs a path or references',
+        ...refErrors(refs, where),
+      ];
     }
 
     test('paths', () {
@@ -220,12 +247,40 @@ void main() {
         final m = read(f) as Map;
         walk(m, f.path);
         for (final p in (m['presets'] as List).cast<Map>()) {
+          final where = '${f.path} ${p['id']}';
           final tags = ((p['tags'] as List?) ?? const []).cast<String>();
-          final worship = tags.any(const {'prayer', 'fast', 'quran'}.contains);
-          checkReview(p, worship, '${f.path} ${p['id']}');
-          if (worship) checkRefs(p, '${f.path} ${p['id']}');
+          final worship =
+              p['habitClass'] == 'worshipVoluntary' ||
+              tags.any(const {'prayer', 'fast', 'quran'}.contains);
+          checkReview(p, worship, where);
+          expect(presetErrors(p, where), isEmpty);
         }
       }
+    });
+
+    test('the preset check bites (Task 1 carry)', () {
+      const base = {
+        'id': 'x',
+        'habitClass': 'worshipVoluntary',
+        'tags': ['prayer'],
+      };
+      expect(
+        presetErrors({
+          ...base,
+          'references': ['Bukhari 99999'],
+        }, 'x'),
+        isNotEmpty,
+      );
+      expect(presetErrors(base, 'x'), isNotEmpty);
+      expect(presetErrors({...base, 'pathId': 'nope'}, 'x'), isNotEmpty);
+      expect(
+        presetErrors({
+          ...base,
+          'references': ['Muslim 728'],
+        }, 'x'),
+        isEmpty,
+      );
+      expect(presetErrors({...base, 'pathId': 'rawatib'}, 'x'), isEmpty);
     });
 
     test('copy', () {

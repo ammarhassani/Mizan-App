@@ -65,6 +65,103 @@ void main() {
     expect(() => _pack(extra: {'targt': 1}), throwsA(isA<FormatException>()));
   });
 
+  PresetPack habit(Map<String, Object?> j) => PresetPack.fromJson(
+    {'presets': []},
+    {
+      'presets': [
+        {
+          'id': 'h',
+          'title': _t,
+          'habitClass': 'life',
+          'unit': 'rakahs',
+          'floors': [2],
+          'suggestedAnchor': {'type': 'prayerStart', 'prayer': 'dhuhr'},
+          ...j,
+        },
+      ],
+    },
+    {'presets': []},
+  );
+
+  test('a habit preset can set timings, repeat, target, quick-adds and '
+      'references', () {
+    const at = {'type': 'prayerStart', 'prayer': 'dhuhr'};
+    final p = habit({
+      'unit': 'steps',
+      'floors': [3, 4, 5],
+      'target': 6000,
+      'quickAdds': [1000],
+      'repeat': {'type': 'timesPer', 'count': 3, 'period': 'week'},
+      'timings': [
+        {
+          'type': 'window',
+          'start': {'type': 'anchorOffset', 'anchor': at, 'offsetMinutes': 5},
+          'end': {'type': 'anchorOffset', 'anchor': at, 'offsetMinutes': 60},
+        },
+      ],
+      'references': ['Muslim 728'],
+    });
+    final item = p.toItem('h', id: 'x', startDate: CivilDate(2026, 12, 14));
+    expect(item.target, 6000);
+    expect(item.quickAdds, [1000]);
+    expect(item.repeat, const TimesPerRepeat(3, RepeatPeriod.week));
+    expect(item.timings, [
+      const WindowTiming(
+        AnchorOffsetRef(
+          PrayerStartAnchor(PrayerId.dhuhr),
+          Duration(minutes: 5),
+        ),
+        AnchorOffsetRef(
+          PrayerStartAnchor(PrayerId.dhuhr),
+          Duration(minutes: 60),
+        ),
+      ),
+    ]);
+    expect(p.habits.single.references, ['Muslim 728']);
+    // Defaults: the first floor, the floors, daily, after the anchor.
+    final d = habit({}).toItem('h', id: 'x', startDate: CivilDate(2026, 1, 1));
+    expect(d.target, 2);
+    expect(d.quickAdds, [2]);
+    expect(d.repeat, const DailyRepeat());
+    expect(d.timings, [
+      const AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+    ]);
+  });
+
+  test('a worship habit preset needs a path or its own references', () {
+    expect(
+      habit({
+        'tags': ['prayer'],
+      }).validate(),
+      ['h: worship presets need a pathId or references'],
+    );
+    expect(habit({'habitClass': 'worshipVoluntary'}).validate(), hasLength(1));
+    expect(
+      habit({
+        'tags': ['prayer'],
+        'references': ['Muslim 728'],
+      }).validate(),
+      isEmpty,
+    );
+    expect(
+      habit({
+        'tags': ['prayer'],
+        'pathId': 'rawatib',
+      }).validate(),
+      isEmpty,
+    );
+    expect(
+      () => habit({'references': 'Muslim 728'}),
+      throwsA(isA<TypeError>()),
+    );
+    expect(
+      () => habit({
+        'references': [728],
+      }),
+      throwsA(isA<TypeError>()),
+    );
+  });
+
   test('an unknown preset id throws', () {
     expect(
       () => _pack().toItem('nope', id: 'a', startDate: CivilDate(2026, 1, 1)),

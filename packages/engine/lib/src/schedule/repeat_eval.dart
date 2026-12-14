@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import '../calendar/day_clock.dart';
 import '../core/civil_date.dart';
+import '../core/hijri.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
 import '../model/repeat.dart';
 import '../model/timing.dart';
+import '../seasons/season_cards.dart' show fastForbidden;
+import 'time_resolver.dart';
 
 /// Whether [h] is due on Mizan day [d], judged by the revision in force on [d].
 bool isDueOn(
@@ -100,7 +103,58 @@ bool _due(
           all[itemId] != null &&
           _due(all[itemId]!, d, clock, events, all, weekStart, visited),
   };
-  return byRule && item.timings.any(present);
+  return byRule &&
+      item.timings.any(present) &&
+      !(item.tags.contains(kTagFast) && _fastHeld(h, item, d, clock, events));
+}
+
+/// A `fast` item is held back when a fast it serves falls on Eid or Tashriq
+/// (Bukhari 1990, Muslim 1141), from 16 Sha'ban for one who does not already
+/// keep it (D5), or outside Ramadan when tagged [kTagRamadan]. A timing that
+/// starts after midnight (suhoor: "Fajr − 30" is the next Fajr − 30, R19)
+/// serves the next day's fast; any other serves [d]'s.
+bool _fastHeld(
+  ItemHistory h,
+  Item item,
+  CivilDate d,
+  DayClock clock,
+  EffectiveEvents events,
+) {
+  final r = TimeResolver(clock, d);
+  CivilDate served(Timing t) {
+    final s = switch (t) {
+      AnytimeTiming() => null,
+      FixedTiming(:final at) => r.resolve(at),
+      WindowTiming(:final start) => r.resolve(start),
+      AfterEventTiming(:final anchor, :final offset) => r.resolve(
+        AnchorOffsetRef(anchor, offset),
+      ),
+    };
+    return s == null || CivilDate(s.year, s.month, s.day) == d
+        ? d
+        : d.addDays(1);
+  }
+
+  return {for (final t in item.timings) served(t)}.any((f) {
+    final hj = clock.hijriDaytime(f);
+    return fastForbidden(hj) ||
+        _shabanHeld(h, f, hj, events, clock) ||
+        (item.tags.contains(kTagRamadan) && !hj.isRamadan);
+  });
+}
+
+/// D5: from 16 Sha'ban, only if [h] was credited on at least 2 of the 28
+/// Mizan days before it (Ibn Baz, Majmu' 15/384 and fatwa 16823).
+bool _shabanHeld(
+  ItemHistory h,
+  CivilDate f,
+  HijriDate hj,
+  EffectiveEvents events,
+  DayClock clock,
+) {
+  if (hj.month != 8 || hj.day < 16) return false;
+  final mid = f.addDays(16 - hj.day);
+  return _creditedIn(creditedDays(h, events, clock), mid.addDays(-28), mid) < 2;
 }
 
 /// The axiom's exception on [d]: its later effective `axiomOff` /

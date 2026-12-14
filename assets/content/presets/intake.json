@@ -2,14 +2,316 @@
   "presets": [
     {
       "id": "water",
-      "title": { "en": "Water", "ar": "الماء" },
+      "title": {
+        "en": "Water",
+        "ar": "الماء"
+      },
       "amountType": "measure",
       "unit": "ml",
-      "target": 2000,
-      "quickAdds": [250, 500],
+      "target": 3000,
+      "quickAdds": [
+        250,
+        500
+      ],
       "critical": false,
       "tags": [],
-      "x-review": ["native-arabic"]
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "creatine",
+      "title": {
+        "en": "Creatine",
+        "ar": "الكرياتين"
+      },
+      "amountType": "measure",
+      "unit": "g",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "vitamin_d",
+      "title": {
+        "en": "Vitamin D",
+        "ar": "فيتامين د"
+      },
+      "amountType": "measure",
+      "unit": "IU",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "omega_3",
+      "title": {
+        "en": "Omega-3",
+        "ar": "أوميغا 3"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "magnesium",
+      "title": {
+        "en": "Magnesium",
+        "ar": "المغنيسيوم"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "protein_shake",
+      "title": {
+        "en": "Protein shake",
+        "ar": "مخفوق البروتين"
+      },
+      "amountType": "measure",
+      "unit": "g",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "iron",
+      "title": {
+        "en": "Iron",
+        "ar": "الحديد"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "zinc",
+      "title": {
+        "en": "Zinc",
+        "ar": "الزنك"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "vitamin_c",
+      "title": {
+        "en": "Vitamin C",
+        "ar": "فيتامين سي"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "vitamin_b12",
+      "title": {
+        "en": "Vitamin B12",
+        "ar": "فيتامين ب12"
+      },
+      "amountType": "measure",
+      "unit": "mcg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "multivitamin",
+      "title": {
+        "en": "Multivitamin",
+        "ar": "فيتامينات متعددة"
+      },
+      "amountType": "measure",
+      "unit": "tablet",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "collagen",
+      "title": {
+        "en": "Collagen",
+        "ar": "الكولاجين"
+      },
+      "amountType": "measure",
+      "unit": "g",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "probiotic",
+      "title": {
+        "en": "Probiotic",
+        "ar": "البروبيوتيك"
+      },
+      "amountType": "measure",
+      "unit": "capsule",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "calcium",
+      "title": {
+        "en": "Calcium",
+        "ar": "الكالسيوم"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "folic_acid",
+      "title": {
+        "en": "Folic acid",
+        "ar": "حمض الفوليك"
+      },
+      "amountType": "measure",
+      "unit": "mcg",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "electrolytes",
+      "title": {
+        "en": "Electrolytes",
+        "ar": "الأملاح المعدنية"
+      },
+      "amountType": "measure",
+      "unit": "sachet",
+      "critical": false,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "medicine",
+      "title": {
+        "en": "Medicine",
+        "ar": "دواء"
+      },
+      "amountType": "measure",
+      "unit": "pill",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "medicine_liquid",
+      "title": {
+        "en": "Liquid medicine",
+        "ar": "دواء سائل"
+      },
+      "amountType": "measure",
+      "unit": "ml",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "medicine_mg",
+      "title": {
+        "en": "Medicine by weight",
+        "ar": "دواء بالوزن"
+      },
+      "amountType": "measure",
+      "unit": "mg",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "medicine_drops",
+      "title": {
+        "en": "Drops",
+        "ar": "قطرة"
+      },
+      "amountType": "measure",
+      "unit": "drop",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "inhaler",
+      "title": {
+        "en": "Inhaler",
+        "ar": "بخاخ"
+      },
+      "amountType": "measure",
+      "unit": "puff",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
+    },
+    {
+      "id": "injection",
+      "title": {
+        "en": "Injection",
+        "ar": "حقنة"
+      },
+      "amountType": "measure",
+      "unit": "injection",
+      "critical": true,
+      "tags": [],
+      "x-review": [
+        "native-arabic"
+      ]
     }
   ]
 }
