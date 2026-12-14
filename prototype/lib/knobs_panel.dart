@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -277,7 +278,6 @@ class KnobsPanel extends StatelessWidget {
     final json = const JsonEncoder.withIndent(
       '  ',
     ).convert(st.export(DateTime.now().toUtc()));
-    downloadJson('chosen-tokens.json', json);
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -315,6 +315,12 @@ class KnobsPanel extends StatelessWidget {
             },
             child: Text(s.copy),
           ),
+          if (kIsWeb)
+            TextButton(
+              key: const ValueKey('knob:download'),
+              onPressed: () => downloadJson('chosen-tokens.json', json),
+              child: Text(s.download),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(s.close),

@@ -130,10 +130,11 @@ class S {
   String get arabicNumerals => _('Arabic ٠١٢٣', 'عربية ٠١٢٣');
   String get exportTokens => _('Export chosen look', 'تصدير التصميم المختار');
   String get exportHint => _(
-    'Save this as Docs/prototype/chosen-tokens.json. On the web it also downloads as chosen-tokens.json.',
-    'احفظه باسم Docs/prototype/chosen-tokens.json. على الويب يُنزَّل أيضًا باسم chosen-tokens.json.',
+    'Save this as Docs/prototype/chosen-tokens.json. On the web you can also download it.',
+    'احفظه باسم Docs/prototype/chosen-tokens.json. على الويب يمكنك تنزيله أيضًا.',
   );
   String get copy => _('Copy', 'نسخ');
+  String get download => _('Download', 'تنزيل');
   String get copied => _('Copied', 'تم النسخ');
   String get close => _('Close', 'إغلاق');
   String get optional => _('Optional', 'اختياري');

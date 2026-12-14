@@ -268,6 +268,7 @@ void main() {
     await tapKnob(tester, knob('export'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Docs/prototype/chosen-tokens.json'), findsOne);
+    expect(find.byKey(knob('download')), findsNothing); // web only
     await tapKnob(tester, knob('copy'));
     await tester.pumpAndSettle();
     final json = jsonDecode(copied!) as Map<String, Object?>;
