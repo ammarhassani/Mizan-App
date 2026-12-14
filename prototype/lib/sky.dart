@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -6,17 +7,21 @@ import 'tokens.dart';
 
 export 'tokens.dart' show SkyPeriod;
 
-/// The ambient at one instant. The gradient carries no text: put text on
-/// [surface] in [onSurface] / [onSurfaceMuted].
+/// The sky seen through an opening at one instant, and the ink that reads
+/// on it: whichever of the two themes' inks holds more contrast where the
+/// prayer name sits (see [nameBand]).
 class SkyColors {
-  const SkyColors(
-    this.top,
-    this.bottom,
-    this.surface,
-    this.onSurface,
-    this.onSurfaceMuted,
-  );
-  final Color top, bottom, surface, onSurface, onSurfaceMuted;
+  const SkyColors(this.top, this.bottom, this.onSky);
+  final Color top, bottom, onSky;
+}
+
+/// Where the prayer name sits in an opening, as fractions of its height.
+const nameBand = [0.35, 0.55, 0.75];
+
+/// WCAG 2.x contrast ratio.
+double contrast(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
 const _blend = Duration(minutes: 20);
@@ -45,7 +50,7 @@ SkyPeriod skyPeriodAt(tz.TZDateTime t, PrayerDay day) {
 }
 
 /// The sky at [t], drifting into the next period over the 20 minutes before
-/// each boundary. [intensity] 0 is the neutral theme, 1 the full sky.
+/// each boundary. [intensity] 0 is a bare recess, 1 the full sky.
 // ponytail: linear blend; assumes every period outlasts the 20-minute drift
 // (true for Riyadh; revisit for high latitudes).
 SkyColors skyAt(
@@ -66,16 +71,19 @@ SkyColors skyAt(
       stop = SkyStop(
         Color.lerp(stop.top, to.top, f)!,
         Color.lerp(stop.bottom, to.bottom, f)!,
-        Color.lerp(stop.surface, to.surface, f)!,
       );
     }
   }
-  Color mix(Color neutral, Color sky) => Color.lerp(neutral, sky, intensity)!;
+  // Intensity 0 is a bare recess in the wall.
+  Color mix(Color sky) => Color.lerp(pal.wallShade, sky, intensity)!;
+  final top = mix(stop.top), bottom = mix(stop.bottom);
+  double worst(Color ink) => nameBand
+      .map((f) => contrast(ink, Color.lerp(top, bottom, f)!))
+      .reduce(math.min);
+  final inks = [tokens.light.ink, tokens.dark.ink];
   return SkyColors(
-    mix(pal.background, stop.top),
-    mix(pal.background, stop.bottom),
-    mix(pal.surface, stop.surface),
-    pal.ink,
-    pal.inkMuted,
+    top,
+    bottom,
+    worst(inks[0]) >= worst(inks[1]) ? inks[0] : inks[1],
   );
 }

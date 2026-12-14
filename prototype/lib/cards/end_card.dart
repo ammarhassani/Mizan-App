@@ -1,53 +1,34 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../tokens.dart';
 import 'card_shell.dart';
 
-/// The queue ends here: "Done until Maghrib · 17:06", what is left on
-/// Today's list as a count, and nothing behind it (§6.2, red line 9).
+/// The queue ends here: "Done until Maghrib", and nothing behind it (§6.2,
+/// red line 9). The Then line under the band says when Maghrib begins, and
+/// Today's list is a link there.
 class EndCard extends StatelessWidget {
-  const EndCard({
-    super.key,
-    required this.look,
-    required this.queue,
-    required this.onOpenList,
-    required this.onSeeDay,
-  });
+  const EndCard({super.key, required this.look, required this.queue});
   final Look look;
   final NowQueue queue;
-  final VoidCallback onOpenList, onSeeDay;
 
   @override
-  Widget build(BuildContext context) {
-    final s = look.s;
-    final open = queue.todaysList.openCount;
-    return CardShell(
-      key: cardKey,
-      look: look,
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Mark(MizanKind.prayer.shape, look.accent(MizanKind.prayer)),
-          look.gap(5),
-          look.text(
-            s.doneUntil(queue.nextPrayer, queue.nextPrayerAt),
-            look.t.display,
-            weight: FontWeight.w600,
-          ),
-        ],
-      ),
-      footer: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (open > 0) ...[
-            look.outline(s.leftOnList(open), onOpenList, key: primaryKey),
-            look.quiet(s.seeWholeDay, onSeeDay),
-          ] else
-            look.outline(s.seeWholeDay, onSeeDay, key: primaryKey),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CardShell(
+    key: cardKey,
+    look: look,
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        look.mark(MizanKind.prayer, color: look.muted),
+        look.gap(3),
+        look.text(
+          look.s.doneUntil(queue.nextPrayer),
+          look.t.hero,
+          weight: FontWeight.w600,
+          display: true,
+        ),
+      ],
+    ),
+    footer: const SizedBox.shrink(),
+  );
 }

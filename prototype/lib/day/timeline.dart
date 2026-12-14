@@ -135,7 +135,7 @@ class _DayTimelineState extends State<DayTimeline> {
     final m = DayMetrics(t, k);
     final l = _laid(m, k, isTravelling(now, statePeriodsFrom(ctx.events)));
     _nowY = l.y(now);
-    final axiomColor = look.accent(MizanKind.axiom);
+    final axiomColor = look.ink;
     bool running(TimeWindow? brk) => brk?.contains(now) ?? false;
 
     return NotificationListener<UserScrollNotification>(
@@ -174,7 +174,7 @@ class _DayTimelineState extends State<DayTimeline> {
                     top: top,
                     height: math.max(0, bottom - top),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(t.radiusSmall),
+                      borderRadius: BorderRadius.circular(t.radius),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: axiomColor.withValues(alpha: .08),
@@ -200,7 +200,7 @@ class _DayTimelineState extends State<DayTimeline> {
                     height: math.max(0, bottom - r.top - m.rowH / 2),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: look.accent(r.kind).withValues(alpha: .45),
+                        color: look.ink.withValues(alpha: .45),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

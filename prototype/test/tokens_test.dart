@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan_prototype/sky.dart' show contrast;
 import 'package:mizan_prototype/tokens.dart';
 
 void main() {
@@ -15,46 +16,144 @@ void main() {
     expect(back.hashCode, t.hashCode);
 
     final edited = MizanTokens.fromJson({
-      ...t.toJson(),
+      ...t.withWallTone(WallTone.gypsum).toJson(),
       'skyIntensity': 0.4,
       'density': 'airy',
-      'cardStyle': 'glass',
     });
     expect(edited, isNot(t));
     expect(edited.skyIntensity, 0.4);
     expect(edited.density, Density.airy);
-    expect(edited.cardStyle, CardStyle.glass);
+    expect(edited.wallTone, WallTone.gypsum);
+    expect(edited.light.wall, WallTone.gypsum.light);
+    expect(edited.dark.wallShade, WallTone.gypsum.darkShade);
+  });
+
+  test("the default walls and inks are the design's exact values", () {
+    final t = MizanTokens.defaults();
+    String hex(Color c) => c.toARGB32().toRadixString(16).substring(2);
+    expect(
+      [
+        for (final p in [t.light, t.dark])
+          for (final c in [
+            p.wall,
+            p.wallShade,
+            p.ink,
+            p.inkSoft,
+            p.accent,
+            p.onAccent,
+          ])
+            hex(c),
+      ],
+      [
+        ...['e3d2b4', 'cdb48e', '2b2016', '5e4c39', '2f3c86', 'f3e9d8'],
+        ...['1f1914', '2e251c', 'eedfc6', 'b3a189', '9fa9e8', '1f1914'],
+      ],
+    );
+    expect(t.wallTone, WallTone.mud);
+    expect(
+      [
+        t.label,
+        t.secondary,
+        t.body,
+        t.title,
+        t.display,
+        t.hero,
+        t.prayerName,
+      ].map((s) => s.size),
+      [14, 16, 18, 24, 36, 48, 72],
+    );
+  });
+
+  test('every wall tone keeps text at AA, both themes', () {
+    final t = MizanTokens.defaults();
+    for (final w in WallTone.values) {
+      final tw = t.withWallTone(w);
+      for (final p in [tw.light, tw.dark]) {
+        final why = '$w ${p == tw.light ? 'light' : 'dark'}';
+        expect(contrast(p.ink, p.wall), greaterThanOrEqualTo(4.5), reason: why);
+        expect(
+          contrast(p.inkSoft, p.wall),
+          greaterThanOrEqualTo(4.5),
+          reason: why,
+        );
+        expect(
+          contrast(p.accent, p.wall),
+          greaterThanOrEqualTo(4.5),
+          reason: why,
+        );
+        expect(
+          contrast(p.onAccent, p.accent),
+          greaterThanOrEqualTo(4.5),
+          reason: why,
+        );
+        // Panels and pressed slabs: ink only (inkSoft is not used there).
+        expect(
+          contrast(p.ink, p.wallShade),
+          greaterThanOrEqualTo(4.5),
+          reason: why,
+        );
+        // A slab's edge against the wall: WCAG non-text, 3:1.
+        expect(
+          contrast(p.inkSoft, p.wallShade),
+          greaterThanOrEqualTo(3),
+          reason: why,
+        );
+      }
+    }
   });
 
   test('knobs are clamped to their ranges on import', () {
     final t = MizanTokens.fromJson({
       ...MizanTokens.defaults().toJson(),
-      'cardRadius': 99,
+      'radius': 99,
       'motionSpeed': 0.1,
       'skyIntensity': 3,
     });
-    expect(t.cardRadius, 32);
+    expect(t.radius, 4); // hand-cut plaster: 4 px at most
     expect(t.motionSpeed, 0.5);
     expect(t.skyIntensity, 1);
   });
 
-  test('every kind has its own shape and icon, not just a color', () {
+  test('every kind has its own mark, not just a color', () {
     const kinds = MizanKind.values;
-    expect({for (final k in kinds) k.shape}, hasLength(kinds.length));
-    expect({for (final k in kinds) k.icon}, hasLength(kinds.length));
+    expect({for (final k in kinds) k.glyph}, hasLength(kinds.length));
   });
 
-  test('no kind is drawn as a check: an open task must not read as done', () {
-    expect(KindShape.values.map((s) => s.name), isNot(contains('tick')));
-    expect(MizanKind.task.icon, isNot(Icons.task_alt));
+  test('no kind is drawn as a tick: an open task must not read as done', () {
+    expect(MizanKind.values.map((k) => k.glyph), isNot(contains(Glyph.tick)));
+  });
+
+  test('no icon font and no banned Material widget on the Now screen', () {
+    final banned = RegExp(
+      r'\b(Icons\.|Icon\(|ElevatedButton|FilledButton|OutlinedButton|'
+      r'TextButton|IconButton|Slider|Switch|Chip|ChoiceChip|SegmentedButton|'
+      r'Card\(|AppBar|ListTile|InkWell|InkResponse|Material\(|Tooltip|'
+      r'CircularProgressIndicator|elevation)',
+    );
+    final files = [
+      File('lib/main.dart'),
+      File('lib/now_screen.dart'),
+      File('lib/scrubber.dart'),
+      for (final dir in ['lib/cards', 'lib/clay'])
+        for (final f in Directory(dir).listSync())
+          if (f is File && f.path.endsWith('.dart')) f,
+    ];
+    for (final f in files) {
+      final code = f
+          .readAsStringSync()
+          .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
+          .replaceAll(RegExp(r'//.*'), '');
+      expect(banned.allMatches(code).map((m) => m[0]), isEmpty, reason: f.path);
+    }
   });
 
   test('bundled fonts include the defaults', () {
     final t = MizanTokens.defaults();
     expect(arabicFonts, contains(t.arabicFont));
     expect(latinFonts, contains(t.latinFont));
+    expect(t.displayFont, 'Reem Kufi');
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    for (final f in [...arabicFonts, ...latinFonts]) {
+    for (final f in [...arabicFonts, ...latinFonts, t.displayFont]) {
       expect(pubspec, contains('family: $f'), reason: f);
     }
   });

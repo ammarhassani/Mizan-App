@@ -1,29 +1,30 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// The one file allowed to define colors (a test enforces it).
 ///
-/// The sky is ambient only: text always sits on `surface`, never on the
-/// gradient, so contrast never depends on the time of day.
+/// Clay and Sky (Docs/design/2026-12-14-design-direction.md): the screen is
+/// a sun-dried plaster wall. The sky shows only inside a prayer opening, so
+/// text on the wall never depends on the time of day.
 
 /// The six skies of a Mizan day. Boundaries: `skyPeriodAt` in sky.dart.
 enum SkyPeriod { preDawn, sunrise, day, afternoon, dusk, night }
 
-/// The silhouette a kind draws, so kind never rests on color alone. No
-/// kind is a check: a check means done, and an open task is not.
-enum KindShape { arch, bar, capsule, leaf, flag }
+/// What a mark draws, cut into the plaster (clay/marks.dart). Kinds differ
+/// by shape, never by color; no kind is a tick (a tick means done, and an
+/// open task is not).
+enum Glyph { opening, beam, diamond, frond, pennant, tick, back, knobs }
 
 enum MizanKind {
-  prayer(KindShape.arch, Icons.mosque_outlined),
-  axiom(KindShape.bar, Icons.work_outline),
-  intake(KindShape.capsule, Icons.medication_outlined),
-  habit(KindShape.leaf, Icons.eco_outlined),
-  task(KindShape.flag, Icons.flag_outlined);
+  prayer(Glyph.opening),
+  axiom(Glyph.beam),
+  intake(Glyph.diamond),
+  habit(Glyph.frond),
+  task(Glyph.pennant);
 
-  const MizanKind(this.shape, this.icon);
-  final KindShape shape;
-  final IconData icon;
+  const MizanKind(this.glyph);
+  final Glyph glyph;
 }
 
 enum Density {
@@ -35,7 +36,31 @@ enum Density {
   final double factor;
 }
 
-enum CardStyle { solid, glass, outline }
+/// Knob: the plaster. Mud is the design's own pair; the other two are there
+/// to compare against it (lime-washed gypsum, At-Turaif's redder earth).
+enum WallTone {
+  mud(
+    Color(0xFFE3D2B4),
+    Color(0xFFCDB48E),
+    Color(0xFF1F1914),
+    Color(0xFF2E251C),
+  ),
+  gypsum(
+    Color(0xFFEBE1CF),
+    Color(0xFFD6C6A8),
+    Color(0xFF1C1915),
+    Color(0xFF2B2620),
+  ),
+  redEarth(
+    Color(0xFFDCBFA0),
+    Color(0xFFC9A47F),
+    Color(0xFF231813),
+    Color(0xFF33241B),
+  );
+
+  const WallTone(this.light, this.lightShade, this.dark, this.darkShade);
+  final Color light, lightShade, dark, darkShade;
+}
 
 const arabicFonts = ['IBM Plex Sans Arabic', 'Readex Pro', 'Noto Naskh Arabic'];
 const latinFonts = ['IBM Plex Sans', 'Readex Pro', 'Noto Serif'];
@@ -50,60 +75,56 @@ const latinFor = {
 /// No scrim behind the knobs sheet, so the look stays visible.
 const noScrim = Color(0x00000000);
 
-/// Glass cards are the surface at this opacity over a blur: opaque enough
-/// that text keeps 4.5:1 over any sky (a test sweeps every period).
-const glassAlpha = 0.92;
-
-/// One period's sky: zenith, horizon, and the paper cards are made of.
+/// One period's sky, zenith to horizon.
 class SkyStop {
-  const SkyStop(this.top, this.bottom, this.surface);
-  final Color top, bottom, surface;
+  const SkyStop(this.top, this.bottom);
+  final Color top, bottom;
 
-  Map<String, Object?> toJson() => {
-    'top': _hex(top),
-    'bottom': _hex(bottom),
-    'surface': _hex(surface),
-  };
+  Map<String, Object?> toJson() => {'top': _hex(top), 'bottom': _hex(bottom)};
   factory SkyStop.fromJson(Map<String, Object?> j) =>
-      SkyStop(_color(j['top']), _color(j['bottom']), _color(j['surface']));
+      SkyStop(_color(j['top']), _color(j['bottom']));
 }
 
-/// Every color for one brightness.
+/// Every color for one brightness: the wall, what is written on it, the one
+/// accent, and the skies seen through openings.
 class MizanPalette {
   const MizanPalette({
-    required this.background,
-    required this.surface,
+    required this.wall,
+    required this.wallShade,
     required this.ink,
-    required this.inkMuted,
-    required this.kinds,
+    required this.inkSoft,
+    required this.accent,
+    required this.onAccent,
     required this.sky,
   });
 
-  /// The ambient and the cards at sky intensity 0.
-  final Color background, surface;
+  /// The screen; carved recesses, pressed slabs and panels.
+  final Color wall, wallShade;
 
-  /// Text on any surface, primary and secondary.
-  final Color ink, inkMuted;
-  final Map<MizanKind, Color> kinds;
+  /// Text and marks, primary and secondary. On [wallShade] use [ink] only:
+  /// [inkSoft] there is under 4.5:1 in the light theme.
+  final Color ink, inkSoft;
+
+  /// One primary action at a time, and the focus ring; text on it.
+  final Color accent, onAccent;
   final Map<SkyPeriod, SkyStop> sky;
 
   Map<String, Object?> toJson() => {
-    'background': _hex(background),
-    'surface': _hex(surface),
+    'wall': _hex(wall),
+    'wallShade': _hex(wallShade),
     'ink': _hex(ink),
-    'inkMuted': _hex(inkMuted),
-    'kinds': {for (final e in kinds.entries) e.key.name: _hex(e.value)},
+    'inkSoft': _hex(inkSoft),
+    'accent': _hex(accent),
+    'onAccent': _hex(onAccent),
     'sky': {for (final e in sky.entries) e.key.name: e.value.toJson()},
   };
   factory MizanPalette.fromJson(Map<String, Object?> j) => MizanPalette(
-    background: _color(j['background']),
-    surface: _color(j['surface']),
+    wall: _color(j['wall']),
+    wallShade: _color(j['wallShade']),
     ink: _color(j['ink']),
-    inkMuted: _color(j['inkMuted']),
-    kinds: {
-      for (final e in (j['kinds'] as Map).entries)
-        MizanKind.values.byName(e.key as String): _color(e.value),
-    },
+    inkSoft: _color(j['inkSoft']),
+    accent: _color(j['accent']),
+    onAccent: _color(j['onAccent']),
     sky: {
       for (final e in (j['sky'] as Map).entries)
         SkyPeriod.values.byName(e.key as String): SkyStop.fromJson(
@@ -130,15 +151,15 @@ class MizanTokens {
   const MizanTokens({
     required this.light,
     required this.dark,
-    required this.radiusSmall,
-    required this.radiusMedium,
-    required this.radiusLarge,
-    required this.cardRadius,
+    required this.radius,
     required this.spacing,
-    required this.display,
-    required this.title,
-    required this.body,
     required this.label,
+    required this.secondary,
+    required this.body,
+    required this.title,
+    required this.display,
+    required this.hero,
+    required this.prayerName,
     required this.quickMs,
     required this.standardMs,
     required this.slowMs,
@@ -146,7 +167,8 @@ class MizanTokens {
     required this.motionSpeed,
     required this.skyIntensity,
     required this.density,
-    required this.cardStyle,
+    required this.wallTone,
+    required this.displayFont,
     required this.arabicFont,
     required this.latinFont,
   });
@@ -154,23 +176,33 @@ class MizanTokens {
   factory MizanTokens.defaults() => _defaults;
 
   final MizanPalette light, dark;
-  final double radiusSmall, radiusMedium, radiusLarge;
 
-  /// Knob, 8–32.
-  final double cardRadius;
+  /// Hand-cut plaster: 4 px at most, and no pills.
+  final double radius;
 
   /// Base steps in logical px; read through [space] so density applies.
   final List<double> spacing;
-  final TypeStep display, title, body, label;
+
+  /// The scale 14 / 16 / 18 / 24 / 36 / 48 / 72: the status line and the
+  /// scrubber, secondary lines, body, the English prayer name, the smaller
+  /// title, the one title on Now, the prayer name.
+  final TypeStep label, secondary, body, title, display, hero, prayerName;
   final int quickMs, standardMs, slowMs, rewardMs;
 
   /// Knob, 0.5–1.5: higher is faster.
   final double motionSpeed;
 
-  /// Knob, 0–1: 0 is the neutral theme, 1 the full sky.
+  /// Knob, 0–1: how much sky shows in an opening; 0 is a bare recess.
   final double skyIntensity;
   final Density density;
-  final CardStyle cardStyle;
+
+  /// Knob; [light] and [dark] carry its walls (see [withWallTone]).
+  final WallTone wallTone;
+
+  /// Prayer names and the one title on Now; not a knob.
+  final String displayFont;
+
+  /// Knob: the text face; the Latin one follows it.
   final String arabicFont, latinFont;
 
   MizanPalette palette(Brightness b) => b == Brightness.dark ? dark : light;
@@ -190,18 +222,37 @@ class MizanTokens {
   Duration motion(BuildContext context, Duration d) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : d;
 
+  /// These tokens on [w]'s walls, both themes.
+  MizanTokens withWallTone(WallTone w) {
+    final j = toJson();
+    return MizanTokens.fromJson({
+      ...j,
+      'wallTone': w.name,
+      'light': {
+        ...(j['light'] as Map).cast<String, Object?>(),
+        'wall': _hex(w.light),
+        'wallShade': _hex(w.lightShade),
+      },
+      'dark': {
+        ...(j['dark'] as Map).cast<String, Object?>(),
+        'wall': _hex(w.dark),
+        'wallShade': _hex(w.darkShade),
+      },
+    });
+  }
+
   Map<String, Object?> toJson() => {
     'light': light.toJson(),
     'dark': dark.toJson(),
-    'radiusSmall': radiusSmall,
-    'radiusMedium': radiusMedium,
-    'radiusLarge': radiusLarge,
-    'cardRadius': cardRadius,
+    'radius': radius,
     'spacing': spacing,
-    'display': display.toJson(),
-    'title': title.toJson(),
-    'body': body.toJson(),
     'label': label.toJson(),
+    'secondary': secondary.toJson(),
+    'body': body.toJson(),
+    'title': title.toJson(),
+    'display': display.toJson(),
+    'hero': hero.toJson(),
+    'prayerName': prayerName.toJson(),
     'quickMs': quickMs,
     'standardMs': standardMs,
     'slowMs': slowMs,
@@ -209,7 +260,8 @@ class MizanTokens {
     'motionSpeed': motionSpeed,
     'skyIntensity': skyIntensity,
     'density': density.name,
-    'cardStyle': cardStyle.name,
+    'wallTone': wallTone.name,
+    'displayFont': displayFont,
     'arabicFont': arabicFont,
     'latinFont': latinFont,
   };
@@ -219,15 +271,15 @@ class MizanTokens {
     return MizanTokens(
       light: MizanPalette.fromJson((j['light'] as Map).cast()),
       dark: MizanPalette.fromJson((j['dark'] as Map).cast()),
-      radiusSmall: d('radiusSmall'),
-      radiusMedium: d('radiusMedium'),
-      radiusLarge: d('radiusLarge'),
-      cardRadius: d('cardRadius').clamp(8.0, 32.0),
+      radius: d('radius').clamp(0.0, 4.0),
       spacing: [for (final n in j['spacing'] as List) (n as num).toDouble()],
-      display: TypeStep.fromJson(j['display']),
-      title: TypeStep.fromJson(j['title']),
-      body: TypeStep.fromJson(j['body']),
       label: TypeStep.fromJson(j['label']),
+      secondary: TypeStep.fromJson(j['secondary']),
+      body: TypeStep.fromJson(j['body']),
+      title: TypeStep.fromJson(j['title']),
+      display: TypeStep.fromJson(j['display']),
+      hero: TypeStep.fromJson(j['hero']),
+      prayerName: TypeStep.fromJson(j['prayerName']),
       quickMs: j['quickMs'] as int,
       standardMs: j['standardMs'] as int,
       slowMs: j['slowMs'] as int,
@@ -235,7 +287,8 @@ class MizanTokens {
       motionSpeed: d('motionSpeed').clamp(0.5, 1.5),
       skyIntensity: d('skyIntensity').clamp(0.0, 1.0),
       density: Density.values.byName(j['density'] as String),
-      cardStyle: CardStyle.values.byName(j['cardStyle'] as String),
+      wallTone: WallTone.values.byName(j['wallTone'] as String),
+      displayFont: j['displayFont'] as String,
       arabicFont: j['arabicFont'] as String,
       latinFont: j['latinFont'] as String,
     );
@@ -254,115 +307,58 @@ String _hex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0')}';
 Color _color(Object? s) =>
     Color(int.parse((s as String).substring(1), radix: 16));
 
-// The sky over a desert horizon, zenith to horizon. Pre-dawn carries the
-// pale band of true dawn low on the horizon; dusk carries the red twilight
-// (shafaq) that is gone by Isha; Asr's light turns the dust gold.
+// The sky over a desert horizon, zenith to horizon, seen through an
+// opening. Pre-dawn carries the pale band of true dawn low on the horizon;
+// dusk carries the red twilight (shafaq) that is gone by Isha; Asr's light
+// turns the dust gold.
 const _light = MizanPalette(
-  background: Color(0xFFE8EBF0),
-  surface: Color(0xFFFAFBFC),
-  ink: Color(0xFF161925),
-  inkMuted: Color(0xFF50566A),
-  kinds: {
-    MizanKind.prayer: Color(0xFF2B45A6), // lapis
-    MizanKind.axiom: Color(0xFF5B6475), // slate
-    MizanKind.intake: Color(0xFF0D736E), // turquoise jar
-    MizanKind.habit: Color(0xFF4D8238), // sage
-    MizanKind.task: Color(0xFFA2601B), // ochre
-  },
+  wall: Color(0xFFE3D2B4), // sunlit mud plaster
+  wallShade: Color(0xFFCDB48E),
+  ink: Color(0xFF2B2016), // palm-wood brown
+  inkSoft: Color(0xFF5E4C39),
+  accent: Color(0xFF2F3C86), // Asiri / Sadu indigo
+  onAccent: Color(0xFFF3E9D8),
   sky: {
-    SkyPeriod.preDawn: SkyStop(
-      Color(0xFF1C2252),
-      Color(0xFF5E5D92),
-      Color(0xFFEEEEF6),
-    ),
-    SkyPeriod.sunrise: SkyStop(
-      Color(0xFF93A6D2),
-      Color(0xFFEFBEA2),
-      Color(0xFFFBF3EF),
-    ),
-    SkyPeriod.day: SkyStop(
-      Color(0xFF7DB2DE),
-      Color(0xFFDDEAF4),
-      Color(0xFFF6F9FC),
-    ),
-    SkyPeriod.afternoon: SkyStop(
-      Color(0xFFA3BCD6),
-      Color(0xFFEAC283),
-      Color(0xFFFCF6EC),
-    ),
-    SkyPeriod.dusk: SkyStop(
-      Color(0xFF3C336E),
-      Color(0xFFD8825A),
-      Color(0xFFF6EFF2),
-    ),
-    SkyPeriod.night: SkyStop(
-      Color(0xFF0B132E),
-      Color(0xFF1B2747),
-      Color(0xFFE8EAF2),
-    ),
+    SkyPeriod.preDawn: SkyStop(Color(0xFF1C2252), Color(0xFF5E5D92)),
+    SkyPeriod.sunrise: SkyStop(Color(0xFF93A6D2), Color(0xFFEFBEA2)),
+    SkyPeriod.day: SkyStop(Color(0xFF7DB2DE), Color(0xFFDDEAF4)),
+    SkyPeriod.afternoon: SkyStop(Color(0xFFA3BCD6), Color(0xFFEAC283)),
+    SkyPeriod.dusk: SkyStop(Color(0xFF3C336E), Color(0xFFB8643F)),
+    SkyPeriod.night: SkyStop(Color(0xFF0B132E), Color(0xFF1B2747)),
   },
 );
 
-// Dark deepens every stop; cards stay a step lighter than the night.
+// Night: the same skies, deepened.
 const _dark = MizanPalette(
-  background: Color(0xFF0E1016),
-  surface: Color(0xFF191C24),
-  ink: Color(0xFFECEEF3),
-  inkMuted: Color(0xFFA3A9B9),
-  kinds: {
-    MizanKind.prayer: Color(0xFFA9BCFF),
-    MizanKind.axiom: Color(0xFF98A0B0),
-    MizanKind.intake: Color(0xFF5CC2B9),
-    MizanKind.habit: Color(0xFF8DBA63),
-    MizanKind.task: Color(0xFFE0A257),
-  },
+  wall: Color(0xFF1F1914), // plaster at night
+  wallShade: Color(0xFF2E251C),
+  ink: Color(0xFFEEDFC6), // lamp-lit plaster
+  inkSoft: Color(0xFFB3A189),
+  accent: Color(0xFF9FA9E8),
+  onAccent: Color(0xFF1F1914),
   sky: {
-    SkyPeriod.preDawn: SkyStop(
-      Color(0xFF0B0E2A),
-      Color(0xFF282853),
-      Color(0xFF181A33),
-    ),
-    SkyPeriod.sunrise: SkyStop(
-      Color(0xFF212B4C),
-      Color(0xFF583C48),
-      Color(0xFF211E2B),
-    ),
-    SkyPeriod.day: SkyStop(
-      Color(0xFF0F2741),
-      Color(0xFF1E4160),
-      Color(0xFF15212F),
-    ),
-    SkyPeriod.afternoon: SkyStop(
-      Color(0xFF1E2937),
-      Color(0xFF523E1E),
-      Color(0xFF211D18),
-    ),
-    SkyPeriod.dusk: SkyStop(
-      Color(0xFF1A1435),
-      Color(0xFF5C2F20),
-      Color(0xFF201924),
-    ),
-    SkyPeriod.night: SkyStop(
-      Color(0xFF04070F),
-      Color(0xFF0B1226),
-      Color(0xFF141A2B),
-    ),
+    SkyPeriod.preDawn: SkyStop(Color(0xFF0B0E2A), Color(0xFF282853)),
+    SkyPeriod.sunrise: SkyStop(Color(0xFF212B4C), Color(0xFF583C48)),
+    SkyPeriod.day: SkyStop(Color(0xFF0F2741), Color(0xFF1E4160)),
+    SkyPeriod.afternoon: SkyStop(Color(0xFF1E2937), Color(0xFF523E1E)),
+    SkyPeriod.dusk: SkyStop(Color(0xFF1A1435), Color(0xFF5C2F20)),
+    SkyPeriod.night: SkyStop(Color(0xFF04070F), Color(0xFF0B1226)),
   },
 );
 
 const _defaults = MizanTokens(
   light: _light,
   dark: _dark,
-  radiusSmall: 8,
-  radiusMedium: 14,
-  radiusLarge: 22,
-  cardRadius: 24,
+  radius: 3,
   spacing: [0, 4, 8, 12, 16, 24, 32, 48, 64],
-  // ~1.3 ratio from 13: label, body, title, display.
-  display: TypeStep(36, 1.1, 1.45),
-  title: TypeStep(22, 1.25, 1.55),
-  body: TypeStep(17, 1.45, 1.75),
-  label: TypeStep(13, 1.3, 1.6),
+  // The classical progression (Bringhurst): 14 16 18 24 36 48 72.
+  label: TypeStep(14, 1.35, 1.6),
+  secondary: TypeStep(16, 1.4, 1.65),
+  body: TypeStep(18, 1.45, 1.7),
+  title: TypeStep(24, 1.25, 1.55),
+  display: TypeStep(36, 1.15, 1.45),
+  hero: TypeStep(48, 1.1, 1.4),
+  prayerName: TypeStep(72, 1.0, 1.3),
   quickMs: 160,
   standardMs: 280,
   slowMs: 480,
@@ -370,7 +366,8 @@ const _defaults = MizanTokens(
   motionSpeed: 1,
   skyIntensity: 1,
   density: Density.regular,
-  cardStyle: CardStyle.solid,
-  arabicFont: 'IBM Plex Sans Arabic',
-  latinFont: 'IBM Plex Sans',
+  wallTone: WallTone.mud,
+  displayFont: 'Reem Kufi',
+  arabicFont: 'Readex Pro',
+  latinFont: 'Readex Pro',
 );

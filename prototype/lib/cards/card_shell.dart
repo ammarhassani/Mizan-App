@@ -1,20 +1,27 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
-
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../clay/marks.dart';
+import '../clay/slab.dart';
 import '../fixture.dart';
 import '../sky.dart';
 import '../strings.dart';
 import '../tokens.dart';
 
+export '../clay/marks.dart' show Mark;
+
 const primaryKey = ValueKey('primary');
 const cardKey = ValueKey('card');
 
-/// Everything a card needs to draw itself. Text only ever sits on
-/// [SkyColors.surface], in [ink] or [muted].
+/// The sky inside the prayer opening.
+const skyKey = ValueKey('sky');
+
+/// A critical dose written beneath an open prayer.
+const beneathKey = ValueKey('beneath');
+
+/// Everything an item needs to write itself on the wall: the palette for
+/// this brightness, the type roles, the words.
 class Look {
   const Look(this.t, this.sky, this.s, this.brightness);
   final MizanTokens t;
@@ -22,28 +29,45 @@ class Look {
   final S s;
   final Brightness brightness;
 
-  Color accent(MizanKind k) => t.palette(brightness).kinds[k]!;
-  Color get ink => sky.onSurface;
-  Color get muted => sky.onSurfaceMuted;
+  MizanPalette get pal => t.palette(brightness);
+  Color get wall => pal.wall;
+  Color get shade => pal.wallShade;
+  Color get ink => pal.ink;
+  Color get muted => pal.inkSoft;
+  Color get accent => pal.accent;
+
+  /// The lip of a cut where the light catches it.
+  Color get lit =>
+      brightness == Brightness.light ? pal.onAccent : pal.wallShade;
 
   static final _arabic = RegExp(r'[؀-ۿ]');
 
   /// [step] for [sample]: Arabic gets its own face and taller lines, even
-  /// inside the English UI (a user's Arabic item name).
+  /// inside the English UI (a user's Arabic item name). [display] sets it in
+  /// the display face (Reem Kufi), for prayer names and the one title.
   TextStyle style(
     TypeStep step,
     String sample, {
     FontWeight weight = FontWeight.w400,
     Color? color,
+    bool display = false,
   }) {
     final arabic = s.ar || _arabic.hasMatch(sample);
     return TextStyle(
-      fontFamily: arabic ? t.arabicFont : t.latinFont,
+      fontFamily: display
+          ? t.displayFont
+          : arabic
+          ? t.arabicFont
+          : t.latinFont,
       fontFamilyFallback: [t.arabicFont, t.latinFont],
       fontSize: step.size,
       height: arabic ? step.arabicHeight : step.latinHeight,
       fontWeight: weight,
+      // The display face is one variable file: weight is its axis.
+      fontVariations: [FontVariation('wght', weight.value.toDouble())],
+      fontFeatures: const [FontFeature.tabularFigures()],
       color: color ?? ink,
+      decoration: TextDecoration.none,
     );
   }
 
@@ -53,16 +77,28 @@ class Look {
     FontWeight weight = FontWeight.w400,
     Color? color,
     TextAlign? align,
+    bool display = false,
+    int? maxLines,
   }) => Text(
     v,
-    style: style(step, v, weight: weight, color: color),
+    style: style(step, v, weight: weight, color: color, display: display),
     textAlign: align,
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
   );
 
   Widget gap(int step) => SizedBox.square(dimension: t.space(step));
 
-  /// Mark, title, a stronger [lead] line if any, then quiet lines: the body
-  /// of every card but prayer's.
+  /// [g] cut into the wall.
+  Widget glyph(Glyph g, {double size = 28, Color? color}) =>
+      Mark(g, color ?? ink, lit: lit, size: size);
+
+  /// [kind]'s mark.
+  Widget mark(MizanKind kind, {double size = 28, Color? color}) =>
+      glyph(kind.glyph, size: size, color: color);
+
+  /// Mark, the title in the display face, a stronger [lead] line if any,
+  /// then quiet lines: every item but prayer's, written on the wall.
   Widget body(
     Widget mark,
     String title,
@@ -73,93 +109,81 @@ class Look {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       mark,
-      gap(5),
-      text(title, t.display, weight: FontWeight.w600),
+      gap(3),
+      text(title, t.hero, weight: FontWeight.w600, display: true),
       if (lead != null) ...[
         gap(2),
-        text(lead, t.title, weight: FontWeight.w600),
+        text(lead, t.title, weight: FontWeight.w500),
       ],
       for (final l in lines.nonNulls) ...[
-        gap(2),
+        gap(1),
         text(l, t.body, color: muted),
       ],
       ...extra,
     ],
   );
 
-  ButtonStyle _button(String label, Color fg, {Color? bg, BorderSide? side}) =>
-      ButtonStyle(
-        foregroundColor: WidgetStatePropertyAll(fg),
-        backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
-        overlayColor: WidgetStatePropertyAll(fg.withValues(alpha: 0.08)),
-        textStyle: WidgetStatePropertyAll(
-          style(t.body, label, weight: FontWeight.w600),
-        ),
-        minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
-        padding: WidgetStatePropertyAll(
-          EdgeInsetsDirectional.symmetric(
-            horizontal: t.space(4),
-            vertical: t.space(2),
-          ),
-        ),
-        side: side == null ? null : WidgetStatePropertyAll(side),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(t.radiusMedium),
-          ),
-        ),
-      );
-
-  /// The one strong button on a card.
-  Widget solid(String label, Color bg, VoidCallback onTap, {Key? key}) =>
-      FilledButton(
-        key: key,
-        onPressed: onTap,
-        style: _button(label, sky.surface, bg: bg),
-        child: Text(label, textAlign: TextAlign.center),
-      );
-
-  /// A real choice that is not the main one (Skipped, Not sure).
-  Widget outline(String label, VoidCallback onTap, {Key? key}) =>
-      OutlinedButton(
-        key: key,
-        onPressed: onTap,
-        style: _button(
-          label,
-          ink,
-          side: BorderSide(color: muted.withValues(alpha: 0.5)),
-        ),
-        child: Text(label, textAlign: TextAlign.center),
-      );
-
-  /// A quick-add amount, tinted by its kind.
-  Widget chip(String label, Color accent, VoidCallback onTap) => TextButton(
-    onPressed: onTap,
-    style: _button(label, ink, bg: accent.withValues(alpha: .12)).copyWith(
-      textStyle: WidgetStatePropertyAll(
-        style(t.label, label, weight: FontWeight.w600),
-      ),
-      minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
-    ),
-    child: Text(label),
-  );
-
-  /// Quiet text actions beside the swipe.
-  Widget quiet(String label, VoidCallback onTap, {Key? key}) => TextButton(
+  /// A carved slab. [accent] is the one primary action on screen; on a
+  /// shaded panel the slab stands out by its wall-colored face.
+  Widget slab(
+    String label,
+    VoidCallback onTap, {
+    Key? key,
+    bool accent = false,
+    bool small = false,
+  }) => Slab(
     key: key,
-    onPressed: onTap,
-    style: _button(label, muted).copyWith(
-      textStyle: WidgetStatePropertyAll(
-        style(t.label, label, weight: FontWeight.w600),
-      ),
-      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-      padding: WidgetStatePropertyAll(
-        EdgeInsetsDirectional.symmetric(horizontal: t.space(3)),
+    onTap: onTap,
+    fill: accent ? pal.accent : wall,
+    pressedFill: accent ? pal.accent : shade,
+    edge: muted,
+    focus: pal.accent,
+    radius: t.radius,
+    minHeight: small ? 44 : 52,
+    padding: EdgeInsetsDirectional.symmetric(
+      horizontal: t.space(small ? 1 : 4),
+      vertical: t.space(2),
+    ),
+    child: Text(
+      label,
+      textAlign: TextAlign.center,
+      style: style(
+        small ? t.secondary : t.body,
+        label,
+        weight: FontWeight.w600,
+        color: accent ? pal.onAccent : ink,
       ),
     ),
-    child: Text(label, textAlign: TextAlign.center),
   );
+
+  /// A quiet link: underlined words, a full-height touch target.
+  Widget link(String label, VoidCallback onTap, {Key? key, TypeStep? step}) =>
+      Tap(
+        key: key,
+        onTap: onTap,
+        focus: pal.accent,
+        radius: t.radius,
+        builder: (context, down) => ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: Text(
+              label,
+              style:
+                  style(
+                    step ?? t.secondary,
+                    label,
+                    weight: FontWeight.w500,
+                    color: down ? muted : ink,
+                  ).copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: muted,
+                  ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// What a timed card shows and can do: one occurrence from the engine.
@@ -262,8 +286,9 @@ tz.TZDateTime? ownStart(NowCard c, DayContext ctx) {
       : start;
 }
 
-/// The paper every card is made of: a body that scrolls only when it must
-/// (very large text) above a footer that never leaves the screen.
+/// Where every item but prayer is written: its body (which scrolls only
+/// when it must, at very large text) and right under it the actions, which
+/// never leave the screen. No frame: the wall is the page.
 class CardShell extends StatelessWidget {
   const CardShell({
     super.key,
@@ -275,81 +300,36 @@ class CardShell extends StatelessWidget {
   final Widget body, footer;
 
   @override
-  Widget build(BuildContext context) {
-    final t = look.t, glass = t.cardStyle == CardStyle.glass;
-    final radius = BorderRadius.circular(t.cardRadius);
-    final paper = Material(
-      color: glass
-          ? look.sky.surface.withValues(alpha: glassAlpha)
-          : look.sky.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: t.cardStyle == CardStyle.outline
-            ? BorderSide(color: look.muted, width: 1.5)
-            : BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          t.space(5),
-          t.space(6),
-          t.space(5),
-          t.space(3),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight),
-                    child: body,
-                  ),
-                ),
-              ),
-            ),
-            look.gap(3),
-            footer,
-          ],
-        ),
-      ),
-    );
-    return glass
-        ? ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: paper,
-            ),
-          )
-        : paper;
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Flexible(child: SingleChildScrollView(child: body)),
+      look.gap(5),
+      footer,
+    ],
+  );
 }
 
-/// A card done by swiping up: prayer, habit, timed intake, task, season.
-/// Skip and Snooze are buttons, a different gesture from done (§6.2).
-class SwipeCard extends StatelessWidget {
-  const SwipeCard({
-    super.key,
-    required this.input,
-    required this.accent,
-    required this.body,
-    this.hint,
-    this.skippable = true,
-  });
-  final CardIn input;
-  final Color accent;
-  final Widget body;
-  final String? hint;
+/// One slab at three fifths of the width, on the reading-start side: the
+/// grid the prayer opening sets.
+Widget narrow(Widget slab) => Row(
+  children: [
+    Expanded(flex: 3, child: slab),
+    const Spacer(flex: 2),
+  ],
+);
 
-  /// False for an obligatory prayer: no Skip or Snooze (Q10).
-  final bool skippable;
+/// An item done by swiping up anywhere on it, or with its visible Done
+/// slab: habit, timed intake, task, season. Skip and Snooze are quiet links,
+/// a different gesture from done (§6.2).
+class SwipeCard extends StatelessWidget {
+  const SwipeCard({super.key, required this.input, required this.body});
+  final CardIn input;
+  final Widget body;
 
   @override
   Widget build(BuildContext context) {
     final CardIn(:look, :s, :act, :doneKind) = input;
-    final label = hint ?? s.swipeDone;
     return Swipe(
       t: look.t,
       claim: input.claim,
@@ -358,44 +338,15 @@ class SwipeCard extends StatelessWidget {
         look: look,
         body: body,
         footer: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Screen readers can't swipe: double-tap does it for them.
-            Semantics(
-              button: true,
-              label: label,
-              onTap: () => act(doneKind),
-              excludeSemantics: true,
-              child: MouseRegion(
-                key: primaryKey,
-                cursor: SystemMouseCursors.grab,
-                child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    vertical: look.t.space(1),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.keyboard_arrow_up_rounded, color: accent),
-                      look.text(
-                        label,
-                        look.t.label,
-                        color: look.muted,
-                        align: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            narrow(look.slab(s.done, () => act(doneKind), key: primaryKey)),
             look.gap(1),
             Wrap(
-              alignment: WrapAlignment.center,
+              spacing: look.t.space(5),
               children: [
-                if (skippable) ...[
-                  look.quiet(s.skipToday, () => act(EventKind.skipped)),
-                  look.quiet(s.snooze, () => act(EventKind.snoozed)),
-                ],
-                look.quiet(s.seeWholeDay, input.seeDay),
+                look.link(s.skipToday, () => act(EventKind.skipped)),
+                look.link(s.snooze, () => act(EventKind.snoozed)),
               ],
             ),
           ],
@@ -405,8 +356,10 @@ class SwipeCard extends StatelessWidget {
   }
 }
 
-/// Swipe up = done: the card lifts with the finger and flies off; a short
-/// drag settles back; a downward drag resists.
+/// Swipe up = done: the item lifts with the finger and flies off; a short
+/// drag settles back; a downward drag resists. With [fly] off (a prayer: an
+/// opening cannot leave its wall) it settles back and [onDone] plays the
+/// prayer's own moment.
 class Swipe extends StatefulWidget {
   const Swipe({
     super.key,
@@ -414,13 +367,15 @@ class Swipe extends StatefulWidget {
     required this.claim,
     required this.onDone,
     required this.child,
+    this.fly = true,
   });
   final MizanTokens t;
 
-  /// Called as the card starts to fly; false keeps it (another action won).
+  /// Called as the item commits; false keeps it (another action won).
   final bool Function() claim;
   final VoidCallback onDone;
   final Widget child;
+  final bool fly;
 
   @override
   State<Swipe> createState() => _SwipeState();
@@ -438,10 +393,19 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
 
   void _end(DragEndDetails d) {
     final t = widget.t;
-    final go = d.velocity.pixelsPerSecond.dy < -700 || _dy.value < -_h / 4;
+    final go = d.velocity.pixelsPerSecond.dy < -700 || _raw < -_h / 4;
     if (go && widget.claim()) {
-      // In flight the card takes no more touches: one action per card.
+      // Committed, the item takes no more touches: one action per item.
       setState(() => _flying = true);
+      if (!widget.fly) {
+        _dy.animateTo(
+          0,
+          duration: t.motion(context, t.quick),
+          curve: Curves.easeOut,
+        );
+        widget.onDone();
+        return;
+      }
       _dy
           .animateTo(
             -_h * 1.2,
@@ -468,147 +432,26 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
         ignoring: _flying,
         child: GestureDetector(
           key: cardKey,
+          behavior: HitTestBehavior.opaque,
           onVerticalDragStart: (_) {
             _dy.stop();
             _raw = _dy.value;
           },
           onVerticalDragUpdate: (d) {
             _raw += d.delta.dy;
-            _dy.value = _raw < 0 ? _raw : _raw / 4;
+            // A prayer gives a little and no more: the wall holds it.
+            final up = widget.fly ? _raw : _raw / 3;
+            _dy.value = _raw < 0 ? up : _raw / 4;
           },
           onVerticalDragEnd: _end,
           child: AnimatedBuilder(
             animation: _dy,
             child: widget.child,
-            builder: (context, child) {
-              final lift = (-_dy.value / _h).clamp(0.0, 1.0);
-              return Transform.translate(
-                offset: Offset(0, _dy.value),
-                child: Transform.scale(scale: 1 + 0.04 * lift, child: child),
-              );
-            },
+            builder: (context, child) =>
+                Transform.translate(offset: Offset(0, _dy.value), child: child),
           ),
         ),
       );
     },
   );
-}
-
-/// A kind's silhouette (the tokens' [KindShape]) so kind never rests on
-/// color alone; null draws the crescent of a season card.
-class Mark extends StatelessWidget {
-  const Mark(this.shape, this.color, {super.key, this.size = 28});
-  final KindShape? shape;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _MarkPainter(shape, color),
-    ),
-  );
-}
-
-class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.shape, this.color);
-  final KindShape? shape;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final line = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w / 12
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fill = Paint()..color = color;
-    switch (shape) {
-      case KindShape.arch:
-        canvas.drawPath(
-          archPath(Rect.fromLTWH(w * .2, h * .1, w * .6, h * .82)),
-          line,
-        );
-      case KindShape.bar:
-        canvas.drawRRect(
-          RRect.fromLTRBR(0, h * .4, w, h * .6, Radius.circular(h)),
-          fill,
-        );
-      case KindShape.capsule:
-        // A two-tone capsule at a tilt: one half filled.
-        canvas
-          ..save()
-          ..translate(w / 2, h / 2)
-          ..rotate(-math.pi / 4);
-        final pill = RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: w * .38, height: h * .9),
-          Radius.circular(w),
-        );
-        canvas
-          ..save()
-          ..clipRect(Rect.fromLTRB(-w, 0, w, h))
-          ..drawRRect(pill, fill)
-          ..restore()
-          ..drawRRect(pill, line)
-          ..restore();
-      case KindShape.leaf:
-        canvas
-          ..drawPath(
-            Path()
-              ..moveTo(w * .15, h * .85)
-              ..quadraticBezierTo(w * .1, h * .12, w * .85, h * .15)
-              ..quadraticBezierTo(w * .88, h * .9, w * .15, h * .85)
-              ..close(),
-            line,
-          )
-          ..drawLine(Offset(w * .15, h * .85), Offset(w * .55, h * .45), line);
-      case KindShape.flag:
-        // A pennant on its pole: something marked to do.
-        canvas
-          ..drawLine(Offset(w * .26, h * .9), Offset(w * .26, h * .1), line)
-          ..drawPath(
-            Path()
-              ..moveTo(w * .26, h * .12)
-              ..lineTo(w * .84, h * .32)
-              ..lineTo(w * .26, h * .52)
-              ..close(),
-            fill,
-          );
-      case null:
-        canvas.drawPath(
-          Path.combine(
-            PathOperation.difference,
-            Path()..addOval(
-              Rect.fromCircle(center: Offset(w * .5, h * .5), radius: w * .4),
-            ),
-            Path()..addOval(
-              Rect.fromCircle(center: Offset(w * .66, h * .4), radius: w * .34),
-            ),
-          ),
-          fill,
-        );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter old) =>
-      old.shape != shape || old.color != color;
-}
-
-/// A pointed (equilateral) arch standing on [r]'s bottom, open at its base.
-Path archPath(Rect r) {
-  final span = r.width, rise = span * math.sqrt(3) / 2;
-  final spring = math.min(r.top + rise, r.bottom);
-  return Path()
-    ..moveTo(r.left, r.bottom)
-    ..lineTo(r.left, spring)
-    ..arcToPoint(
-      Offset(r.center.dx, spring - rise),
-      radius: Radius.circular(span),
-    )
-    ..arcToPoint(Offset(r.right, spring), radius: Radius.circular(span))
-    ..lineTo(r.right, r.bottom);
 }

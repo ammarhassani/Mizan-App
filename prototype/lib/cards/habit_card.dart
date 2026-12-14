@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../fixture.dart';
@@ -15,12 +15,10 @@ class HabitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final CardIn(:look, :s, :ctx, :item) = input;
-    final accent = look.accent(MizanKind.habit);
     final p = pathOf(item.id, ctx);
     return SwipeCard(
       input: input,
-      accent: accent,
-      body: look.body(Mark(MizanKind.habit.shape, accent), input.name, [
+      body: look.body(look.mark(MizanKind.habit), input.name, [
         input.timingPhrase,
         if (p case (final def, _, final at))
           s.pathStep(

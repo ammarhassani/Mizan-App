@@ -10,7 +10,7 @@ import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 
 import 'now_screen_test.dart'
-    show at, dot, item, key, loadContent, loadFonts, longName;
+    show at, sep, item, key, loadContent, loadFonts, longName;
 
 void main() {
   setUpAll(() async {
@@ -201,7 +201,7 @@ void main() {
   });
 
   for (final (lang, name, words) in [
-    (Lang.en, 'Quran wird', 'After Asr${dot}until Maghrib'),
+    (Lang.en, 'Quran wird', 'After Asr${sep}until Maghrib'),
     (Lang.ar, 'ورد القرآن', 'بعد العصر، حتى المغرب'),
   ]) {
     testWidgets('tapping Quran explains its timing (${lang.name})', (
@@ -228,10 +228,10 @@ void main() {
   ) async {
     await pump(tester);
     for (final (id, words) in [
-      ('doctor', 'Fixed 16:30${dot}45 min'),
+      ('doctor', 'Fixed 16:30${sep}45 min'),
       ('vitamin_d', 'Window 08:00–11:00'),
-      ('gym', 'After Work${dot}until Fajr'),
-      ('qiyam', 'After Isha${dot}until Fajr'),
+      ('gym', 'After Work${sep}until Fajr'),
+      ('qiyam', 'After Isha${sep}until Fajr'),
     ]) {
       final row = find.byKey(rowKey(key(item(id))));
       await tester.ensureVisible(row);
@@ -337,7 +337,7 @@ void main() {
     });
   }
 
-  testWidgets('"See whole day" on the Now screen opens the day view', (
+  testWidgets('"See the whole day" on the Now screen opens the day view', (
     tester,
   ) async {
     phone(tester);
@@ -353,7 +353,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(DayView), findsNothing);
-    await tester.tap(find.text('See whole day'));
+    await tester.tap(find.text('See the whole day'));
     await tester.pumpAndSettle();
     expect(find.byType(DayView), findsOneWidget);
     expect(find.byKey(prayerKey(PrayerId.dhuhr)), findsOneWidget);

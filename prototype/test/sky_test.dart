@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -7,12 +5,6 @@ import 'package:mizan_prototype/fixture.dart';
 import 'package:mizan_prototype/sky.dart';
 import 'package:mizan_prototype/tokens.dart';
 import 'package:timezone/timezone.dart' as tz;
-
-/// WCAG 2.x contrast ratio; computeLuminance is the WCAG relative luminance.
-double contrast(Color a, Color b) {
-  final x = a.computeLuminance(), y = b.computeLuminance();
-  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
-}
 
 void main() {
   late PrayerDay day;
@@ -87,7 +79,7 @@ void main() {
     expect(mid, isNot(afternoonStop.top));
   });
 
-  test('intensity 0 is the neutral theme, untouched by the sky', () {
+  test('intensity 0 is a bare recess in the wall, untouched by the sky', () {
     for (final b in brightnesses) {
       final p = tokens.palette(b);
       final c = skyAt(
@@ -97,19 +89,14 @@ void main() {
         intensity: 0,
         tokens: tokens,
       );
-      expect(c.top, p.background);
-      expect(c.bottom, p.background);
-      expect(c.surface, p.surface);
+      expect(c.top, p.wallShade);
+      expect(c.bottom, p.wallShade);
     }
   });
 
   test('adjacent minutes differ by < 10% per channel across boundaries', () {
     List<double> channels(SkyColors c) => [
-      for (final x in [c.top, c.bottom, c.surface, c.onSurface]) ...[
-        x.r,
-        x.g,
-        x.b,
-      ],
+      for (final x in [c.top, c.bottom]) ...[x.r, x.g, x.b],
     ];
     for (final b in brightnesses) {
       for (final i in intensities) {
@@ -141,48 +128,28 @@ void main() {
     }
   });
 
-  test(
-    'text on the surface is >= 4.5:1 every minute, period, theme, intensity',
-    () {
-      final seen = <(Brightness, double, SkyPeriod)>{};
-      for (final b in brightnesses) {
-        for (final i in intensities) {
-          for (
-            var t = day.start[PrayerId.fajr]!;
-            t.isBefore(day.nextFajr);
-            t = t.add(const Duration(minutes: 1))
-          ) {
-            final c = skyAt(
-              t,
-              day,
-              brightness: b,
-              intensity: i,
-              tokens: tokens,
-            );
-            final why = '$b i=$i $t';
+  test('the prayer name reads on the sky: >= 3:1 (large text) where it '
+      'sits, every minute, period, theme, intensity', () {
+    final seen = <(Brightness, double, SkyPeriod)>{};
+    for (final b in brightnesses) {
+      for (final i in intensities) {
+        for (
+          var t = day.start[PrayerId.fajr]!;
+          t.isBefore(day.nextFajr);
+          t = t.add(const Duration(minutes: 1))
+        ) {
+          final c = skyAt(t, day, brightness: b, intensity: i, tokens: tokens);
+          for (final f in nameBand) {
             expect(
-              contrast(c.onSurface, c.surface),
-              greaterThanOrEqualTo(4.5),
-              reason: why,
+              contrast(c.onSky, Color.lerp(c.top, c.bottom, f)!),
+              greaterThanOrEqualTo(3),
+              reason: '$b i=$i $t at $f',
             );
-            expect(
-              contrast(c.onSurfaceMuted, c.surface),
-              greaterThanOrEqualTo(4.5),
-              reason: why,
-            );
-            // Kind accents are marks, not body text: WCAG non-text 3:1.
-            for (final k in MizanKind.values) {
-              expect(
-                contrast(tokens.palette(b).kinds[k]!, c.surface),
-                greaterThanOrEqualTo(3),
-                reason: '$why $k',
-              );
-            }
-            seen.add((b, i, skyPeriodAt(t, day)));
           }
+          seen.add((b, i, skyPeriodAt(t, day)));
         }
       }
-      expect(seen, hasLength(2 * 3 * SkyPeriod.values.length));
-    },
-  );
+    }
+    expect(seen, hasLength(2 * 3 * SkyPeriod.values.length));
+  });
 }

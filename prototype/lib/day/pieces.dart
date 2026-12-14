@@ -73,9 +73,7 @@ class DayRule extends StatelessWidget {
             children: [
               Container(
                 height: p == null ? 1 : 2,
-                color: p == null
-                    ? look.muted.withValues(alpha: .35)
-                    : look.accent(MizanKind.prayer),
+                color: p == null ? look.muted.withValues(alpha: .35) : look.ink,
               ),
               if (label != null)
                 Padding(
@@ -83,7 +81,7 @@ class DayRule extends StatelessWidget {
                     start: lane / 2 + t.space(3),
                   ),
                   child: ColoredBox(
-                    color: look.sky.surface,
+                    color: look.wall,
                     child: Padding(
                       padding: EdgeInsetsDirectional.symmetric(
                         horizontal: t.space(2),
@@ -110,7 +108,7 @@ class DayRule extends StatelessWidget {
           const S(Lang.ar).prayer(p),
           t.title,
           weight: FontWeight.w600,
-          color: look.accent(MizanKind.prayer),
+          color: look.ink,
         ),
         if (!s.ar) ...[
           look.gap(2),
@@ -163,12 +161,12 @@ class DayRow extends StatelessWidget {
     final t = look.t;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(t.radiusSmall),
+      borderRadius: BorderRadius.circular(t.radius),
       child: Row(
         children: [
           SizedBox(width: gutter, child: showTime ? dayTime(look, at) : null),
           SizedBox(width: indent),
-          Mark(kind.shape, done ? look.muted : look.accent(kind), size: 16),
+          Mark(kind.glyph, done ? look.muted : look.ink, size: 16),
           look.gap(3),
           // One line, name then its end: never overflows.
           Expanded(
@@ -234,12 +232,7 @@ class NowLine extends StatelessWidget {
                     horizontal: look.t.space(2) - 2,
                     vertical: 1,
                   ),
-                  child: dayTime(
-                    look,
-                    now,
-                    strong: true,
-                    color: look.sky.surface,
-                  ),
+                  child: dayTime(look, now, strong: true, color: look.wall),
                 ),
               ),
             ),

@@ -5,17 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:mizan_prototype/cards/card_shell.dart';
-import 'package:mizan_prototype/fixture.dart';
 import 'package:mizan_prototype/knobs_panel.dart';
 import 'package:mizan_prototype/main.dart';
 import 'package:mizan_prototype/now_screen.dart';
 import 'package:mizan_prototype/scrubber.dart';
-import 'package:mizan_prototype/sky.dart';
 import 'package:mizan_prototype/strings.dart';
 import 'package:mizan_prototype/tokens.dart';
 
 import 'now_screen_test.dart' show loadContent, loadFonts;
-import 'sky_test.dart' show contrast;
 
 Key knob(String name, [Object? v]) => ValueKey('knob:$name${v ?? ''}');
 
@@ -42,7 +39,8 @@ void main() {
   }
 
   Future<void> openPanel(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Design knobs'));
+    expect(find.bySemanticsLabel('Design knobs'), findsOneWidget);
+    await tester.tap(find.byKey(knobsKey));
     await tester.pumpAndSettle();
   }
 
@@ -53,31 +51,20 @@ void main() {
   }
 
   TextDirection dir(WidgetTester tester) =>
-      Directionality.of(tester.element(find.byType(CardShell)));
+      Directionality.of(tester.element(find.byKey(primaryKey)));
 
-  BorderRadiusGeometry radius(WidgetTester tester) =>
-      (tester
-                  .widget<Material>(
-                    find
-                        .descendant(
-                          of: find.byType(CardShell),
-                          matching: find.byType(Material),
-                        )
-                        .first,
-                  )
-                  .shape!
-              as RoundedRectangleBorder)
-          .borderRadius;
+  /// The wall: what the Now screen's plumbing Scaffold paints.
+  Color wall(WidgetTester tester) =>
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
 
   test('tokens and the export payload survive a JSON round trip', () {
     final st = PrototypeSettings()
       ..setKnobs(
         arabicFont: 'Noto Naskh Arabic',
         density: Density.airy,
-        cardRadius: 12,
+        wallTone: WallTone.redEarth,
         motionSpeed: 1.5,
         skyIntensity: 0.25,
-        cardStyle: CardStyle.glass,
       )
       ..setLang(Lang.ar)
       ..themeMode = ThemeMode.dark;
@@ -90,15 +77,22 @@ void main() {
       'arabicFont': 'Noto Naskh Arabic',
       'latinFont': 'Noto Serif',
       'density': 'airy',
-      'cardRadius': 12.0,
+      'wallTone': 'redEarth',
       'motionSpeed': 1.5,
       'skyIntensity': 0.25,
-      'cardStyle': 'glass',
       'locale': 'ar',
       'digits': 'arabic',
       'theme': 'dark',
     });
     expect(payload['exportedAt'], '2026-12-14T00:00:00.000Z');
+    // Plan 04 reads the chosen walls themselves, not just the tone's name.
+    final tokens = (payload['tokens'] as Map).cast<String, Object?>();
+    expect(
+      (tokens['light'] as Map)['wall'],
+      '#${WallTone.redEarth.light.toARGB32().toRadixString(16)}',
+    );
+    expect(tokens.keys, isNot(contains('cardRadius')));
+    expect(tokens.keys, isNot(contains('cardStyle')));
   });
 
   testWidgets('locale switch flips Directionality and back', (tester) async {
@@ -121,7 +115,8 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, PrototypeSettings(lang: Lang.ar));
-    await tester.tap(find.byTooltip(const S(Lang.ar).knobsTitle));
+    expect(find.bySemanticsLabel(const S(Lang.ar).knobsTitle), findsOneWidget);
+    await tester.tap(find.byKey(knobsKey));
     await tester.pumpAndSettle();
     expect(
       Directionality.of(tester.element(find.byType(KnobsPanel))),
@@ -134,142 +129,77 @@ void main() {
   ) async {
     await pumpApp(tester, PrototypeSettings()..setDigits(true));
     await openPanel(tester);
-    expect(find.text('٢٤'), findsOneWidget); // corner radius
-    expect(find.text('24'), findsNothing);
+    expect(find.text('١٫٠٠'), findsOneWidget); // sky intensity
+    expect(find.text('1.00'), findsNothing);
   });
 
   testWidgets('long-pressing the banner opens the panel too', (tester) async {
     await pumpApp(tester);
     await tester.longPress(find.byKey(topBarKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(knob('cardRadius')), findsOneWidget);
+    expect(find.byKey(knob('wallTone', 'mud')), findsOneWidget);
   });
 
-  testWidgets('radius slider updates the card BorderRadius live', (
+  testWidgets('wall tone knob repaints the wall live, both themes', (
     tester,
   ) async {
-    await pumpApp(tester);
-    expect(radius(tester), BorderRadius.circular(24));
-    await openPanel(tester);
-    tester.widget<Slider>(find.byKey(knob('cardRadius'))).onChanged!(30);
-    await tester.pumpAndSettle();
-    expect(radius(tester), BorderRadius.circular(30));
-  });
-
-  testWidgets('Arabic font knob changes the card title family', (tester) async {
-    await pumpApp(tester);
-    String family() => tester
-        .widget<Text>(find.text('Dhuhr').first)
-        .style!
-        .fontFamily!
-        .split('/')
-        .last;
-    expect(family(), 'IBM Plex Sans');
-    await openPanel(tester);
-    await tapKnob(tester, knob('font', 'Noto Naskh Arabic'));
-    await tester.pumpAndSettle();
-    expect(family(), 'Noto Serif');
-    await tapKnob(tester, knob('locale', 'ar'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.text('الظهر').first).style!.fontFamily,
-      'Noto Naskh Arabic',
-    );
-  });
-
-  testWidgets('theme switch to dark changes the card surface', (tester) async {
     final st = await pumpApp(
       tester,
       PrototypeSettings()..themeMode = ThemeMode.light,
     );
-    Color paper() => tester
-        .widget<Material>(
-          find
-              .descendant(
-                of: find.byType(CardShell),
-                matching: find.byType(Material),
-              )
-              .first,
-        )
-        .color!;
-    final light = paper();
+    expect(wall(tester), WallTone.mud.light);
+    await openPanel(tester);
+    await tapKnob(tester, knob('wallTone', 'gypsum'));
+    await tester.pumpAndSettle();
+    expect(wall(tester), WallTone.gypsum.light);
+    st.setTheme(ThemeMode.dark);
+    await tester.pumpAndSettle();
+    expect(wall(tester), WallTone.gypsum.dark);
+  });
+
+  testWidgets('the body font knob changes the text face; prayer names stay '
+      'in the display face', (tester) async {
+    await pumpApp(tester);
+    String family(String text) => tester
+        .widget<Text>(find.text(text).first)
+        .style!
+        .fontFamily!
+        .split('/')
+        .last;
+    expect(family('Open until 14:47'), 'Readex Pro');
+    expect(family('Dhuhr'), 'Reem Kufi');
+    await openPanel(tester);
+    await tapKnob(tester, knob('font', 'Noto Naskh Arabic'));
+    await tester.pumpAndSettle();
+    expect(family('Open until 14:47'), 'Noto Serif');
+    expect(family('Dhuhr'), 'Reem Kufi');
+    await tapKnob(tester, knob('locale', 'ar'));
+    await tester.pumpAndSettle();
+    expect(family('يمتد وقتها حتى ١٤:٤٧'), 'Noto Naskh Arabic');
+    expect(family('الظهر'), 'Reem Kufi');
+  });
+
+  testWidgets('theme switch to dark turns the wall to night plaster', (
+    tester,
+  ) async {
+    final st = await pumpApp(
+      tester,
+      PrototypeSettings()..themeMode = ThemeMode.light,
+    );
+    final light = wall(tester);
     await openPanel(tester);
     await tapKnob(tester, knob('theme', 'dark'));
     await tester.pumpAndSettle();
     expect(st.themeMode, ThemeMode.dark);
-    expect(paper(), isNot(light));
-    expect(paper().computeLuminance(), lessThan(light.computeLuminance()));
+    expect(wall(tester), MizanTokens.defaults().dark.wall);
+    expect(wall(tester).computeLuminance(), lessThan(light.computeLuminance()));
   });
 
-  testWidgets('card style knob switches glass and outline', (tester) async {
-    await pumpApp(tester);
-    await openPanel(tester);
-    await tapKnob(tester, knob('cardStyle', 'glass'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BackdropFilter), findsWidgets);
-    await tapKnob(tester, knob('cardStyle', 'outline'));
-    await tester.pumpAndSettle();
-    final shape =
-        tester
-                .widget<Material>(
-                  find
-                      .descendant(
-                        of: find.byType(CardShell),
-                        matching: find.byType(Material),
-                      )
-                      .first,
-                )
-                .shape!
-            as RoundedRectangleBorder;
-    expect(shape.side.width, greaterThan(0));
-  });
-
-  test('glass keeps text contrast >= 4.5 over every sky, both themes', () {
-    initEngineTimeZones();
-    final day = fixtureClock.prayerDay(fixtureDay);
-    final tokens = MizanTokens.defaults();
-    final seen = <(Brightness, SkyPeriod)>{};
-    for (final b in Brightness.values) {
-      for (
-        var t = day.start[PrayerId.fajr]!;
-        t.isBefore(day.nextFajr);
-        t = t.add(const Duration(minutes: 5))
-      ) {
-        final c = skyAt(t, day, brightness: b, intensity: 1, tokens: tokens);
-        seen.add((b, skyPeriodAt(t, day)));
-        for (final back in [
-          c.top,
-          c.bottom,
-          Color.lerp(c.top, c.bottom, .5)!,
-        ]) {
-          final glass = Color.alphaBlend(
-            c.surface.withValues(alpha: glassAlpha),
-            back,
-          );
-          expect(contrast(c.onSurface, glass), greaterThanOrEqualTo(4.5));
-          expect(contrast(c.onSurfaceMuted, glass), greaterThanOrEqualTo(4.5));
-        }
-      }
-    }
-    expect(seen, hasLength(2 * SkyPeriod.values.length));
-  });
-
-  testWidgets('density moves the card content: airy is looser than compact', (
+  testWidgets('density moves the content: airy is looser than compact', (
     tester,
   ) async {
     final st = await pumpApp(tester);
-    double inset() => tester
-        .widget<Padding>(
-          find
-              .descendant(
-                of: find.byType(CardShell),
-                matching: find.byType(Padding),
-              )
-              .first,
-        )
-        .padding
-        .resolve(TextDirection.ltr)
-        .top;
+    double inset() => tester.getTopLeft(find.byKey(headKey)).dy;
     st.setKnobs(density: Density.compact);
     await tester.pumpAndSettle();
     final compact = inset();
@@ -303,7 +233,7 @@ void main() {
     expect(await skyDuration(slow), Duration.zero);
   });
 
-  testWidgets('sky intensity 0 is the neutral background, 1 the sky', (
+  testWidgets('sky intensity 0 is a bare recess, 1 the sky in the opening', (
     tester,
   ) async {
     final st = await pumpApp(
@@ -327,7 +257,7 @@ void main() {
     st.setKnobs(skyIntensity: 0);
     await tester.pumpAndSettle();
     final flat = colors();
-    final bg = st.tokens.palette(Brightness.light).background;
+    final bg = st.tokens.palette(Brightness.light).wallShade;
     expect(flat, [bg, bg]);
     expect(full, isNot(flat));
   });

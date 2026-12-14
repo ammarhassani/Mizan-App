@@ -95,8 +95,8 @@ class DayView extends StatelessWidget {
                     look.gap(3),
                     Expanded(
                       child: Material(
-                        color: sky.surface,
-                        borderRadius: BorderRadius.circular(t.cardRadius),
+                        color: look.wall,
+                        borderRadius: BorderRadius.circular(t.radius),
                         clipBehavior: Clip.antiAlias,
                         child: DayTimeline(
                           look: look,
@@ -119,8 +119,8 @@ class DayView extends StatelessWidget {
                     if (bottom case final bottom?) ...[
                       look.gap(3),
                       Material(
-                        color: sky.surface,
-                        borderRadius: BorderRadius.circular(t.radiusLarge),
+                        color: look.wall,
+                        borderRadius: BorderRadius.circular(t.radius),
                         clipBehavior: Clip.antiAlias,
                         child: bottom,
                       ),
@@ -146,7 +146,7 @@ class DayView extends StatelessWidget {
     final t = look.t;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: look.sky.surface,
+      backgroundColor: look.wall,
       showDragHandle: true,
       sheetAnimationStyle: AnimationStyle(
         duration: t.motion(context, t.standard),
@@ -168,7 +168,7 @@ class DayView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Mark(kind.shape, look.accent(kind), size: 22),
+                    Mark(kind.glyph, look.ink, size: 22),
                     look.gap(3),
                     Expanded(
                       child: look.text(name, t.title, weight: FontWeight.w600),
@@ -196,7 +196,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Material(
-      color: look.sky.surface,
+      color: look.wall,
       shape: const StadiumBorder(),
       child: Padding(
         padding: EdgeInsetsDirectional.only(end: look.t.space(5)),
@@ -244,8 +244,8 @@ class _Tray extends StatelessWidget {
     final t = look.t, s = look.s;
     return Material(
       key: trayKey,
-      color: look.sky.surface,
-      borderRadius: BorderRadius.circular(t.radiusLarge),
+      color: look.wall,
+      borderRadius: BorderRadius.circular(t.radius),
       child: Padding(
         padding: EdgeInsetsDirectional.all(t.space(4)),
         child: Column(
@@ -291,7 +291,7 @@ class _Tray extends StatelessWidget {
   Widget _chip(MizanKind kind, TodayEntry e) {
     final t = look.t, s = look.s;
     final item = ctx.items[e.ref.id]!.at(ctx.mizanDay)!;
-    final name = s.item(item.id, item.name), accent = look.accent(kind);
+    final name = s.item(item.id, item.name), accent = look.ink;
     return Material(
       color: accent.withValues(alpha: .1),
       shape: const StadiumBorder(),
@@ -311,7 +311,7 @@ class _Tray extends StatelessWidget {
                 if (e.done)
                   Icon(Icons.check_circle_rounded, size: 16, color: accent)
                 else
-                  Mark(kind.shape, accent, size: 16),
+                  Mark(kind.glyph, accent, size: 16),
                 look.gap(2),
                 Flexible(
                   child: look.text(

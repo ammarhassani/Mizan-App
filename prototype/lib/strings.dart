@@ -70,30 +70,26 @@ class S {
   String unit(String u) =>
       ar ? const {'L': 'لتر', 'ml': 'مل', 'mg': 'ملغ'}[u] ?? u : u;
   String progress(double logged, double target, String unit) => _(
-    '${qty(logged)} / ${qty(target)} ${this.unit(unit)}',
+    '${qty(logged)} of ${qty(target)} ${this.unit(unit)}',
     '${qty(logged)} من ${qty(target)} ${this.unit(unit)}',
   );
   // The right-to-left mark keeps the plus before the number in Arabic.
   String plus(String amount) => _('+$amount', '\u200F+$amount');
 
-  /// Joins two parts of a line. Next to Arabic digits a middle dot reads
-  /// as a zero (٠), so they get the Arabic comma, whatever the language.
-  /// The dot's no-break spaces keep it off the start or end of a line.
-  String get _sep => arabicDigits ? '، ' : '\u00A0·\u00A0';
+  /// Joins two parts of a line with a comma, never a middle-dot chain
+  /// (next to Arabic digits a middle dot also reads as a zero, ٠).
+  String get _sep => _(', ', '، ');
 
-  // Axiom banner (spec §6.5).
-  String atAxiom(String name, DateTime until) => _(
-    'At ${name.toLowerCase()} until ${hm(until)}',
-    'في $name حتى ${hm(until)}',
-  );
-  String axiomPaused(String name, PrayerId p) => _(
-    '$name${_sep}paused for ${prayer(p)}',
-    '$name$_sepمتوقف لصلاة ${prayer(p)}',
-  );
+  // The commitment running now, in its own name (spec §6.5); a pause is a
+  // line of its own, under it.
+  String atAxiom(String name, DateTime until) =>
+      _('$name until ${hm(until)}', '$name حتى ${hm(until)}');
+  String pausedFor(PrayerId p) =>
+      _('Paused for ${prayer(p)}', 'متوقف لصلاة ${prayer(p)}');
 
   // Timing and deadlines: neutral, never "late" inside a window (§6.4).
-  String windowEnds(DateTime t) =>
-      _('Window ends ${hm(t)}', 'يمتد وقتها حتى ${hm(t)}');
+  String openUntil(DateTime t) =>
+      _('Open until ${hm(t)}', 'يمتد وقتها حتى ${hm(t)}');
   String after(String anchor) => _('After $anchor', 'بعد $anchor');
   String until(DateTime t) => _('until ${hm(t)}', 'حتى ${hm(t)}');
   String join(String a, String b) => _('$a, $b', '$a، $b');
@@ -114,21 +110,20 @@ class S {
     '$rung، الخطوة ${n(step)} من ${n(of)}',
   );
   String get knobsTitle => _('Design knobs', 'مفاتيح التصميم');
-  String get knobFont => _('Arabic font', 'الخط العربي');
+  String get knobFont => _('Arabic body font', 'خط النص العربي');
   String get knobDensity => _('Density', 'الكثافة');
-  String get knobRadius => _('Corner radius', 'استدارة الزوايا');
+  String get knobWall => _('Wall tone', 'لون الجدار');
   String get knobMotion => _('Motion speed', 'سرعة الحركة');
   String get knobSky => _('Sky intensity', 'قوة السماء');
-  String get knobCard => _('Card style', 'نمط البطاقة');
   String get knobLocale => _('Language', 'اللغة');
   String get knobDigits => _('Digits', 'الأرقام');
   String get knobTheme => _('Theme', 'السمة');
   String get compact => _('Compact', 'مضغوط');
   String get regular => _('Regular', 'عادي');
   String get airy => _('Airy', 'فسيح');
-  String get solid => _('Solid', 'مصمت');
-  String get glass => _('Glass', 'زجاجي');
-  String get outlined => _('Outline', 'إطار');
+  String get mud => _('Mud', 'طين');
+  String get gypsum => _('Gypsum', 'جص');
+  String get redEarth => _('Red earth', 'تراب أحمر');
   String get light => _('Light', 'فاتح');
   String get dark => _('Dark', 'داكن');
   String get system => _('System', 'النظام');
@@ -145,21 +140,27 @@ class S {
   String get close => _('Close', 'إغلاق');
   String get optional => _('Optional', 'اختياري');
 
-  // Actions.
-  String get swipePrayed => _('Swipe up when prayed', 'اسحب للأعلى بعد الصلاة');
-  String get swipeDone => _('Swipe up when done', 'اسحب للأعلى عند الانتهاء');
+  // Actions. Swiping up does what Prayed and Done do; it is never the
+  // only way.
+  String get prayed => _('Prayed', 'صلّيت');
+  String get done => _('Done', 'تمّ');
+
+  /// Prayers kept as anchors only are seen, not logged as prayed.
+  String get gotIt => _('Got it', 'حسنًا');
   String get skipToday => _('Skip today', 'تخطّي اليوم');
   String get snooze => _('Snooze', 'تأجيل');
-  String get seeWholeDay => _('See whole day', 'اليوم كاملًا');
-  String get taken => _('Taken', 'تناولتها');
+  String get seeWholeDay => _('See the whole day', 'عرض اليوم كاملًا');
+  String get taken => _('Taken', 'أخذتها');
   String get skipped => _('Skipped', 'تخطّيتها');
+  String get notTaken => _('Not taken', 'لم آخذها');
   String get notSure => _('Not sure', 'لا أذكر');
 
   /// The passive card after the follow-up (spec §6.6): a question, never a
-  /// verdict. Arabic says the dose's time in the question itself.
-  String missedDose(DateTime t) =>
-      _('Missed dose?', 'جرعة الساعة ${hm(t)} — هل أخذتها؟');
-  String? doseTime(DateTime t) => ar ? null : '${hm(t)} dose';
+  /// verdict. Arabic says the hour as it is spoken, without a leading zero.
+  String missedDose(DateTime t) => _(
+    'Did you take the ${hm(t)} dose?',
+    'هل أخذت جرعة الساعة ${n('${t.hour}:${t.minute.toString().padLeft(2, '0')}')}؟',
+  );
 
   // Today's list (spec §6.2).
   String get todaysList => _("Today's list", 'قائمة اليوم');
@@ -173,24 +174,18 @@ class S {
   String get showLess => _('Show less', 'إخفاء');
   String get notNow => _('Not now', 'ليس الآن');
 
-  // End and welcome cards.
-  String doneUntil(PrayerId p, DateTime t) => _(
-    'Done until ${prayer(p)}$_sep${hm(t)}',
-    'تمّ كل شيء حتى ${prayer(p)}$_sep${hm(t)}',
-  );
+  // End and welcome cards. The time the next prayer begins is on the Then
+  // line under it.
+  String doneUntil(PrayerId p) =>
+      _('Done until ${prayer(p)}', 'تمّ كل شيء حتى ${prayer(p)}');
 
-  // The line under the card (spec §6.2): what comes after this one.
-  String next(String what, DateTime? at) {
-    final w = at == null ? what : '$what ${hm(at)}';
-    return _('Next: $w', 'التالي: $w');
-  }
-
+  // The lines under the band (spec §6.2): one fact about what comes next,
+  // then what is left on Today's list.
+  String thenLine(String what, DateTime? at) => at == null
+      ? _('Then: $what', 'بعدها: $what')
+      : _('Then: $what at ${hm(at)}', 'بعدها: $what الساعة ${hm(at)}');
   String listLeft(int open) =>
-      _("Today's list ${n(open)} left", 'بقي ${n(open)} في قائمة اليوم');
-  String nextLine(String next, int open) =>
-      open == 0 ? next : '$next$_sep${listLeft(open)}';
-  String leftOnList(int open) =>
-      _("${n(open)} left on Today's list", 'بقي ${n(open)} في قائمة اليوم');
+      _("Today's list, ${n(open)} left", 'قائمة اليوم، بقي ${n(open)}');
   String get newDay => _('New day.', 'يوم جديد.');
   String get bismillah => _('Bismillah.', 'بسم الله.');
   String get begin => _("Let's begin", 'لنبدأ');
@@ -255,6 +250,8 @@ class S {
   String get sunrise => _('Sunrise', 'الشروق');
   String get now => _('Now', 'الآن');
   String get back => _('Back', 'رجوع');
+  String get reset => _('Reset', 'إعادة');
+  String get timeOfDay => _('Time of day', 'وقت اليوم');
   String breakUntil(DateTime t) =>
       _('Break until ${hm(t)}', 'استراحة حتى ${hm(t)}');
 

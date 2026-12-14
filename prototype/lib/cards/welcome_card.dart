@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import '../tokens.dart';
 import 'card_shell.dart';
 
 /// After a gap of a day or more: a warm start. No backlog, no miss count.
@@ -11,25 +10,25 @@ class WelcomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = look.s;
-    final accent = look.accent(MizanKind.prayer);
+    final s = look.s, t = look.t;
     return CardShell(
       key: cardKey,
       look: look,
       body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          look.text(s.newDay, look.t.display, weight: FontWeight.w600),
+          look.text(s.newDay, t.hero, weight: FontWeight.w600, display: true),
           look.text(
             s.bismillah,
-            look.t.display,
+            t.hero,
             weight: FontWeight.w600,
-            color: accent,
+            display: true,
           ),
         ],
       ),
-      footer: look.solid(s.begin, accent, onBegin, key: primaryKey),
+      footer: narrow(
+        look.slab(s.begin, onBegin, key: primaryKey, accent: true),
+      ),
     );
   }
 }

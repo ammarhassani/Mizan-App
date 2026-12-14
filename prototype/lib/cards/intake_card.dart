@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../tokens.dart';
 import 'card_shell.dart';
@@ -10,11 +10,9 @@ class IntakeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = input.look.accent(MizanKind.intake);
     return SwipeCard(
       input: input,
-      accent: accent,
-      body: input.look.body(Mark(MizanKind.intake.shape, accent), input.name, [
+      body: input.look.body(input.look.mark(MizanKind.intake), input.name, [
         input.timingPhrase,
       ]),
     );

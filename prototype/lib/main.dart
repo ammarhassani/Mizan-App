@@ -12,7 +12,6 @@ import 'knobs_panel.dart';
 import 'now_screen.dart';
 import 'scrubber.dart';
 import 'strings.dart';
-import 'tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,13 +70,22 @@ class PrototypeApp extends StatelessWidget {
   final PrototypeSettings settings;
   final ScrubberState state;
 
+  /// Plumbing only: brightness, the wall under every route, the text face,
+  /// and no splashes. Nothing on the Now screen is a Material component.
   ThemeData _theme(Brightness b) {
     final t = settings.tokens, ar = settings.lang == Lang.ar;
+    final p = t.palette(b);
     return ThemeData(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: t.palette(b).kinds[MizanKind.prayer]!,
+        seedColor: p.accent,
         brightness: b,
+        primary: p.accent,
+        onPrimary: p.onAccent,
+        surface: p.wall,
+        onSurface: p.ink,
       ),
+      scaffoldBackgroundColor: p.wall,
+      splashFactory: NoSplash.splashFactory,
       fontFamily: ar ? t.arabicFont : t.latinFont,
       fontFamilyFallback: [ar ? t.latinFont : t.arabicFont],
     );
@@ -102,7 +110,7 @@ class PrototypeApp extends StatelessWidget {
           tokens: settings.tokens,
           lang: settings.lang,
           arabicDigits: settings.arabicDigits,
-          bottom: ScrubberBar(state),
+          bottom: ScrubberBar(state, tokens: settings.tokens),
           onKnobs: () => showKnobs(context, settings),
         ),
       ),

@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Scaffold, Theme;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart' hide SeasonCard;
 
 import 'cards/card_shell.dart';
@@ -14,18 +15,26 @@ import 'cards/season_card.dart';
 import 'cards/task_card.dart';
 import 'cards/todays_list_card.dart';
 import 'cards/welcome_card.dart';
+import 'clay/edges.dart';
+import 'clay/slab.dart';
 import 'day_view.dart';
 import 'scrubber.dart';
 import 'sky.dart';
 import 'strings.dart';
 import 'tokens.dart';
 
-const topBarKey = ValueKey('topBar');
-const skyKey = ValueKey('sky');
-const nextKey = ValueKey('nextLine');
+export 'cards/card_shell.dart' show beneathKey, skyKey;
 
-/// The home (spec §6.2): one card at a time over the sky, by the priority
-/// ladder, then Today's list, then the end card with nothing behind it.
+const topBarKey = ValueKey('topBar');
+const nextKey = ValueKey('nextLine');
+const listLineKey = ValueKey('listLine');
+const knobsKey = ValueKey('knobs');
+const headKey = ValueKey('head');
+
+/// The home (spec §6.2): one thing at a time written on the wall, by the
+/// priority ladder, then Today's list, then the end, with nothing behind
+/// it. Under the Sadu band: one fact about what comes next, what is left on
+/// Today's list, and the whole day.
 class NowScreen extends StatefulWidget {
   const NowScreen({
     super.key,
@@ -43,10 +52,10 @@ class NowScreen extends StatefulWidget {
   /// Null follows the language.
   final bool? arabicDigits;
 
-  /// Sits under the cards on its own surface (the scrubber).
+  /// Sits at the foot of the wall (the scrubber).
   final Widget? bottom;
 
-  /// Opens the design knobs (long-press the banner, or the corner button).
+  /// Opens the design knobs (long-press the status, or the corner mark).
   final VoidCallback? onKnobs;
 
   @override
@@ -108,9 +117,10 @@ class _NowScreenState extends State<NowScreen>
   }
 
   /// Worship: a quiet Alhamdulillah and one true fact; life habits: the
-  /// fact; everything else: a plain check (spec §6.10). A ticked list row
-  /// is its own check.
+  /// fact; everything else: a carved tick (spec §6.10). A ticked list row
+  /// is its own tick, and a prayer's moment is its opening closing.
   Widget? _momentFor(Look look, ItemRef ref, LogEvent ev, bool inList) {
+    if (ref.type == RefType.prayer) return null;
     final ctx = widget.state.context, s = look.s;
     final item = ref.type == RefType.item
         ? ctx.items[ref.id]!.at(ctx.mizanDay)
@@ -121,12 +131,11 @@ class _NowScreenState extends State<NowScreen>
         item?.habitClass == HabitClass.worshipVoluntary;
     final fact = habit ? factFor(ev, ctx, s) : null;
     if (inList && !habit) return null;
-    final accent = look.accent(habit || worship ? MizanKind.habit : _kind(ref));
     if (!worship && fact == null) {
       return Semantics(
         liveRegion: true,
         label: s.logged,
-        child: Icon(Icons.check_rounded, color: accent, size: 32),
+        child: look.glyph(Glyph.tick, size: 32),
       );
     }
     return Semantics(
@@ -137,57 +146,55 @@ class _NowScreenState extends State<NowScreen>
           if (worship)
             look.text(
               s.alhamdulillah,
-              look.t.title,
+              look.t.display,
               weight: FontWeight.w600,
-              color: accent,
               align: TextAlign.center,
+              display: true,
             ),
+          // Ink, not inkSoft: the plaque is shaded.
           if (fact != null)
-            look.text(
-              fact,
-              look.t.label,
-              color: look.muted,
-              align: TextAlign.center,
-            ),
+            look.text(fact, look.t.secondary, align: TextAlign.center),
         ],
       ),
     );
   }
 
-  MizanKind _kind(ItemRef ref) {
-    if (ref.type == RefType.prayer) return MizanKind.prayer;
-    final ctx = widget.state.context;
-    return switch (ctx.items[ref.id]?.latest.kind) {
-      ItemKind.task => MizanKind.task,
-      ItemKind.habit => MizanKind.habit,
-      _ => MizanKind.intake,
-    };
+  void _seeDay() {
+    final t = widget.tokens;
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: t.motion(context, t.standard),
+        reverseTransitionDuration: t.motion(context, t.quick),
+        pageBuilder: (_, _, _) => DayView(
+          state: widget.state,
+          tokens: t,
+          lang: widget.lang,
+          arabicDigits: widget.arabicDigits,
+          bottom: widget.bottom,
+        ),
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
   }
 
-  void _seeDay() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => DayView(
-        state: widget.state,
-        tokens: widget.tokens,
-        lang: widget.lang,
-        arabicDigits: widget.arabicDigits,
-        bottom: widget.bottom,
-      ),
-    ),
+  CardIn _in(NowCard c, DayContext ctx, Look look) => CardIn(
+    c,
+    ctx,
+    look,
+    (kind) => _log(look, c.ref, c.occurrenceKey, kind),
+    _seeDay,
+    () => _claimed.add(c.occurrenceKey),
+    now: widget.state.now,
   );
 
-  Widget _card(NowCard c, DayContext ctx, Look look) {
-    final input = CardIn(
-      c,
-      ctx,
-      look,
-      (kind) => _log(look, c.ref, c.occurrenceKey, kind),
-      _seeDay,
-      () => _claimed.add(c.occurrenceKey),
-      now: widget.state.now,
-    );
+  Widget _card(NowCard c, DayContext ctx, Look look, NowCard? beneath) {
+    final input = _in(c, ctx, look);
     return switch (c.level) {
-      Ladder.prayer => PrayerCard(input),
+      Ladder.prayer => PrayerCard(
+        input,
+        beneath: beneath == null ? null : _in(beneath, ctx, look),
+      ),
       Ladder.criticalIntake => CriticalCard(input),
       Ladder.timedTask => TaskCard(input),
       Ladder.timedHabit => HabitCard(input),
@@ -218,8 +225,20 @@ class _NowScreenState extends State<NowScreen>
       _claimed.retainWhere((k) => q.cards.any((c) => c.occurrenceKey == k));
       final list = q.todaysList;
       _welcomeOwed |= q.welcomeBack;
-      (Object, Widget Function()) timed(NowCard c) =>
-          (c.occurrenceKey, () => _card(c, ctx, look));
+
+      // A critical dose due now never waits behind an open prayer: it is
+      // written beneath the opening. The prayer stays first and largest.
+      final second = q.cards.elementAtOrNull(1);
+      final beneath =
+          q.cards.firstOrNull?.level == Ladder.prayer &&
+              second?.level == Ladder.criticalIntake &&
+              !ownStart(second!, ctx)!.isAfter(st.now)
+          ? second
+          : null;
+      (Object, Widget Function()) timed(NowCard c) => (
+        c.occurrenceKey,
+        () => _card(c, ctx, look, c == q.cards.first ? beneath : null),
+      );
 
       final deck = <(Object, Widget Function())>[
         // Nothing ranks above prayer: the welcome waits behind an open one.
@@ -235,7 +254,7 @@ class _NowScreenState extends State<NowScreen>
           ),
         for (final c in q.cards)
           if (c.level != Ladder.prayer) timed(c),
-        // Only while something on it is open: never a filler card.
+        // Only while something on it is open: never a filler.
         if (list.openCount > 0 && !_listAside)
           (
             'list',
@@ -259,143 +278,153 @@ class _NowScreenState extends State<NowScreen>
               ),
             ),
           ),
-        (
-          'end',
-          () => EndCard(
-            look: look,
-            queue: q,
-            onOpenList: () => setState(() {
-              _listAside = false;
-              _listOpen = true;
-            }),
-            onSeeDay: _seeDay,
-          ),
-        ),
+        ('end', () => EndCard(look: look, queue: q)),
       ];
       final (top, build) = deck.first;
-      final next = q.cards.where((c) => c.occurrenceKey != top).firstOrNull;
-      // The cards waiting below show as edges, at most two; the end card
-      // has none.
-      final peeks = math.min(deck.length - 1, 2);
-      final edge = t.space(2);
+      // A prayer's beneath dose is already on the wall: skip it here too.
+      final next = q.cards
+          .where((c) => c.occurrenceKey != top && c != beneath)
+          .firstOrNull;
+      final at = next == null ? null : ownStart(next, ctx);
+      final then = next == null
+          ? s.thenLine(s.prayer(q.nextPrayer), q.nextPrayerAt)
+          : s.thenLine(
+              cardTitle(next, ctx, s),
+              at != null && at.isAfter(st.now) ? at : null,
+            );
+      final open = list.openCount, end = top == 'end';
+      final reduce = MediaQuery.disableAnimationsOf(context);
+      final rtl = s.ar;
 
       return Directionality(
-        textDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        // Scaffold only as plumbing (sheets and snack bars need one): the
+        // wall is all that shows of it.
         child: Scaffold(
-          body: AnimatedContainer(
-            key: skyKey,
-            duration: t.motion(context, t.slow),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: AlignmentDirectional.topCenter,
-                end: AlignmentDirectional.bottomCenter,
-                colors: [sky.top, sky.bottom],
-              ),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: t.space(4),
-                  vertical: t.space(3),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            key: topBarKey,
-                            onLongPress: widget.onKnobs,
-                            child: _TopBar(
-                              look: look,
-                              now: st.now,
-                              banner: q.banner,
-                              ctx: ctx,
-                            ),
-                          ),
-                        ),
-                        if (widget.onKnobs != null)
-                          IconButton(
-                            tooltip: s.knobsTitle,
-                            onPressed: widget.onKnobs,
-                            color: look.muted,
-                            iconSize: 20,
-                            icon: const Icon(Icons.tune),
-                          ),
-                      ],
-                    ),
-                    look.gap(3),
-                    Expanded(
-                      child: Stack(
+          backgroundColor: look.wall,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: t.space(5),
+                    vertical: t.space(3),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (var k = peeks; k >= 1; k--)
-                            PositionedDirectional(
-                              start: t.space(3) * k,
-                              end: t.space(3) * k,
-                              top: t.space(6),
-                              bottom: edge * (peeks - k),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: sky.surface.withValues(
-                                    alpha: 1 - .3 * k,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    t.cardRadius,
+                          Expanded(
+                            child: GestureDetector(
+                              key: topBarKey,
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: widget.onKnobs,
+                              child: _Status(
+                                look: look,
+                                now: st.now,
+                                banner: q.banner,
+                                ctx: ctx,
+                              ),
+                            ),
+                          ),
+                          if (widget.onKnobs case final knobs?)
+                            Tap(
+                              key: knobsKey,
+                              onTap: knobs,
+                              focus: look.accent,
+                              builder: (_, down) => Semantics(
+                                label: s.knobsTitle,
+                                child: SizedBox.square(
+                                  dimension: 44,
+                                  child: Center(
+                                    child: look.glyph(
+                                      Glyph.knobs,
+                                      size: 22,
+                                      color: down ? look.ink : look.muted,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          Positioned.fill(
-                            bottom: edge * peeks,
-                            child: AnimatedSwitcher(
-                              duration: t.motion(context, t.standard),
-                              switchInCurve: Curves.easeOutCubic,
-                              layoutBuilder: (current, previous) => Stack(
-                                fit: StackFit.expand,
-                                children: [...previous, ?current],
-                              ),
-                              transitionBuilder: (child, a) => FadeTransition(
-                                opacity: a,
-                                child: ScaleTransition(
-                                  scale: Tween(begin: .96, end: 1.0).animate(a),
-                                  alignment: Alignment.bottomCenter,
-                                  child: child,
-                                ),
-                              ),
-                              child: KeyedSubtree(
-                                key: ValueKey(top),
-                                child: build(),
-                              ),
-                            ),
-                          ),
-                          _Moment(
-                            controller: _moment,
-                            look: look,
-                            child: _momentChild,
-                          ),
                         ],
                       ),
-                    ),
-                    look.gap(2),
-                    _NextLine(
-                      look: look,
-                      card: next,
-                      ctx: ctx,
-                      now: st.now,
-                      queue: q,
-                      showList: top != 'list',
-                    ),
-                    if (widget.bottom case final bottom?) ...[
-                      look.gap(3),
-                      Material(
-                        color: sky.surface,
-                        borderRadius: BorderRadius.circular(t.radiusLarge),
-                        clipBehavior: Clip.antiAlias,
-                        child: bottom,
+                      look.gap(4),
+                      Expanded(
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: AnimatedSwitcher(
+                                key: headKey,
+                                // Reduce motion: a plain crossfade.
+                                duration: reduce ? t.quick : t.standard,
+                                layoutBuilder: (current, previous) => Stack(
+                                  fit: StackFit.expand,
+                                  children: [...previous, ?current],
+                                ),
+                                transitionBuilder: (child, a) => reduce
+                                    ? FadeTransition(opacity: a, child: child)
+                                    : _WriteIn(a, rtl: rtl, child: child),
+                                child: KeyedSubtree(
+                                  key: ValueKey(top),
+                                  child: build(),
+                                ),
+                              ),
+                            ),
+                            _Moment(
+                              controller: _moment,
+                              look: look,
+                              child: _momentChild,
+                            ),
+                          ],
+                        ),
                       ),
+                      look.gap(4),
+                      SaduBand(look.muted),
+                      look.gap(2),
+                      KeyedSubtree(
+                        key: nextKey,
+                        child: look.text(
+                          then,
+                          t.secondary,
+                          color: look.muted,
+                          maxLines: 1,
+                        ),
+                      ),
+                      if (open > 0 && top != 'list')
+                        end
+                            // Only once nothing timed is ahead can the list
+                            // come up: then the line opens it.
+                            ? look.link(
+                                s.listLeft(open),
+                                () => setState(() {
+                                  _listAside = false;
+                                  _listOpen = true;
+                                }),
+                                key: primaryKey,
+                              )
+                            : KeyedSubtree(
+                                key: listLineKey,
+                                child: look.text(
+                                  s.listLeft(open),
+                                  t.secondary,
+                                  color: look.muted,
+                                  maxLines: 1,
+                                ),
+                              ),
+                      look.link(
+                        s.seeWholeDay,
+                        _seeDay,
+                        key: end && open == 0 ? primaryKey : null,
+                      ),
+                      if (widget.bottom case final bottom?) ...[
+                        look.gap(2),
+                        bottom,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -406,9 +435,50 @@ class _NowScreenState extends State<NowScreen>
   );
 }
 
-/// The time, and the axiom running now: "At work until 16:00".
-class _TopBar extends StatelessWidget {
-  const _TopBar({
+/// The next item is written onto the wall in reading direction; the one
+/// before it fades first, so the two never overlap for long.
+class _WriteIn extends StatelessWidget {
+  const _WriteIn(this.a, {required this.rtl, required this.child});
+  final Animation<double> a;
+  final bool rtl;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: a,
+    child: child,
+    builder: (context, child) {
+      // One shape of tree whatever the phase: a child that changed parents
+      // would lose its state (a closing prayer would open again).
+      final out = a.status == AnimationStatus.reverse;
+      final f = out
+          ? 1.0
+          : Curves.easeOutCubic.transform(((a.value - .3) / .7).clamp(0, 1));
+      return Opacity(
+        opacity: out ? ((a.value - .6) / .4).clamp(0.0, 1.0) : 1,
+        child: ClipRect(clipper: _Reveal(f, rtl), child: child),
+      );
+    },
+  );
+}
+
+class _Reveal extends CustomClipper<Rect> {
+  _Reveal(this.f, this.rtl);
+  final double f;
+  final bool rtl;
+
+  @override
+  Rect getClip(Size size) => rtl
+      ? Rect.fromLTRB(size.width * (1 - f), 0, size.width, size.height)
+      : Rect.fromLTRB(0, 0, size.width * f, size.height);
+  @override
+  bool shouldReclip(_Reveal old) => old.f != f || old.rtl != rtl;
+}
+
+/// The time, and the commitment running now in its own name: "Work until
+/// 16:00", and under it, on a line of its own, "Paused for Dhuhr".
+class _Status extends StatelessWidget {
+  const _Status({
     required this.look,
     required this.now,
     required this.banner,
@@ -421,130 +491,26 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = look.s;
+    final s = look.s, t = look.t;
     final b = banner;
     final name = b == null
         ? ''
         : s.item(b.axiomId, ctx.items[b.axiomId]?.latest.name ?? b.axiomId);
-    final text = switch (b) {
-      null => null,
-      AxiomBanner(pausedFor: final p?) => s.axiomPaused(name, p),
-      AxiomBanner(:final until) => s.atAxiom(name, until),
-    };
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Material(
-        color: look.sky.surface,
-        shape: const StadiumBorder(),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(
-            horizontal: look.t.space(4),
-            vertical: look.t.space(2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              look.text(s.hm(now), look.t.label, weight: FontWeight.w600),
-              if (text != null) ...[
-                look.gap(3),
-                Mark(
-                  MizanKind.axiom.shape,
-                  look.accent(MizanKind.axiom),
-                  size: 14,
-                ),
-                look.gap(2),
-                Flexible(
-                  child: look.text(text, look.t.label, color: look.muted),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        look.text(s.hm(now), t.label, weight: FontWeight.w600),
+        if (b != null) look.text(s.atAxiom(name, b.until), t.label),
+        if (b?.pausedFor case final p?)
+          look.text(s.pausedFor(p), t.label, color: look.muted),
+      ],
     );
   }
 }
 
-/// What comes after this card (spec §6.2), on its own chip under it: the
-/// next card and its time if still ahead, else the next prayer; then how
-/// much of Today's list is left.
-class _NextLine extends StatelessWidget {
-  const _NextLine({
-    required this.look,
-    required this.card,
-    required this.ctx,
-    required this.now,
-    required this.queue,
-    required this.showList,
-  });
-  final Look look;
-  final NowCard? card;
-  final DayContext ctx;
-  final DateTime now;
-  final NowQueue queue;
-  final bool showList;
-
-  static const _kinds = {
-    Ladder.prayer: MizanKind.prayer,
-    Ladder.criticalIntake: MizanKind.intake,
-    Ladder.timedTask: MizanKind.task,
-    Ladder.timedHabit: MizanKind.habit,
-    Ladder.timedIntake: MizanKind.intake,
-    Ladder.season: MizanKind.habit,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final s = look.s, c = card;
-    final at = c == null ? null : ownStart(c, ctx);
-    final next = c == null
-        ? s.next(s.prayer(queue.nextPrayer), queue.nextPrayerAt)
-        : s.next(
-            cardTitle(c, ctx, s),
-            at != null && at.isAfter(now) ? at : null,
-          );
-    final kind = c == null ? MizanKind.prayer : _kinds[c.level]!;
-    final line = s.nextLine(next, showList ? queue.todaysList.openCount : 0);
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Material(
-        key: nextKey,
-        color: look.sky.surface,
-        shape: const StadiumBorder(),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(
-            horizontal: look.t.space(4),
-            vertical: look.t.space(2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // A season card is a crescent, as on the card itself.
-              Mark(
-                c?.level == Ladder.season ? null : kind.shape,
-                look.accent(kind),
-                size: 14,
-              ),
-              look.gap(2),
-              Flexible(
-                child: Text(
-                  line,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: look.style(look.t.label, line, color: look.muted),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The completion moment: in, hold, out within [MizanTokens.reward]; it
-/// never takes a touch, so the next card is usable at once. Reduce motion
-/// drops the fades, not the words.
+/// The completion moment: in, hold, out within [MizanTokens.reward], on a
+/// small recessed plaque; it never takes a touch, so the next item is
+/// usable at once. Reduce motion drops the fades, not the words.
 class _Moment extends StatelessWidget {
   const _Moment({required this.controller, required this.look, this.child});
   final AnimationController controller;
@@ -566,19 +532,26 @@ class _Moment extends StatelessWidget {
         final o = fade == 0 ? 1.0 : math.min(v / fade, (1 - v) / fade);
         return IgnorePointer(
           child: Align(
-            alignment: const Alignment(0, -.35),
+            alignment: const AlignmentDirectional(0, -.35),
             child: Opacity(
               opacity: o.clamp(0.0, 1.0),
-              child: Material(
-                color: look.sky.surface,
-                elevation: 3,
-                borderRadius: BorderRadius.circular(t.radiusLarge),
-                child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: t.space(5),
-                    vertical: t.space(4),
-                  ),
-                  child: child,
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ShurafatEdge(look.shade),
+                    ColoredBox(
+                      color: look.shade,
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.symmetric(
+                          horizontal: t.space(6),
+                          vertical: t.space(4),
+                        ),
+                        child: Center(child: child),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

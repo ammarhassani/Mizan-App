@@ -68,8 +68,13 @@ flutter:
     - assets/content/seasons/
     - assets/content/paths/
 
-  # OFL fonts (licenses beside each family); the knobs panel switches them.
+  # OFL fonts (licenses beside each family). Reem Kufi is the display face
+  # (one variable file: weight is its wght axis); the knobs panel switches
+  # the text face.
   fonts:
+    - family: Reem Kufi
+      fonts:
+        - asset: assets/fonts/reem_kufi/ReemKufi-Variable.ttf
     - family: IBM Plex Sans Arabic
       fonts:
         - asset: assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-Regular.ttf

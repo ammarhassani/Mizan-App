@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_engine/mizan_engine.dart';
+import 'package:mizan_prototype/cards/card_shell.dart' show Mark;
+import 'package:mizan_prototype/clay/opening.dart';
+import 'package:mizan_prototype/clay/slab.dart';
+import 'package:mizan_prototype/clay/sun_arc.dart';
 import 'package:mizan_prototype/fixture.dart';
 import 'package:mizan_prototype/now_screen.dart';
 import 'package:mizan_prototype/scrubber.dart';
@@ -16,8 +20,11 @@ const primary = ValueKey('primary');
 const card = ValueKey('card');
 const longName = 'مكمل فيتامينات متعدد للصباح مع الإفطار';
 
-/// The English separator: no-break spaces, so it never ends or starts a line.
-const dot = '\u00A0·\u00A0';
+/// Two parts of one line: a comma, never a middle-dot chain.
+const sep = ', ';
+
+/// The missed 08:00 dose's question (spec §6.6).
+const missed = 'Did you take the 08:00 dose?';
 
 tz.TZDateTime at(int h, int m) =>
     tz.TZDateTime(fixtureClock.loc.zone, 2026, 12, 14, h, m);
@@ -30,6 +37,8 @@ Future<void> loadFonts() async {
   for (final (family, dir) in [
     ('IBM Plex Sans', 'ibm_plex_sans'),
     ('IBM Plex Sans Arabic', 'ibm_plex_sans_arabic'),
+    ('Readex Pro', 'readex_pro'),
+    ('Reem Kufi', 'reem_kufi'),
   ]) {
     final loader = FontLoader(family);
     for (final f in Directory('assets/fonts/$dir').listSync()) {
@@ -161,13 +170,16 @@ void main() {
   ) async {
     final s = stateAt(12, 0);
     await pump(tester, s);
-    expect(find.text('Dhuhr'), findsOneWidget);
-    expect(find.text('Window ends 14:47'), findsOneWidget);
-    expect(find.text('Work${dot}paused for Dhuhr'), findsOneWidget);
+    expect(find.text('الظهر'), findsOneWidget); // in the opening
+    expect(find.text('Dhuhr'), findsOneWidget); // beside it
+    expect(find.text('Open until 14:47'), findsOneWidget);
+    // The commitment in its own name; the pause on a line of its own.
+    expect(find.text('Work until 16:00'), findsOneWidget);
+    expect(find.text('Paused for Dhuhr'), findsOneWidget);
     // An obligatory prayer has no Skip or Snooze (Q10).
     expect(find.text('Skip today'), findsNothing);
     expect(find.text('Snooze'), findsNothing);
-    expect(find.text('See whole day'), findsOneWidget);
+    expect(find.text('See the whole day'), findsOneWidget);
 
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pumpAndSettle();
@@ -176,7 +188,8 @@ void main() {
     expect(s.events.last.occurrenceKey, key(prayer(PrayerId.dhuhr)));
     expect(haptics, hasLength(1));
     expect(find.text('Dhuhr'), findsNothing);
-    expect(find.text('Missed dose?'), findsOneWidget); // the 08:00 dose
+    expect(find.text(missed), findsOneWidget); // now on its own
+    expect(find.byKey(beneathKey), findsNothing);
   });
 
   testWidgets('reduce motion: the card swaps at once, the words still show', (
@@ -198,7 +211,8 @@ void main() {
     await pump(tester, s, reduceMotion: true);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pump();
-    await tester.pump();
+    // No fly-off and no writing in: a plain crossfade, over at once.
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Quran wird'), findsNothing);
     expect(find.text('Gym'), findsOneWidget);
     expect(find.text('Alhamdulillah'), findsOneWidget);
@@ -248,7 +262,7 @@ void main() {
     expect(s.events.last.ref, prayer(PrayerId.dhuhr));
     expect(haptics, hasLength(1));
     expect(find.text('Dhuhr'), findsNothing);
-    expect(find.text('Missed dose?'), findsOneWidget);
+    expect(find.text(missed), findsOneWidget);
   });
 
   testWidgets('a short drag springs back and logs nothing', (tester) async {
@@ -330,7 +344,7 @@ void main() {
   ) async {
     final s = stateAt(8, 5);
     await pump(tester, s);
-    expect(find.text('At work until 16:00'), findsOneWidget);
+    expect(find.text('Work until 16:00'), findsOneWidget);
     await tester.tap(find.byKey(primary)); // Taken
     await tester.pumpAndSettle();
     expect(find.text("Today's list"), findsOneWidget);
@@ -338,13 +352,14 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('later')));
     await tester.pumpAndSettle();
-    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
-    expect(find.text("4 left on Today's list"), findsOneWidget);
+    expect(find.text('Done until Dhuhr'), findsOneWidget);
+    expect(find.text('Then: Dhuhr at 11:48'), findsOneWidget);
+    expect(find.text("Today's list, 4 left"), findsOneWidget);
     final before = List.of(s.events);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
     await tester.pumpAndSettle();
     expect(s.events, before);
-    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
+    expect(find.text('Done until Dhuhr'), findsOneWidget);
 
     // Today's list stays reachable from the end card.
     await tester.tap(find.byKey(primary));
@@ -367,14 +382,14 @@ void main() {
     for (final section in ['Intake', 'Tasks']) {
       expect(find.text(section), findsOneWidget);
     }
-    expect(find.text('0 / 3 L'), findsOneWidget);
+    expect(find.text('0 of 3 L'), findsOneWidget);
 
     await tester.tap(find.text('+250 ml'));
     await tester.pumpAndSettle();
     expect(s.events.last.kind, EventKind.amountAdded);
     expect(s.events.last.ref, item('water'));
     expect(s.events.last.amount, 0.25);
-    expect(find.text('0.25 / 3 L'), findsOneWidget);
+    expect(find.text('0.25 of 3 L'), findsOneWidget);
 
     await tester.tap(find.text('Creatine'));
     await tester.pumpAndSettle();
@@ -399,7 +414,7 @@ void main() {
     await tester.tap(find.byKey(primary));
     await tester.pumpAndSettle();
     expect(find.text('New day.'), findsNothing);
-    expect(find.text('Missed dose?'), findsOneWidget);
+    expect(find.text(missed), findsOneWidget);
   });
 
   testWidgets('welcome back with no prayer open: the welcome comes first', (
@@ -414,25 +429,26 @@ void main() {
   ) async {
     final s = stateAt(8, 5);
     await pump(tester, s);
-    final inCard = find.descendant(
+    final accent = MizanTokens.defaults().light.accent;
+    final strong = find.descendant(
       of: find.byKey(card),
-      matching: find.byType(FilledButton),
+      matching: find.byWidgetPredicate((w) => w is Slab && w.fill == accent),
     );
-    expect(inCard, findsOneWidget); // active: Taken is the strong button
-    expect(find.text('Missed dose?'), findsNothing);
+    expect(strong, findsOneWidget); // active: Taken is the accent slab
+    expect(
+      find.descendant(of: strong, matching: find.text('Taken')),
+      findsOneWidget,
+    );
+    expect(find.text(missed), findsNothing);
 
     s.setTime(at(8, 40)); // past the 30-minute follow-up
     await tester.pumpAndSettle();
-    expect(find.text('Missed dose?'), findsOneWidget);
-    expect(find.text('08:00 dose'), findsOneWidget);
-    expect(find.text('Metformin, 500 mg'), findsOneWidget);
-    expect(inCard, findsNothing); // quiet: no filled button
-    for (final label in ['Taken', 'Skipped', 'Not sure']) {
-      expect(
-        find.widgetWithText(OutlinedButton, label),
-        findsOneWidget,
-        reason: label,
-      );
+    expect(find.text(missed), findsOneWidget);
+    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('500 mg'), findsOneWidget);
+    expect(strong, findsNothing); // quiet: no accent, nothing pressed on
+    for (final label in ['Taken', 'Not taken', 'Not sure']) {
+      expect(find.widgetWithText(Slab, label), findsOneWidget, reason: label);
     }
     final before = List.of(s.events);
     await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
@@ -448,28 +464,42 @@ void main() {
     tester,
   ) async {
     await pump(tester, stateAt(10, 30), lang: Lang.ar);
-    expect(find.text('جرعة الساعة ٠٨:٠٠ — هل أخذتها؟'), findsOneWidget);
-    expect(find.text('ميتفورمين، ٥٠٠ ملغ'), findsOneWidget);
+    expect(find.text('هل أخذت جرعة الساعة ٨:٠٠؟'), findsOneWidget);
+    expect(find.text('ميتفورمين'), findsOneWidget);
+    expect(find.text('٥٠٠ ملغ'), findsOneWidget);
+    for (final label in ['أخذتها', 'لم آخذها', 'لا أذكر']) {
+      expect(find.widgetWithText(Slab, label), findsOneWidget, reason: label);
+    }
     expect(find.textContaining('·'), findsNothing);
   });
 
-  testWidgets('the Next line: the next card, else the next prayer', (
+  testWidgets('the Then line: one fact; the list on a line of its own', (
     tester,
   ) async {
-    String next() => tester
+    String then() => tester
         .widget<Text>(
           find.descendant(of: find.byKey(nextKey), matching: find.byType(Text)),
         )
         .data!;
+    String list() => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(listLineKey),
+            matching: find.byType(Text),
+          ),
+        )
+        .data!;
     final s = stateAt(12, 0);
     await pump(tester, s);
-    expect(next(), "Next: Metformin${dot}Today's list 4 left");
+    // The dose is already beneath the opening: the next prayer instead.
+    expect(then(), 'Then: Asr at 14:47');
+    expect(list(), "Today's list, 4 left");
 
     // A card still to come shows its own time (the Doctor at 16:30).
     final t = stateAt(15, 45)..log(prayer(PrayerId.asr), EventKind.done);
     await pump(tester, t);
-    expect(find.text('Missed dose?'), findsOneWidget);
-    expect(next(), "Next: Doctor 16:30${dot}Today's list 4 left");
+    expect(find.text(missed), findsOneWidget);
+    expect(then(), 'Then: Doctor at 16:30');
 
     final e = stateAt(8, 5);
     await pump(tester, e);
@@ -477,10 +507,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('later')));
     await tester.pumpAndSettle();
-    expect(next(), "Next: Dhuhr 11:48${dot}Today's list 4 left");
+    expect(then(), 'Then: Dhuhr at 11:48');
 
     await pump(tester, stateAt(12, 0), lang: Lang.ar);
-    expect(next(), 'التالي: ميتفورمين، بقي ٤ في قائمة اليوم');
+    expect(then(), 'بعدها: العصر الساعة ١٤:٤٧');
+    expect(list(), 'قائمة اليوم، بقي ٤');
   });
 
   testWidgets("a fully ticked Today's list is gone; the end card follows", (
@@ -503,7 +534,8 @@ void main() {
     }
     await pump(tester, s);
     expect(find.text("Today's list"), findsNothing);
-    expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
+    expect(find.text('Done until Dhuhr'), findsOneWidget);
+    expect(find.byKey(listLineKey), findsNothing);
   });
 
   testWidgets('water at its target shows the done mark, not a full ring', (
@@ -524,9 +556,12 @@ void main() {
     await pump(tester, s);
     await tester.tap(find.byKey(primary)); // open the list
     await tester.pumpAndSettle();
-    expect(find.text('3 / 3 L'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.text('3 of 3 L'), findsOneWidget);
+    expect(find.text('+250 ml'), findsNothing); // no more to add
+    expect(
+      find.byWidgetPredicate((w) => w is Mark && w.glyph == Glyph.tick),
+      findsOneWidget,
+    );
   });
 
   group('at 2x text, every card keeps its primary action on screen', () {
@@ -591,7 +626,16 @@ void main() {
         () => stateAt(10, 30)..events = fixtureAwayEvents(),
         'New day.',
       ),
-      'missed dose': (() => stateAt(10, 30), 'Missed dose?'),
+      'missed dose': (() => stateAt(10, 30), missed),
+      'prayer with a dose beneath': (
+        () => stateAt(20, 5)
+          ..log(
+            item('metformin'),
+            EventKind.taken,
+            occurrenceKey: key(item('metformin')),
+          ),
+        'Isha',
+      ),
     };
     for (final MapEntry(key: name, value: (make, title)) in cases.entries) {
       for (final lang in Lang.values) {
@@ -613,7 +657,7 @@ void main() {
       await pump(tester, s, scale: 2);
       await tester.tap(find.byKey(const ValueKey('later')));
       await tester.pumpAndSettle();
-      expect(find.text('Done until Dhuhr${dot}11:48'), findsOneWidget);
+      expect(find.text('Done until Dhuhr'), findsOneWidget);
       expectOnScreen(tester);
     });
   });
@@ -646,7 +690,8 @@ void main() {
     tester,
   ) async {
     await pump(tester, stateAt(12, 0), lang: Lang.ar);
-    expect(find.text('العمل، متوقف لصلاة الظهر'), findsOneWidget);
+    expect(find.text('العمل حتى ١٦:٠٠'), findsOneWidget);
+    expect(find.text('متوقف لصلاة الظهر'), findsOneWidget);
     final s = stateAt(8, 5)
       ..log(
         item('metformin'),
@@ -656,16 +701,15 @@ void main() {
     await pump(tester, s, lang: Lang.ar);
     await tester.tap(find.byKey(const ValueKey('later')));
     await tester.pumpAndSettle();
-    expect(find.text('تمّ كل شيء حتى الظهر، ١١:٤٨'), findsOneWidget);
+    expect(find.text('تمّ كل شيء حتى الظهر'), findsOneWidget);
+    expect(find.text('بعدها: الظهر الساعة ١١:٤٨'), findsOneWidget);
     expect(find.textContaining('·'), findsNothing);
   });
 
   test('no guilt, lateness or score words in the copy', () {
-    final copy = File('lib/strings.dart')
-        .readAsStringSync()
-        .replaceAll(RegExp(r'//.*'), '')
-        // Spec §6.6 names the passive critical card "Missed dose?" itself.
-        .replaceAll("'Missed dose?'", '');
+    final copy = File(
+      'lib/strings.dart',
+    ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
     expect(
       RegExp(
         r'\b(late|overdue|missed|streak|lose|lost|points?|xp|score)\b',
@@ -675,31 +719,237 @@ void main() {
     );
   });
 
-  test('the separator follows the digits, and never dangles on a line', () {
+  test('no middle-dot chains, in either language or digits', () {
     final t = at(11, 48);
-    expect(
-      const S(Lang.en).doneUntil(PrayerId.dhuhr, t),
-      'Done until Dhuhr${dot}11:48',
-    );
-    // Next to Arabic digits a middle dot reads as ٠, whatever the language.
-    expect(
-      const S(Lang.en, arabicDigits: true).doneUntil(PrayerId.dhuhr, t),
-      'Done until Dhuhr، ١١:٤٨',
-    );
-    expect(
-      const S(Lang.ar, arabicDigits: false).doneUntil(PrayerId.dhuhr, t),
-      'تمّ كل شيء حتى الظهر${dot}11:48',
-    );
-    for (final s in [const S(Lang.en), const S(Lang.ar, arabicDigits: false)]) {
+    for (final s in [
+      const S(Lang.en),
+      const S(Lang.en, arabicDigits: true),
+      const S(Lang.ar),
+      const S(Lang.ar, arabicDigits: false),
+    ]) {
       for (final line in [
-        s.doneUntil(PrayerId.dhuhr, t),
-        s.axiomPaused('Work', PrayerId.dhuhr),
+        s.doneUntil(PrayerId.dhuhr),
+        s.atAxiom('Work', t),
+        s.pausedFor(PrayerId.dhuhr),
+        s.thenLine('Metformin', t),
+        s.listLeft(4),
         s.then('After Asr', 'until Maghrib'),
         s.fixedAt(t, 45),
+        s.missedDose(at(8, 0)),
       ]) {
-        expect(line, isNot(matches(RegExp(r' ·|· '))), reason: line);
+        expect(line, isNot(contains('·')), reason: line);
       }
     }
+    expect(const S(Lang.ar).then('أ', 'ب'), 'أ، ب');
+    expect(const S(Lang.en).missedDose(at(8, 0)), missed);
+    expect(const S(Lang.ar).missedDose(at(8, 0)), 'هل أخذت جرعة الساعة ٨:٠٠؟');
+  });
+
+  testWidgets('20:05: the dose due now is written beneath the open prayer', (
+    tester,
+  ) async {
+    // The morning dose answered; the 20:00 one has just come due.
+    final s = stateAt(20, 5)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      );
+    expect(s.queue.cards.take(2).map((c) => (c.level, c.occurrenceKey)), [
+      (Ladder.prayer, key(prayer(PrayerId.isha))),
+      (Ladder.criticalIntake, key(item('metformin'), 1)),
+    ]);
+    await pump(tester, s);
+    final below = find.byKey(beneathKey);
+    // Prayer first and largest; the dose under it, never in its place.
+    expect(find.text('Isha'), findsOneWidget);
+    expect(below, findsOneWidget);
+    final opening = tester.getRect(find.byKey(skyKey));
+    final dose = tester.getRect(below);
+    expect(dose.top, greaterThan(opening.bottom));
+    expect(dose.top, greaterThan(tester.getRect(find.byKey(primary)).bottom));
+    expect(opening.height, greaterThan(dose.height));
+    expect(
+      find.descendant(of: below, matching: find.text('Metformin')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: below, matching: find.text('500 mg at 20:00')),
+      findsOneWidget,
+    );
+    // Fully usable there: its own three slabs, Taken the accent one.
+    final accent = MizanTokens.defaults().light.accent;
+    expect(
+      find.descendant(
+        of: below,
+        matching: find.byWidgetPredicate((w) => w is Slab && w.fill == accent),
+      ),
+      findsOneWidget,
+    );
+    final taken = find.descendant(of: below, matching: find.text('Taken'));
+    expect(taken.hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(of: below, matching: find.text('Skipped')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: below, matching: find.text('Not sure')).hitTestable(),
+      findsOneWidget,
+    );
+    // The Then line does not repeat it.
+    expect(find.text('Then: Metformin'), findsNothing);
+
+    await tester.tap(taken);
+    await tester.pumpAndSettle();
+    expect(s.events.last.kind, EventKind.taken);
+    expect(s.events.last.occurrenceKey, key(item('metformin'), 1));
+    // Isha is still open, still first.
+    expect(find.text('Isha'), findsOneWidget);
+    expect(below, findsNothing);
+  });
+
+  testWidgets('a dose not yet due stays off the prayer; a timed habit never '
+      'goes beneath it', (tester) async {
+    // At 12:00 the 08:00 dose is due (missed): beneath Dhuhr.
+    await pump(tester, stateAt(12, 0));
+    expect(find.byKey(beneathKey), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(beneathKey), matching: find.text(missed)),
+      findsOneWidget,
+    );
+    // Once it is answered, Dhuhr stands alone.
+    final s = stateAt(12, 0)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      );
+    await pump(tester, s);
+    expect(find.byKey(beneathKey), findsNothing);
+  });
+
+  testWidgets('the Prayed slab does what the swipe does', (tester) async {
+    final swiped = stateAt(12, 0), tapped = stateAt(12, 0);
+    await pump(tester, swiped);
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    await pump(tester, tapped);
+    expect(
+      find.descendant(of: find.byKey(primary), matching: find.text('Prayed')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(primary));
+    await tester.pumpAndSettle();
+    for (final s in [swiped, tapped]) {
+      expect(s.events.last.kind, EventKind.done);
+      expect(s.events.last.ref, prayer(PrayerId.dhuhr));
+      expect(s.events.last.occurrenceKey, key(prayer(PrayerId.dhuhr)));
+    }
+    expect(haptics, hasLength(1));
+    expect(find.text('Dhuhr'), findsNothing);
+    // One action: a second tap mid-close logs nothing more.
+    final again = stateAt(12, 0);
+    await pump(tester, again);
+    final before = again.events.length;
+    await tester.tap(find.byKey(primary));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(primary), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(again.events, hasLength(before + 1));
+  });
+
+  testWidgets('Prayed: the sky brightens, plaster closes the opening, and '
+      'it stays closed as the next item is written in', (tester) async {
+    final s = stateAt(12, 0);
+    await pump(tester, s);
+    double close() =>
+        tester.widget<PrayerOpening>(find.byType(PrayerOpening)).close;
+    await tester.tap(find.byKey(primary));
+    await tester.pump(); // the moment's first frame
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(close(), inExclusiveRange(0, 1)); // plaster rising
+    expect(s.events.last.ref, isNot(prayer(PrayerId.dhuhr)));
+    await tester.pump(const Duration(milliseconds: 400)); // logged
+    expect(s.events.last.ref, prayer(PrayerId.dhuhr));
+    // The prayer on its way out is still plastered over, never reopened.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      if (find.byType(PrayerOpening).evaluate().isEmpty) break;
+      expect(close(), 1);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(PrayerOpening), findsNothing);
+    expect(find.text(missed), findsOneWidget);
+  });
+
+  testWidgets('the Done slab does what the swipe does', (tester) async {
+    ScrubberState habit() => stateAt(16, 5)
+      ..log(prayer(PrayerId.asr), EventKind.done)
+      ..log(
+        item('metformin'),
+        EventKind.taken,
+        occurrenceKey: key(item('metformin')),
+      )
+      ..log(item('doctor'), EventKind.done, occurrenceKey: key(item('doctor')));
+    final swiped = habit(), tapped = habit();
+    await pump(tester, swiped);
+    await tester.fling(find.byKey(card), const Offset(0, -500), 2500);
+    await tester.pumpAndSettle();
+    await pump(tester, tapped);
+    expect(find.text('Quran wird'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Slab, 'Done'));
+    await tester.pumpAndSettle();
+    for (final s in [swiped, tapped]) {
+      expect(s.events.last.kind, EventKind.done);
+      expect(s.events.last.ref, item('quran'));
+      expect(s.events.last.occurrenceKey, key(item('quran')));
+    }
+    expect(find.text('Quran wird'), findsNothing);
+  });
+
+  testWidgets('the sun on its arc scrubs the clock, by drag, tap and step', (
+    tester,
+  ) async {
+    final s = stateAt(12, 0);
+    await pump(tester, s);
+    final arc = find.byType(SunArc);
+    final r = tester.getRect(arc);
+    final w = s.window;
+
+    // A drag to the far end of the day.
+    await tester.dragFrom(r.center, Offset(r.width, 0));
+    await tester.pumpAndSettle();
+    expect(s.now, w.end.subtract(const Duration(minutes: 1)));
+
+    // A tap a quarter of the way along.
+    await tester.tapAt(Offset(r.left + 7 + (r.width - 14) / 4, r.center.dy));
+    await tester.pumpAndSettle();
+    final quarter = w.start.add(w.end.difference(w.start) ~/ 4);
+    expect(s.now.difference(quarter).inMinutes.abs(), lessThan(10));
+
+    // A screen reader steps it like a slider: 15 minutes a step.
+    final before = s.now;
+    final semantics = tester
+        .widget<Semantics>(
+          find.descendant(
+            of: arc,
+            matching: find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.slider == true,
+            ),
+          ),
+        )
+        .properties;
+    expect(semantics.value, const S(Lang.en).hm(before));
+    semantics.onIncrease!();
+    await tester.pumpAndSettle();
+    expect(s.now, before.add(const Duration(minutes: 15)));
+
+    // Right to left, the day starts at the right.
+    await pump(tester, s, lang: Lang.ar);
+    final ar = tester.getRect(find.byType(SunArc));
+    await tester.tapAt(Offset(ar.right - 2, ar.center.dy));
+    await tester.pumpAndSettle();
+    expect(s.now, w.start);
   });
 }
 

@@ -24,26 +24,25 @@ class PrototypeSettings extends ChangeNotifier {
   ThemeMode themeMode;
 
   /// Changes token knobs (a null keeps the value); the Latin font follows
-  /// the Arabic one. Goes through JSON so the knob ranges clamp.
+  /// the Arabic one, and a wall tone writes its walls into both palettes.
+  /// Goes through JSON so the knob ranges clamp.
   void setKnobs({
     String? arabicFont,
     Density? density,
-    double? cardRadius,
+    WallTone? wallTone,
     double? motionSpeed,
     double? skyIntensity,
-    CardStyle? cardStyle,
   }) {
+    final t = wallTone == null ? tokens : tokens.withWallTone(wallTone);
     tokens = MizanTokens.fromJson({
-      ...tokens.toJson(),
+      ...t.toJson(),
       if (arabicFont != null) ...{
         'arabicFont': arabicFont,
         'latinFont': latinFor[arabicFont]!,
       },
       'density': ?density?.name,
-      'cardRadius': ?cardRadius,
       'motionSpeed': ?motionSpeed,
       'skyIntensity': ?skyIntensity,
-      'cardStyle': ?cardStyle?.name,
     });
     notifyListeners();
   }
@@ -72,10 +71,9 @@ class PrototypeSettings extends ChangeNotifier {
       'arabicFont': tokens.arabicFont,
       'latinFont': tokens.latinFont,
       'density': tokens.density.name,
-      'cardRadius': tokens.cardRadius,
+      'wallTone': tokens.wallTone.name,
       'motionSpeed': tokens.motionSpeed,
       'skyIntensity': tokens.skyIntensity,
-      'cardStyle': tokens.cardStyle.name,
       'locale': lang.name,
       'digits': arabicDigits ? 'arabic' : 'western',
       'theme': themeMode.name,
@@ -187,14 +185,16 @@ class KnobsPanel extends StatelessWidget {
               ),
             ),
             group(
-              s.knobRadius,
-              slider(
-                'cardRadius',
-                t.cardRadius,
-                8,
-                32,
-                s.n(t.cardRadius.round()),
-                (v) => st.setKnobs(cardRadius: v.roundToDouble()),
+              s.knobWall,
+              choice(
+                'wallTone',
+                [
+                  (WallTone.mud, s.mud),
+                  (WallTone.gypsum, s.gypsum),
+                  (WallTone.redEarth, s.redEarth),
+                ],
+                t.wallTone,
+                (w) => st.setKnobs(wallTone: w),
               ),
             ),
             group(
@@ -217,19 +217,6 @@ class KnobsPanel extends StatelessWidget {
                 1,
                 s.n(t.skyIntensity.toStringAsFixed(2)),
                 (v) => st.setKnobs(skyIntensity: (v * 20).roundToDouble() / 20),
-              ),
-            ),
-            group(
-              s.knobCard,
-              choice(
-                'cardStyle',
-                [
-                  (CardStyle.solid, s.solid),
-                  (CardStyle.glass, s.glass),
-                  (CardStyle.outline, s.outlined),
-                ],
-                t.cardStyle,
-                (c) => st.setKnobs(cardStyle: c),
               ),
             ),
             group(
