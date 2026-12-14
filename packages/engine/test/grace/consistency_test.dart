@@ -69,13 +69,14 @@ void main() {
     CivilDate today,
     List<LogEvent> evs, {
     List<StatePeriod> periods = const [],
+    List<ItemHistory> others = const [],
   }) => consistencyFor(
     h,
     today,
     events: EffectiveEvents(evs),
     periods: periods,
     clock: clock,
-    all: {h.id: h},
+    all: {h.id: h, for (final o in others) o.id: o},
     weekStart: DateTime.saturday,
     quranInExcused: false,
   );
@@ -412,6 +413,48 @@ void main() {
     expect(
       c(promoted, today, doneEvery('p', rajab1, today)),
       k(7, 7, 7, 7, 2, 7),
+    );
+  });
+  test('gym after work: days without work are not misses (R75)', () {
+    const start = CivilDate(2026, 11, 2); // Monday
+    const today = CivilDate(2026, 12, 14); // Monday, not done yet
+    const vacation = CivilDate(2026, 12, 8); // Tuesday, work off
+    final work = one(
+      item(
+        'work',
+        kind: ItemKind.axiom,
+        start: start,
+        repeat: const WeekdaysRepeat({1, 2, 3, 4}),
+        timings: const [WindowTiming(ClockRef(7, 0), ClockRef(16, 0))],
+      ),
+    );
+    final gym = one(
+      item(
+        'gym',
+        start: start,
+        timings: const [AfterEventTiming(AxiomEndAnchor('work'))],
+      ),
+    );
+    final evs = [
+      for (var d = start; d.compareTo(today) < 0; d = d.addDays(1))
+        if (d.weekday <= DateTime.thursday) done('gym', d),
+    ];
+    // Six Mon-Thu weeks: 24 work days, every one done; weekends don't count.
+    expect(c(gym, today, evs, others: [work]), k(24, 24, 24, 24, 2, 24));
+    final off = clock.stamp(
+      id: 'off',
+      at: tz.TZDateTime(rz, 2026, 12, 8, 6, 30),
+      ref: const ItemRef.item('work'),
+      kind: EventKind.axiomOff,
+    );
+    expect(
+      c(
+        gym,
+        today,
+        [...evs.where((e) => e.mizanDay != vacation), off],
+        others: [work],
+      ),
+      k(23, 23, 23, 23, 2, 23),
     );
   });
 }

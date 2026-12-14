@@ -81,15 +81,7 @@ AxiomDay axiomDayFor(
     }
 
     // Exceptions on this day; the later effective event wins.
-    final ex = events
-        .forRef(ItemRef.item(h.id))
-        .where(
-          (e) =>
-              e.mizanDay == mizanDay &&
-              (e.kind == EventKind.axiomOff ||
-                  e.kind == EventKind.axiomHoursChanged),
-        )
-        .lastOrNull;
+    final ex = axiomExceptionOn(h.id, mizanDay, events);
     if (ex?.kind == EventKind.axiomOff) continue;
 
     final blocks = <(tz.TZDateTime, tz.TZDateTime)>[];

@@ -40,7 +40,34 @@ bool _due(
 ) {
   if (!isLiveOn(h, d)) return false;
   final item = h.at(d)!;
-  return switch (item.repeat) {
+  // A timing is structurally absent when its anchor can't happen today: an
+  // axiom that isn't due or is off (an axiom's own axiom anchors never
+  // resolve), or an item with no effective `done` today (R75).
+  bool happens(AnchorRef a) => switch (a) {
+    AxiomStartAnchor(:final axiomId) || AxiomEndAnchor(:final axiomId) =>
+      item.kind != ItemKind.axiom &&
+          !visited.contains(axiomId) &&
+          all[axiomId]?.at(d)?.kind == ItemKind.axiom &&
+          axiomExceptionOn(axiomId, d, events)?.kind != EventKind.axiomOff &&
+          _due(all[axiomId]!, d, clock, events, all, weekStart, {
+            ...visited,
+            h.id,
+          }),
+    ItemDoneAnchor(:final itemId) =>
+      events
+          .forRef(ItemRef.item(itemId))
+          .any((e) => e.kind == EventKind.done && e.mizanDay == d),
+    _ => true,
+  };
+  bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);
+  bool present(Timing t) => switch (t) {
+    AnytimeTiming() => true,
+    FixedTiming(:final at) => resolves(at),
+    WindowTiming(:final start, :final end) => resolves(start) && resolves(end),
+    AfterEventTiming(:final anchor, :final deadline) =>
+      happens(anchor) && resolves(deadline),
+  };
+  final byRule = switch (item.repeat) {
     // Open untimed tasks roll forward; the day they're done is still a due
     // day. A timed one (appointment) is due only on its date (R57).
     OnceRepeat(:final date)
@@ -73,7 +100,24 @@ bool _due(
           all[itemId] != null &&
           _due(all[itemId]!, d, clock, events, all, weekStart, visited),
   };
+  return byRule && item.timings.any(present);
 }
+
+/// The axiom's exception on [d]: its later effective `axiomOff` /
+/// `axiomHoursChanged` that day, or null.
+LogEvent? axiomExceptionOn(
+  String axiomId,
+  CivilDate d,
+  EffectiveEvents events,
+) => events
+    .forRef(ItemRef.item(axiomId))
+    .where(
+      (e) =>
+          e.mizanDay == d &&
+          (e.kind == EventKind.axiomOff ||
+              e.kind == EventKind.axiomHoursChanged),
+    )
+    .lastOrNull;
 
 // Like Gregorian: a day past the month's length falls on its last day.
 bool _hijriDue(DayClock clock, CivilDate d, int day) {

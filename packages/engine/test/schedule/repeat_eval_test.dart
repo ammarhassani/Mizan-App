@@ -246,6 +246,76 @@ void main() {
     expect(due(h('z', const LinkedRepeat('nope')), d), isFalse);
   });
 
+  test('anchored on an axiom: not due on a day without that axiom (R75)', () {
+    final work = h(
+      'work',
+      const WeekdaysRepeat({1, 2, 3, 4}),
+      kind: ItemKind.axiom,
+      timings: const [WindowTiming(ClockRef(7, 0), ClockRef(16, 0))],
+    );
+    final gym = h(
+      'gym',
+      const DailyRepeat(),
+      timings: const [AfterEventTiming(AxiomEndAnchor('work'))],
+    );
+    final sat = d.addDays(-2);
+    expect(due(gym, d, others: [work]), isTrue);
+    expect(due(gym, sat, others: [work]), isFalse);
+    expect(due(gym, d), isFalse, reason: 'unknown axiom');
+    final off = ev('off', 'work', d, EventKind.axiomOff);
+    expect(due(gym, d, others: [work], events: [off]), isFalse);
+    final back = clock.stamp(
+      id: 'hours',
+      at: tz.TZDateTime(rz, d.year, d.month, d.day, 13),
+      ref: const ItemRef.item('work'),
+      kind: EventKind.axiomHoursChanged,
+      payload: {'start': '07:00', 'end': '12:00'},
+    );
+    expect(due(gym, d, others: [work], events: [off, back]), isTrue);
+    // Inside an AnchorOffsetRef too; one present timing keeps it due.
+    final window = h(
+      'w',
+      const DailyRepeat(),
+      timings: const [
+        WindowTiming(
+          AnchorOffsetRef(AxiomStartAnchor('work'), Duration(minutes: 30)),
+          ClockRef(22, 0),
+        ),
+      ],
+    );
+    expect(due(window, sat, others: [work]), isFalse);
+    final mixed = h(
+      'm',
+      const DailyRepeat(),
+      timings: const [
+        FixedTiming(ClockRef(8, 0)),
+        AfterEventTiming(AxiomEndAnchor('work')),
+      ],
+    );
+    expect(due(mixed, sat, others: [work]), isTrue);
+  });
+
+  test('after another item: due only on a day it has an effective done', () {
+    final gym = h('gym', const DailyRepeat());
+    final shake = h(
+      'shake',
+      const DailyRepeat(),
+      timings: const [AfterEventTiming(ItemDoneAnchor('gym'))],
+    );
+    final done = ev('g', 'gym', d, EventKind.done);
+    final undo = clock.stamp(
+      id: 'u',
+      at: tz.TZDateTime(rz, d.year, d.month, d.day, 13),
+      ref: const ItemRef.item('gym'),
+      kind: EventKind.undo,
+      payload: {'eventId': 'g'},
+    );
+    expect(due(shake, d, others: [gym]), isFalse);
+    expect(due(shake, d, others: [gym], events: [done]), isTrue);
+    expect(due(shake, d, others: [gym], events: [done, undo]), isFalse);
+    expect(due(shake, d.addDays(1), others: [gym], events: [done]), isFalse);
+  });
+
   test('item edited mid-history keeps past days on the old rule', () {
     final daily = h('e', const DailyRepeat()).latest;
     final x = ItemHistory('e', [
