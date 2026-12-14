@@ -7,14 +7,14 @@
   "habitClass": "life",
   "unit": "steps",
   "floors": [
-    7000,
-    14000,
-    21000
+    3,
+    4,
+    5
   ],
   "ceilings": {},
   "title": {
-    "en": "Walking steps",
-    "ar": "خطوات المشي"
+    "en": "Days you reach your step goal",
+    "ar": "أيام بلوغ هدف الخطوات"
   },
   "references": [],
   "tags": [],
@@ -22,39 +22,32 @@
     {
       "id": "r0",
       "measure": "frequency",
-      "target": 28000,
+      "target": 3,
       "period": "week",
       "title": {
-        "en": "28,000 steps a week",
-        "ar": "٢٨٬٠٠٠ خطوة في الأسبوع"
+        "en": "3 days a week",
+        "ar": "٣ أيام في الأسبوع"
       },
       "steps": [
         {
-          "target": 7000,
+          "target": 1,
           "title": {
-            "en": "7,000 steps",
-            "ar": "٧٬٠٠٠ خطوة"
+            "en": "1 day",
+            "ar": "يوم واحد"
           }
         },
         {
-          "target": 14000,
+          "target": 2,
           "title": {
-            "en": "14,000 steps",
-            "ar": "١٤٬٠٠٠ خطوة"
+            "en": "2 days",
+            "ar": "يومان"
           }
         },
         {
-          "target": 21000,
+          "target": 3,
           "title": {
-            "en": "21,000 steps",
-            "ar": "٢١٬٠٠٠ خطوة"
-          }
-        },
-        {
-          "target": 28000,
-          "title": {
-            "en": "28,000 steps",
-            "ar": "٢٨٬٠٠٠ خطوة"
+            "en": "3 days",
+            "ar": "٣ أيام"
           }
         }
       ]
@@ -62,39 +55,39 @@
     {
       "id": "r1",
       "measure": "frequency",
-      "target": 42000,
+      "target": 4,
       "period": "week",
       "title": {
-        "en": "42,000 steps a week",
-        "ar": "٤٢٬٠٠٠ خطوة في الأسبوع"
+        "en": "4 days a week",
+        "ar": "٤ أيام في الأسبوع"
       },
       "steps": [
         {
-          "target": 10500,
+          "target": 1,
           "title": {
-            "en": "10,500 steps",
-            "ar": "١٠٬٥٠٠ خطوة"
+            "en": "1 day",
+            "ar": "يوم واحد"
           }
         },
         {
-          "target": 21000,
+          "target": 2,
           "title": {
-            "en": "21,000 steps",
-            "ar": "٢١٬٠٠٠ خطوة"
+            "en": "2 days",
+            "ar": "يومان"
           }
         },
         {
-          "target": 31500,
+          "target": 3,
           "title": {
-            "en": "31,500 steps",
-            "ar": "٣١٬٥٠٠ خطوة"
+            "en": "3 days",
+            "ar": "٣ أيام"
           }
         },
         {
-          "target": 42000,
+          "target": 4,
           "title": {
-            "en": "42,000 steps",
-            "ar": "٤٢٬٠٠٠ خطوة"
+            "en": "4 days",
+            "ar": "٤ أيام"
           }
         }
       ]
@@ -102,39 +95,39 @@
     {
       "id": "r2",
       "measure": "frequency",
-      "target": 56000,
+      "target": 5,
       "period": "week",
       "title": {
-        "en": "56,000 steps a week",
-        "ar": "٥٦٬٠٠٠ خطوة في الأسبوع"
+        "en": "5 days a week",
+        "ar": "٥ أيام في الأسبوع"
       },
       "steps": [
         {
-          "target": 14000,
+          "target": 2,
           "title": {
-            "en": "14,000 steps",
-            "ar": "١٤٬٠٠٠ خطوة"
+            "en": "2 days",
+            "ar": "يومان"
           }
         },
         {
-          "target": 28000,
+          "target": 3,
           "title": {
-            "en": "28,000 steps",
-            "ar": "٢٨٬٠٠٠ خطوة"
+            "en": "3 days",
+            "ar": "٣ أيام"
           }
         },
         {
-          "target": 42000,
+          "target": 4,
           "title": {
-            "en": "42,000 steps",
-            "ar": "٤٢٬٠٠٠ خطوة"
+            "en": "4 days",
+            "ar": "٤ أيام"
           }
         },
         {
-          "target": 56000,
+          "target": 5,
           "title": {
-            "en": "56,000 steps",
-            "ar": "٥٦٬٠٠٠ خطوة"
+            "en": "5 days",
+            "ar": "٥ أيام"
           }
         }
       ]
@@ -142,39 +135,39 @@
     {
       "id": "r3",
       "measure": "frequency",
-      "target": 70000,
+      "target": 7,
       "period": "week",
       "title": {
-        "en": "70,000 steps a week",
-        "ar": "٧٠٬٠٠٠ خطوة في الأسبوع"
+        "en": "7 days a week",
+        "ar": "٧ أيام في الأسبوع"
       },
       "steps": [
         {
-          "target": 17500,
+          "target": 2,
           "title": {
-            "en": "17,500 steps",
-            "ar": "١٧٬٥٠٠ خطوة"
+            "en": "2 days",
+            "ar": "يومان"
           }
         },
         {
-          "target": 35000,
+          "target": 4,
           "title": {
-            "en": "35,000 steps",
-            "ar": "٣٥٬٠٠٠ خطوة"
+            "en": "4 days",
+            "ar": "٤ أيام"
           }
         },
         {
-          "target": 52500,
+          "target": 6,
           "title": {
-            "en": "52,500 steps",
-            "ar": "٥٢٬٥٠٠ خطوة"
+            "en": "6 days",
+            "ar": "٦ أيام"
           }
         },
         {
-          "target": 70000,
+          "target": 7,
           "title": {
-            "en": "70,000 steps",
-            "ar": "٧٠٬٠٠٠ خطوة"
+            "en": "7 days",
+            "ar": "٧ أيام"
           }
         }
       ]
