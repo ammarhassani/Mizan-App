@@ -21,6 +21,7 @@ class _Source implements GeoPositionSource {
   GeoPoint? point;
   bool throws = false;
   int requests = 0;
+  int reads = 0;
   _Source(this.permission, [this.point]);
   @override
   Future<GeoPermission> checkPermission() async => permission;
@@ -32,6 +33,8 @@ class _Source implements GeoPositionSource {
 
   @override
   Future<GeoPoint> getCurrentPosition() async {
+    reads++;
+    await Future<void>.delayed(Duration.zero);
     if (throws) throw Exception('timeout');
     return point!;
   }
@@ -138,6 +141,20 @@ void main() {
       await svc(s, zone: 'Europe/London').refreshOnResume(settings);
       expect(await settings.location(), isA<GeoLocation>());
       expect((await settings.location())!.tzName, 'Asia/Riyadh');
+    });
+
+    test('concurrent resumes share one refresh', () async {
+      await settings.saveLocation(home);
+      final s = _Source(GeoPermission.granted, const GeoPoint(21.4, 39.8));
+      final service = svc(s);
+      await Future.wait([
+        service.refreshOnResume(settings),
+        service.refreshOnResume(settings),
+      ]);
+      expect(s.reads, 1);
+      expect((await settings.location())!.lat, 21.4);
+      await service.refreshOnResume(settings);
+      expect(s.reads, 2);
     });
 
     test('never requests permission', () async {

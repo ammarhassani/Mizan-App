@@ -106,7 +106,12 @@ class LocationService {
 
   /// A location saved from the device follows it; a chosen city never moves.
   /// Never requests permission.
-  Future<void> refreshOnResume(SettingsRepository settings) async {
+  Future<void> refreshOnResume(SettingsRepository settings) =>
+      _refreshing ??= _refresh(settings).whenComplete(() => _refreshing = null);
+
+  Future<void>? _refreshing;
+
+  Future<void> _refresh(SettingsRepository settings) async {
     try {
       final saved = await settings.location();
       if (saved == null || await settings.cityLabel() != null) return;

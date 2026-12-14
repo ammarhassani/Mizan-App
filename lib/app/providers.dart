@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -103,9 +104,11 @@ class DeviceTimeZone extends AsyncNotifier<String> {
   void onResume() {
     ref.invalidateSelf();
     ref.read(clockProvider).poke();
-    ref
-        .read(locationServiceProvider)
-        .refreshOnResume(ref.read(settingsRepositoryProvider));
+    unawaited(
+      ref
+          .read(locationServiceProvider)
+          .refreshOnResume(ref.read(settingsRepositoryProvider)),
+    );
   }
 }
 
