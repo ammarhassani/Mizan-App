@@ -13,5 +13,6 @@ export 'src/model/repeat.dart';
 export 'src/model/timing.dart';
 export 'src/prayer/prayer_day.dart';
 export 'src/prayer/prayer_settings.dart';
+export 'src/schedule/axioms.dart';
 export 'src/schedule/occurrences.dart';
 export 'src/schedule/repeat_eval.dart';

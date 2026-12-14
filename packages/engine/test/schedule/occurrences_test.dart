@@ -281,18 +281,13 @@ void main() {
     () {
       expect(expand([work, gymAfterWork]).single.start, t(14, 16));
     },
-    skip: 'wired in Task 8',
   );
 
-  test(
-    'a timing anchored to an axiom with no block today is not expanded',
-    () {
-      // Friday: Work has no block.
-      expect(
-        expand([work, gymAfterWork], day: const CivilDate(2026, 12, 18)),
-        isEmpty,
-      );
-    },
-    skip: 'wired in Task 8',
-  );
+  test('a timing anchored to an axiom with no block today is not expanded', () {
+    // Friday: Work has no block.
+    expect(
+      expand([work, gymAfterWork], day: const CivilDate(2026, 12, 18)),
+      isEmpty,
+    );
+  });
 }

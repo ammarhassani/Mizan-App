@@ -8,6 +8,7 @@ import '../model/event.dart';
 import '../model/item.dart';
 import '../model/timing.dart';
 import '../prayer/prayer_day.dart';
+import 'axioms.dart';
 import 'repeat_eval.dart';
 
 /// One concrete instance of an item's timing on a Mizan day.
@@ -60,21 +61,28 @@ List<Occurrence> expandOccurrences(
   required EffectiveEvents events,
   required int weekStart,
   bool travelling = false,
-  // Task 8 passes this to axiomDayFor when wiring axiom anchors.
   Set<String> coveredBySick = const {},
 }) {
   final all = {for (final h in items) h.id: h};
   final pd = clock.prayerDay(mizanDay);
   final next = clock.prayerDay(mizanDay.addDays(1));
   final day = clock.mizanDayWindow(mizanDay);
+  final axiomDay = axiomDayFor(
+    mizanDay,
+    axioms: items.where((h) => h.at(mizanDay)?.kind == ItemKind.axiom),
+    clock: clock,
+    events: events,
+    coveredBySick: coveredBySick,
+    weekStart: weekStart,
+  );
 
   tz.TZDateTime? anchorAt(AnchorRef a, PrayerDay p) => switch (a) {
     PrayerStartAnchor(:final prayer) => p.start[prayer],
     PrayerEndAnchor(:final prayer) =>
       p.window(prayer, travelling: travelling).end,
     SunriseAnchor() => p.sunrise,
-    // Axiom anchors are wired in Task 8; until then the timing isn't expanded.
-    AxiomStartAnchor() || AxiomEndAnchor() => null,
+    AxiomStartAnchor(:final axiomId) => axiomDay.startOf(axiomId),
+    AxiomEndAnchor(:final axiomId) => axiomDay.endOf(axiomId),
     // Only valid as an AfterEvent anchor, handled there.
     ItemDoneAnchor() => null,
   };
