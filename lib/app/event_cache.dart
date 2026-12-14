@@ -16,8 +16,19 @@ class EventCache {
   int _lastRowId = 0;
   EffectiveEvents events = EffectiveEvents(const []);
 
-  /// Pulls new rows; returns whether anything changed.
+  bool _failed = false; // the last refresh threw: the next success emits
+
+  /// Pulls new rows; returns whether anything changed, or the last refresh
+  /// failed (so a recovery, say deleteAll after a corrupt row, is emitted).
   Future<bool> refresh() async {
+    final failed = _failed;
+    _failed = true;
+    final changed = await _pull();
+    _failed = false;
+    return changed || failed;
+  }
+
+  Future<bool> _pull() async {
     // Inclusive, so the first row proves the last one seen is still there:
     // after deleteAll sqlite reuses rowids, and a count alone can match.
     final rows = await _log.rowsFrom(_lastRowId);
@@ -30,6 +41,7 @@ class EventCache {
     if (!kept || await _log.count() != _all.length + fresh.length) {
       _all.clear();
       _lastRowId = 0;
+      events = EffectiveEvents(const []);
       _append(await _log.rowsFrom(0));
     } else if (fresh.isEmpty) {
       return false;

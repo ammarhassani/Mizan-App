@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -20,6 +21,7 @@ class _Source implements GeoPositionSource {
   GeoPermission permission;
   GeoPoint? point;
   bool throws = false;
+  Future<void>? gate; // a slow GPS fix: reads wait for it
   int requests = 0;
   int reads = 0;
   _Source(this.permission, [this.point]);
@@ -35,6 +37,7 @@ class _Source implements GeoPositionSource {
   Future<GeoPoint> getCurrentPosition() async {
     reads++;
     await Future<void>.delayed(Duration.zero);
+    await gate;
     if (throws) throw Exception('timeout');
     return point!;
   }
@@ -141,6 +144,25 @@ void main() {
       await svc(s, zone: 'Europe/London').refreshOnResume(settings);
       expect(await settings.location(), isA<GeoLocation>());
       expect((await settings.location())!.tzName, 'Asia/Riyadh');
+    });
+
+    test('a city or location saved during the GPS read wins', () async {
+      for (final manual in [true, false]) {
+        await settings.saveLocation(home);
+        final gate = Completer<void>();
+        final s = _Source(GeoPermission.granted, const GeoPoint(21.4, 39.8))
+          ..gate = gate.future;
+        final refresh = svc(s).refreshOnResume(settings);
+        while (s.reads == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        const mecca = GeoLocation(21.42, 39.83, 'Asia/Riyadh');
+        await settings.saveLocation(mecca, cityLabel: manual ? 'Mecca' : null);
+        gate.complete();
+        await refresh;
+        expect(await settings.location(), mecca);
+        expect(await settings.cityLabel(), manual ? 'Mecca' : null);
+      }
     });
 
     test('concurrent resumes share one refresh', () async {

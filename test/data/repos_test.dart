@@ -99,6 +99,20 @@ void main() {
       expect(h.at(d1)!.archived, isFalse);
     });
 
+    test('update/archive before the latest revision are rejected; '
+        'the same day is allowed', () async {
+      final r = ItemRepository(db);
+      await r.create(item('one'), d1);
+      await r.update(item('two'), d2);
+      expect(() => r.update(item('back'), d1), throwsArgumentError);
+      expect(() => r.archive('h1', d1), throwsArgumentError);
+      await r.update(item('three'), d2);
+      await r.archive('h1', d2);
+      final h = (await r.loadAll())['h1']!;
+      expect(h.revisions.length, 4);
+      expect(h.latest.archived, isTrue);
+    });
+
     test('watchAll re-emits on change', () async {
       final r = ItemRepository(db);
       final q = <int>[];

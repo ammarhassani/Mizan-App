@@ -117,10 +117,16 @@ class LocationService {
       if (saved == null || await settings.cityLabel() != null) return;
       if (await _source.checkPermission() != GeoPermission.granted) return;
       final now = await _read();
-      if (now.tzName != saved.tzName ||
-          _km(saved.lat, saved.lng, now.lat, now.lng) > 1) {
-        await settings.saveLocation(now);
+      if (now.tzName == saved.tzName &&
+          _km(saved.lat, saved.lng, now.lat, now.lng) <= 1) {
+        return;
       }
+      // The GPS read takes seconds: a city chosen meanwhile wins.
+      if (await settings.location() != saved ||
+          await settings.cityLabel() != null) {
+        return;
+      }
+      await settings.saveLocation(now);
     } catch (_) {
       // Best effort: keep the saved location.
     }

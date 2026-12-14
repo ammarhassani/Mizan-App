@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/event_cache.dart';
+import 'package:mizan/data/corrupt_data.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -98,6 +99,29 @@ void main() {
       ['a', 'b'],
       <String>[],
     ]);
+  });
+
+  test('a corrupt row errors; after deleteAll the next emission is an '
+      'empty history', () async {
+    await log.append(ev('a'));
+    await db.customStatement(
+      "INSERT INTO events (id, occurred_at_utc, "
+      "mizan_day, hijri, tz_name, ref_key, kind, payload) VALUES ('bad', 1, "
+      "'2026-12-14', '1448-06-03', 'UTC', 'item:h1', 'bogus', '{}')",
+    );
+    final seen = <Object>[];
+    final sub = EventCache(log).watch().listen(
+      (e) => seen.add([for (final x in e.events) x.id]),
+      onError: (Object e) => seen.add(e.runtimeType),
+    );
+    addTearDown(sub.cancel);
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 50));
+    await settle();
+    expect(seen, [CorruptDataException]);
+    await log.deleteAll();
+    await settle();
+    expect(seen, [CorruptDataException, <String>[]]);
   });
 
   test('50,000 events: load into the cache + EffectiveEvents < 2 s', () async {

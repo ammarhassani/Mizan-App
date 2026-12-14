@@ -28,18 +28,38 @@ class ItemRepository {
         ),
       );
 
-  Future<int?> _maxRevision(String id) async {
-    final m = _db.itemRevisions.revision.max();
-    final q = _db.selectOnly(_db.itemRevisions)
-      ..addColumns([m])
-      ..where(_db.itemRevisions.itemId.equals(id));
-    return (await q.getSingle()).read(m);
+  Future<ItemRevisionRow?> _latestRow(String id) =>
+      (_db.select(_db.itemRevisions)
+            ..where((t) => t.itemId.equals(id))
+            ..orderBy([(t) => OrderingTerm.desc(t.revision)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// The next revision number for an edit of [id] from [from]. An edit may
+  /// not start before the latest revision: history orders revisions by date,
+  /// so the latest would silently undo it. The same day is fine.
+  Future<int> _nextRevision(String id, CivilDate from) async {
+    final latest = await _latestRow(id);
+    if (latest == null) throw ArgumentError.value(id, 'id', 'unknown item');
+    final since = decodeRow(
+      'item_revisions',
+      '$id#${latest.revision}',
+      () => CivilDate.parse(latest.effectiveFrom),
+    );
+    if (from.compareTo(since) < 0) {
+      throw ArgumentError.value(
+        from,
+        'effectiveFrom',
+        'before the latest revision (${latest.effectiveFrom})',
+      );
+    }
+    return latest.revision + 1;
   }
 
   Future<void> create(Item item, CivilDate effectiveFrom) {
     _check(item);
     return _db.transaction(() async {
-      if (await _maxRevision(item.id) != null) {
+      if (await _latestRow(item.id) != null) {
         throw ArgumentError.value(item.id, 'item', 'already exists');
       }
       await _append(item, effectiveFrom, 1);
@@ -48,23 +68,22 @@ class ItemRepository {
 
   Future<void> update(Item item, CivilDate effectiveFrom) {
     _check(item);
-    return _db.transaction(() async {
-      final max = await _maxRevision(item.id);
-      if (max == null) {
-        throw ArgumentError.value(item.id, 'item', 'unknown item');
-      }
-      await _append(item, effectiveFrom, max + 1);
-    });
+    return _db.transaction(
+      () async => _append(
+        item,
+        effectiveFrom,
+        await _nextRevision(item.id, effectiveFrom),
+      ),
+    );
   }
 
   Future<void> archive(String id, CivilDate effectiveFrom) =>
       _db.transaction(() async {
-        final h = (await loadAll())[id];
-        if (h == null) throw ArgumentError.value(id, 'id', 'unknown item');
+        final next = await _nextRevision(id, effectiveFrom);
         await _append(
-          h.latest.copyWith(archived: true),
+          (await loadAll())[id]!.latest.copyWith(archived: true),
           effectiveFrom,
-          (await _maxRevision(id))! + 1,
+          next,
         );
       });
 
