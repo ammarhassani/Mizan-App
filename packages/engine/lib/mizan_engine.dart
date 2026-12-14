@@ -25,3 +25,5 @@ export 'src/paths/path_def.dart';
 export 'src/paths/path_progress.dart';
 export 'src/seasons/season_cards.dart';
 export 'src/seasons/season_def.dart';
+export 'src/insight/reward_facts.dart';
+export 'src/insight/stats.dart';

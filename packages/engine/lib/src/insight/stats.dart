@@ -1,0 +1,207 @@
+import 'package:collection/collection.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../calendar/day_clock.dart';
+import '../core/civil_date.dart';
+import '../grace/state_periods.dart';
+import '../model/anchor.dart';
+import '../model/event.dart';
+import '../model/item.dart';
+import '../model/timing.dart';
+import '../schedule/axioms.dart';
+import '../schedule/repeat_eval.dart';
+
+/// Descriptive stats, compared only with the user's own past (spec §6.13).
+Iterable<CivilDate> _days(CivilDate from, CivilDate to) sync* {
+  for (var d = from; d.compareTo(to) <= 0; d = d.addDays(1)) {
+    yield d;
+  }
+}
+
+final class IntakeDayStat {
+  final CivilDate day;
+  final double amount;
+  final bool met;
+  const IntakeDayStat(this.day, this.amount, this.met);
+
+  @override
+  bool operator ==(Object other) =>
+      other is IntakeDayStat &&
+      other.day == day &&
+      other.amount == amount &&
+      other.met == met;
+  @override
+  int get hashCode => Object.hash(day, amount, met);
+  @override
+  String toString() => 'IntakeDayStat($day $amount${met ? ' met' : ''})';
+}
+
+/// Per Mizan day of [from]..[to]: the amount taken (a `done`/`taken` with no
+/// amount counts 1) and whether that day's target was met (any amount when
+/// there is no target).
+List<IntakeDayStat> intakeStats(
+  ItemHistory h,
+  CivilDate from,
+  CivilDate to,
+  EffectiveEvents e,
+) {
+  final ref = ItemRef.item(h.id);
+  final evs = e.forRef(ref).toList();
+  return [
+    for (final d in _days(from, to))
+      () {
+        final amount = evs
+            .where((ev) => ev.mizanDay == d)
+            .fold<double>(
+              0,
+              (s, ev) =>
+                  s +
+                  switch (ev.kind) {
+                    EventKind.amountAdded ||
+                    EventKind.partial => ev.amount ?? 0,
+                    EventKind.done || EventKind.taken => ev.amount ?? 1,
+                    _ => 0,
+                  },
+            );
+        final target = h.at(d)?.target;
+        return IntakeDayStat(
+          d,
+          amount,
+          target == null ? amount > 0 : amount >= target,
+        );
+      }(),
+  ];
+}
+
+/// Total axiom segment time over [from]..[to] (prayer breaks excluded).
+Duration axiomTime(
+  ItemHistory axiom,
+  CivilDate from,
+  CivilDate to, {
+  required DayClock clock,
+  required EffectiveEvents events,
+}) => _days(from, to).fold(Duration.zero, (sum, d) {
+  final day = axiomDayFor(
+    d,
+    axioms: [axiom],
+    clock: clock,
+    events: events,
+    coveredBySick: const {},
+    weekStart: clock.settings.weekStart,
+  );
+  return day.segments.fold(sum, (s, seg) => s + seg.window.length);
+});
+
+final class TaskStats {
+  final int done, appointmentsKept, rescheduled;
+  const TaskStats(this.done, this.appointmentsKept, this.rescheduled);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskStats &&
+      other.done == done &&
+      other.appointmentsKept == appointmentsKept &&
+      other.rescheduled == rescheduled;
+  @override
+  int get hashCode => Object.hash(done, appointmentsKept, rescheduled);
+  @override
+  String toString() =>
+      'TaskStats(done $done, kept $appointmentsKept, rescheduled $rescheduled)';
+}
+
+bool _timed(Item i) => !i.timings.every((t) => t is AnytimeTiming);
+
+/// Tasks done in [from]..[to], timed ones done on their due day, and timed
+/// tasks whose timing was later edited. [clock] decides what is due.
+TaskStats taskStats(
+  Iterable<ItemHistory> tasks,
+  CivilDate from,
+  CivilDate to,
+  EffectiveEvents e, {
+  required DayClock clock,
+}) {
+  bool inRange(CivilDate d) => d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
+  final all = {for (final t in tasks) t.id: t};
+  var done = 0, kept = 0, moved = 0;
+  for (final h in tasks) {
+    for (final ev in e.forRef(ItemRef.item(h.id))) {
+      if (ev.kind != EventKind.done || !inRange(ev.mizanDay)) continue;
+      done++;
+      final item = h.at(ev.mizanDay);
+      if (item != null &&
+          _timed(item) &&
+          isDueOn(
+            h,
+            ev.mizanDay,
+            clock: clock,
+            events: e,
+            all: all,
+            weekStart: clock.settings.weekStart,
+          )) {
+        kept++;
+      }
+    }
+    for (var i = 1; i < h.revisions.length; i++) {
+      final prev = h.revisions[i - 1].item, cur = h.revisions[i];
+      if (inRange(cur.effectiveFrom) &&
+          _timed(prev) &&
+          !const DeepCollectionEquality().equals(
+            [for (final t in prev.timings) t.toJson()],
+            [for (final t in cur.item.timings) t.toJson()],
+          )) {
+        moved++;
+      }
+    }
+  }
+  return TaskStats(done, kept, moved);
+}
+
+final class PrayerConsistency {
+  final int withinWindow, of;
+  const PrayerConsistency(this.withinWindow, this.of);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PrayerConsistency &&
+      other.withinWindow == withinWindow &&
+      other.of == of;
+  @override
+  int get hashCode => Object.hash(withinWindow, of);
+  @override
+  String toString() => 'PrayerConsistency($withinWindow of $of)';
+}
+
+/// Of the last 28 Mizan days not excused, how many had prayer [p] done inside
+/// its window. Muhasabah only: `madeUp` and `acknowledged` never count.
+/// Today is counted only once it has a qualifying `done`.
+PrayerConsistency prayerConsistency(
+  PrayerId p,
+  CivilDate today, {
+  required EffectiveEvents events,
+  required List<StatePeriod> periods,
+  required DayClock clock,
+}) {
+  final dones = events
+      .forRef(ItemRef.prayer(p))
+      .where((e) => e.kind == EventKind.done)
+      .toList();
+  bool within(CivilDate d) => dones.any((e) {
+    if (e.mizanDay != d) return false;
+    final at = tz.TZDateTime.from(e.occurredAtUtc, clock.loc.zone);
+    return clock
+        .prayerDay(d)
+        .window(p, travelling: isTravelling(at, periods))
+        .contains(at);
+  });
+
+  var ofDays = 0, hit = 0;
+  for (var i = 0; i < 400 && ofDays < 28; i++) {
+    final d = today.addDays(-i);
+    if (coverageForPrayer(p, d, periods, clock) == Coverage.hidden) continue;
+    final ok = within(d);
+    if (i == 0 && !ok) continue;
+    ofDays++;
+    if (ok) hit++;
+  }
+  return PrayerConsistency(hit, ofDays);
+}

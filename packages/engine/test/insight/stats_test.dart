@@ -1,0 +1,204 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  late tz.Location rz;
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    rz = tz.getLocation('Asia/Riyadh');
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+
+  tz.TZDateTime t(int day, int hour, [int month = 12]) =>
+      tz.TZDateTime(rz, 2026, month, day, hour);
+
+  LogEvent ev(
+    String id,
+    ItemRef ref,
+    EventKind kind,
+    tz.TZDateTime at, {
+    double? amount,
+  }) => clock.stamp(id: id, at: at, ref: ref, kind: kind, amount: amount);
+
+  Item base(String id, ItemKind kind, {List<Timing>? timings}) => Item(
+    id: id,
+    kind: kind,
+    name: id,
+    timings: timings ?? const [AnytimeTiming(AnytimePeriod.day)],
+    repeat: const DailyRepeat(),
+    startDate: const CivilDate(2026, 12, 1),
+  );
+
+  ItemHistory one(Item i) => ItemHistory(i.id, [ItemRevision(i.startDate, i)]);
+
+  test('water over 3 days against a 3 L target', () {
+    final water = one(base('water', ItemKind.intake).copyWith(target: 3));
+    const ref = ItemRef.item('water');
+    final e = EffectiveEvents([
+      ev('a', ref, EventKind.amountAdded, t(1, 9), amount: 1),
+      ev('b', ref, EventKind.amountAdded, t(1, 15), amount: 2),
+      ev('c', ref, EventKind.amountAdded, t(2, 9), amount: 1.5),
+      ev('d', ref, EventKind.partial, t(3, 9), amount: 3.5),
+    ]);
+    expect(
+      intakeStats(
+        water,
+        const CivilDate(2026, 12, 1),
+        const CivilDate(2026, 12, 3),
+        e,
+      ),
+      const [
+        IntakeDayStat(CivilDate(2026, 12, 1), 3, true),
+        IntakeDayStat(CivilDate(2026, 12, 2), 1.5, false),
+        IntakeDayStat(CivilDate(2026, 12, 3), 3.5, true),
+      ],
+    );
+  });
+
+  test('an untargeted intake with a bare done counts 1', () {
+    final vit = one(base('vit', ItemKind.intake));
+    final e = EffectiveEvents([
+      ev('a', const ItemRef.item('vit'), EventKind.taken, t(1, 9)),
+    ]);
+    expect(
+      intakeStats(
+        vit,
+        const CivilDate(2026, 12, 1),
+        const CivilDate(2026, 12, 2),
+        e,
+      ),
+      const [
+        IntakeDayStat(CivilDate(2026, 12, 1), 1, true),
+        IntakeDayStat(CivilDate(2026, 12, 2), 0, false),
+      ],
+    );
+  });
+
+  test('axiom time for a week with one axiomOff day', () {
+    final work = one(
+      base(
+        'work',
+        ItemKind.axiom,
+        timings: const [WindowTiming(ClockRef(7, 0), ClockRef(16, 0))],
+      ).copyWith(repeat: const WeekdaysRepeat({1, 2, 3, 4})),
+    );
+    final off = EffectiveEvents([
+      ev('off', const ItemRef.item('work'), EventKind.axiomOff, t(15, 6)),
+    ]);
+    Duration time(CivilDate a, CivilDate b, EffectiveEvents e) =>
+        axiomTime(work, a, b, clock: clock, events: e);
+    const mon = CivilDate(2026, 12, 14), sun = CivilDate(2026, 12, 20);
+    final none = EffectiveEvents(const []);
+    final days = [for (var i = 0; i < 4; i++) mon.addDays(i)];
+    final perDay = [for (final d in days) time(d, d, none)];
+    expect(perDay.every((p) => p > const Duration(hours: 6)), isTrue);
+    expect(time(mon, sun, none), perDay.reduce((a, b) => a + b));
+    expect(time(mon.addDays(1), mon.addDays(1), off), Duration.zero);
+    expect(time(mon, sun, off), perDay[0] + perDay[2] + perDay[3]);
+  });
+
+  test('task stats: done, appointments kept, rescheduled', () {
+    final appt = base(
+      'appt',
+      ItemKind.task,
+      timings: const [FixedTiming(ClockRef(10, 0))],
+    ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 14)));
+    final plain = base(
+      'plain',
+      ItemKind.task,
+    ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 10)));
+    final moved = ItemHistory('moved', [
+      ItemRevision(
+        const CivilDate(2026, 12, 1),
+        base(
+          'moved',
+          ItemKind.task,
+          timings: const [FixedTiming(ClockRef(10, 0))],
+        ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 20))),
+      ),
+      ItemRevision(
+        const CivilDate(2026, 12, 12),
+        base(
+          'moved',
+          ItemKind.task,
+          timings: const [FixedTiming(ClockRef(11, 0))],
+        ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 20))),
+      ),
+    ]);
+    final e = EffectiveEvents([
+      ev('a', const ItemRef.item('appt'), EventKind.done, t(14, 10)),
+      ev('b', const ItemRef.item('plain'), EventKind.done, t(12, 10)),
+    ]);
+    expect(
+      taskStats(
+        [one(appt), one(plain), moved],
+        const CivilDate(2026, 12, 1),
+        const CivilDate(2026, 12, 31),
+        e,
+        clock: clock,
+      ),
+      const TaskStats(2, 1, 1),
+    );
+  });
+
+  group('prayerConsistency', () {
+    const today = CivilDate(2026, 12, 14);
+    late ItemRef dhuhr;
+    late List<LogEvent> evs;
+    late List<StatePeriod> periods;
+    setUp(() {
+      dhuhr = ItemRef.prayer(PrayerId.dhuhr);
+      evs = <LogEvent>[
+        for (var d = 1; d <= 13; d++)
+          if (d < 5 || d > 7)
+            if (d == 12)
+              ev('late$d', dhuhr, EventKind.done, t(d, 20)) // after Asr
+            else if (d == 13)
+              ev('mu$d', dhuhr, EventKind.madeUp, t(d, 12))
+            else
+              ev('d$d', dhuhr, EventKind.done, t(d, 12)),
+        // Done on an excused day: the day is skipped altogether.
+        ev('ex', dhuhr, EventKind.done, t(6, 12)),
+      ];
+      periods = [
+        StatePeriod(
+          type: StateType.excused,
+          startUtc: t(5, 12).toUtc(),
+          endUtc: t(7, 12).toUtc(),
+        ),
+      ];
+    });
+
+    test('skips excused days; late and made-up do not count', () {
+      expect(
+        prayerConsistency(
+          PrayerId.dhuhr,
+          today,
+          events: EffectiveEvents(evs),
+          periods: periods,
+          clock: clock,
+        ),
+        const PrayerConsistency(8, 28),
+      );
+    });
+
+    test('today counts only once it has a qualifying done', () {
+      final withToday = [...evs, ev('t', dhuhr, EventKind.done, t(14, 12))];
+      expect(
+        prayerConsistency(
+          PrayerId.dhuhr,
+          today,
+          events: EffectiveEvents(withToday),
+          periods: periods,
+          clock: clock,
+        ),
+        const PrayerConsistency(9, 28),
+      );
+    });
+  });
+}
