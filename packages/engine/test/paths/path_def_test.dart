@@ -36,7 +36,7 @@ void main() {
     expect(g.validate(), isEmpty);
     expect(g.habitClass, HabitClass.life);
     expect(g.unit, 'visits');
-    expect(g.floors, [1, 2, 3]);
+    expect(g.floors, [1, 2, 4]);
     expect([for (final r in g.rungs) r.target], [4, 8, 12, 15]);
     expect(g.rungs.every((r) => r.measure == RungMeasure.frequency), isTrue);
     expect(g.rungs.every((r) => r.period == NaturalUnit.month), isTrue);
@@ -152,6 +152,8 @@ void main() {
       'habitClass': 'worshipVoluntary',
       'references': ['Bukhari 1131'],
       'tags': ['fast'],
+      // Gym's top floor (4 a week) is over the fast ceiling of 3.5.
+      'floors': [1, 2, 3],
     };
     expect(errs(fast), contains(contains('ceiling')));
     expect(
@@ -172,6 +174,7 @@ void main() {
         final j = {
           ...seedJson('gym_visits'),
           'ceilings': {'maxUnitsPer': 1, 'perDays': 2},
+          'floors': [1, 2, 3],
         };
         final last = (j['rungs'] as List).last;
         last['period'] = 'hijriMonth';

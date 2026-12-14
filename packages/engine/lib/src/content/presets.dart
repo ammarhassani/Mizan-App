@@ -86,7 +86,8 @@ final class IntakePreset {
 /// number of Hijri days. [repeat] holds the first floor, and a step-up to
 /// floor n sets that count to n: `fast_mon_thu` [Mon] → [Mon, Thu]; the
 /// White Days [13] → [13, 14] → [13, 14, 15]; `TimesPer` n a week (walking
-/// and bedtime 3 → 5 → 7, so the top floor reaches the every-night rung).
+/// and bedtime 3 → 5 → 7, so the top floor reaches the every-night rung;
+/// gym 1 → 2 → 4, so the top floor reaches 15 a month).
 /// The item's day amount is [target] (default the first floor) with
 /// [quickAdds] (default the floors), logged as [amountType]: `tick` for a
 /// yes/no habit (a fast, a session, a visit), else `measure`; [timings]

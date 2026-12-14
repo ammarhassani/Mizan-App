@@ -4,7 +4,7 @@
   "version": 1,
   "habitClass": "life",
   "unit": "visits",
-  "floors": [1, 2, 3],
+  "floors": [1, 2, 4],
   "ceilings": {},
   "title": { "en": "Gym visits", "ar": "زيارات النادي" },
   "references": [],

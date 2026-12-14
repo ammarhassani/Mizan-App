@@ -224,10 +224,10 @@ void main() {
     });
   });
 
-  group('every path finishes at its top floor, logging each due day', () {
-    // A Saturday, the default week start; the year holds Ramadan 1448.
+  group('every path finishes at its top floor within 120 days', () {
+    // A Saturday, the default week start; the 120 days hold Ramadan 1448.
     const from = CivilDate(2027, 1, 2);
-    final until = from.addDays(365);
+    final until = from.addDays(120);
     for (final p in pack.habits.where((p) => p.pathId != null)) {
       test(p.id, () {
         final def = _path(p.pathId!);
