@@ -14,8 +14,22 @@ enum SkyPeriod { preDawn, sunrise, day, afternoon, dusk, night }
 
 /// What a mark draws, cut into the plaster (clay/marks.dart). Kinds differ
 /// by shape, never by color; no kind is a tick (a tick means done, and an
-/// open task is not).
-enum Glyph { opening, beam, diamond, frond, pennant, tick, back }
+/// open task is not). The last four mark menu destinations, none a kind:
+/// a tent (my state: a stay that passes), the balance (muhasabah),
+/// stepped bars (stats), sliders (settings).
+enum Glyph {
+  opening,
+  beam,
+  diamond,
+  frond,
+  pennant,
+  tick,
+  back,
+  tent,
+  balance,
+  steps,
+  sliders,
+}
 
 enum MizanKind {
   prayer(Glyph.opening),

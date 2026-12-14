@@ -107,6 +107,50 @@ class _MarkPainter extends CustomPainter {
           poly([p(tip, .5), p(base, .2), p(base, .8)], close: true),
           fill,
         );
+      case Glyph.tent:
+        // A tent pitched on its pole, low and wide, its door open.
+        canvas.drawPath(
+          poly([
+            p(.04, .82),
+            p(.5, .26),
+            p(.96, .82),
+            p(.6, .82),
+            p(.5, .58),
+            p(.4, .82),
+          ], close: true),
+          fill,
+        );
+      case Glyph.balance:
+        // The mizan: a beam on a post, a pan hanging from each end.
+        canvas
+          ..drawLine(p(.5, .16), p(.5, .86), line)
+          ..drawLine(p(.14, .26), p(.86, .26), line)
+          ..drawLine(p(.32, .86), p(.68, .86), line);
+        for (final x in [.24, .76]) {
+          canvas.drawPath(
+            poly([p(x, .26), p(x - .14, .56), p(x + .14, .56)], close: true),
+            fill,
+          );
+        }
+      case Glyph.steps:
+        // Three bars rising the way the line reads.
+        for (final (i, top) in [.6, .4, .18].indexed) {
+          final x = .14 + i * .26;
+          final (a, b) = dir == TextDirection.ltr
+              ? (x, x + .2)
+              : (1 - x - .2, 1 - x);
+          canvas.drawRect(Rect.fromLTRB(w * a, h * top, w * b, h * .86), fill);
+        }
+      case Glyph.sliders:
+        // Three rails, a block set on each.
+        for (final (y, at) in [(.24, .32), (.5, .66), (.76, .44)]) {
+          canvas
+            ..drawLine(p(.1, y), p(.9, y), line)
+            ..drawRect(
+              Rect.fromCenter(center: p(at, y), width: w * .16, height: h * .2),
+              fill,
+            );
+        }
     }
   }
 

@@ -151,6 +151,33 @@ class BackupService {
       ..writeAsStringSync('${rows.join('\r\n')}\r\n');
   }
 
+  /// The recovery screen's export: every table's rows exactly as stored,
+  /// nothing decoded, so a corrupt row comes out too. One transaction, so
+  /// the tables agree.
+  Future<File> exportRawRows() async {
+    final d = db();
+    final tables = await d.transaction(
+      () async => {
+        for (final t in d.allTables)
+          t.actualTableName: [
+            for (final r
+                in await d
+                    .customSelect('SELECT * FROM "${t.actualTableName}"')
+                    .get())
+              r.data,
+          ],
+      },
+    );
+    await outDir.create(recursive: true);
+    return File('${outDir.path}/mizan-raw.json')..writeAsStringSync(
+      // A blob in a corrupt cell must not stop the export.
+      jsonEncode(
+        tables,
+        toEncodable: (o) => o is List<int> ? base64Encode(o) : '$o',
+      ),
+    );
+  }
+
   /// Full restore: replaces the database, never merges.
   ///
   /// Crash recovery: the live file is only renamed away after the temp DB is

@@ -131,4 +131,56 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get comingSoon => 'Coming in this build';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get menuWholeDay => 'Whole day';
+
+  @override
+  String get menuTasks => 'Tasks';
+
+  @override
+  String get menuHabits => 'Habits';
+
+  @override
+  String get menuMyState => 'My state';
+
+  @override
+  String get menuMuhasabah => 'Muhasabah';
+
+  @override
+  String get menuStats => 'Stats';
+
+  @override
+  String get menuSettings => 'Settings';
+
+  @override
+  String get recoveryTitle => 'Your data could not be read';
+
+  @override
+  String get recoveryBody => 'Nothing has been deleted.';
+
+  @override
+  String get recoveryExportFirst =>
+      'Export a raw copy of your data first, then try again.';
+
+  @override
+  String get exportRawData => 'Export raw data';
+
+  @override
+  String get exportedTo => 'Exported to:';
+
+  @override
+  String get exportFailed => 'The raw data could not be exported.';
+
+  @override
+  String get tryAgain => 'Try again';
 }

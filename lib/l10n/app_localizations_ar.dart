@@ -146,4 +146,56 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get comingSoon => 'قريبًا في هذا الإصدار';
+
+  @override
+  String get menu => 'القائمة';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get menuWholeDay => 'اليوم كاملًا';
+
+  @override
+  String get menuTasks => 'المهام';
+
+  @override
+  String get menuHabits => 'العادات';
+
+  @override
+  String get menuMyState => 'حالتي';
+
+  @override
+  String get menuMuhasabah => 'المحاسبة';
+
+  @override
+  String get menuStats => 'الإحصاءات';
+
+  @override
+  String get menuSettings => 'الإعدادات';
+
+  @override
+  String get recoveryTitle => 'تعذّرت قراءة بياناتك';
+
+  @override
+  String get recoveryBody => 'لم يُحذف شيء.';
+
+  @override
+  String get recoveryExportFirst =>
+      'صدّر نسخة خام من بياناتك أولًا، ثم حاول مرة أخرى.';
+
+  @override
+  String get exportRawData => 'تصدير البيانات الخام';
+
+  @override
+  String get exportedTo => 'صُدّرت إلى:';
+
+  @override
+  String get exportFailed => 'تعذّر تصدير البيانات الخام.';
+
+  @override
+  String get tryAgain => 'حاول مرة أخرى';
 }

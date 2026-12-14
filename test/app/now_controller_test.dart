@@ -159,6 +159,30 @@ void main() {
     expect(q.cards, isEmpty);
   });
 
+  test(
+    'log returns the event it wrote; its id is then in eventsProvider',
+    () async {
+      await seed();
+      final c = container();
+      c.listen(eventsProvider, (_, _) {});
+      final e = await (await c.read(logActionsProvider.future)).log(
+        EventKind.taken,
+        ref: metformin,
+        occurrenceKey: occurrenceKey(metformin, d, 0),
+      );
+      expect(e.kind, EventKind.taken);
+      expect(e.ref, metformin);
+      expect(e.occurredAtUtc, plainUtc(t(8, 5)));
+      await eventually(
+        () =>
+            c.read(eventsProvider).value?.events.any((x) => x.id == e.id) ==
+                true
+            ? true
+            : null,
+      );
+    },
+  );
+
   test('undo brings the metformin card back', () async {
     await seed();
     final c = container();

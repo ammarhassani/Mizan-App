@@ -19,8 +19,15 @@ class EnrollmentRepository {
         ),
       );
 
-  Future<Map<String, PathEnrollment>> all() async => {
-    for (final r in await _db.select(_db.pathEnrollments).get())
+  Future<Map<String, PathEnrollment>> all() async =>
+      _byItem(await _db.select(_db.pathEnrollments).get());
+
+  /// Every enrollment by item id, again after each change.
+  Stream<Map<String, PathEnrollment>> watchAll() =>
+      _db.select(_db.pathEnrollments).watch().map(_byItem);
+
+  static Map<String, PathEnrollment> _byItem(List<PathEnrollmentRow> rows) => {
+    for (final r in rows)
       r.itemId: PathEnrollment(
         itemId: r.itemId,
         pathId: r.pathId,

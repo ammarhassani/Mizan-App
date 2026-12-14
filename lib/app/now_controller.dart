@@ -29,14 +29,15 @@ class LogActions {
   final DayClock _day;
   LogActions(this._log, this._clock, this._day);
 
-  Future<void> log(
+  /// Appends and returns the event (its id is what [undo] takes).
+  Future<LogEvent> log(
     EventKind kind, {
     required ItemRef ref,
     String? occurrenceKey,
     double? amount,
     Map<String, Object?> payload = const {},
-  }) => _log.append(
-    _day.stamp(
+  }) async {
+    final e = _day.stamp(
       id: newEventId(),
       at: _clock.now(),
       ref: ref,
@@ -44,8 +45,10 @@ class LogActions {
       occurrenceKey: occurrenceKey,
       amount: amount,
       payload: payload,
-    ),
-  );
+    );
+    await _log.append(e);
+    return e;
+  }
 
   Future<void> undo(String eventId) =>
       _log.undo(eventId, clock: _day, at: _clock.now());

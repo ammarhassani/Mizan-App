@@ -247,6 +247,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, one{{n} day this month} other{{n} days this month}}'**
   String factCountSinceMonth(int n);
+
+  /// Placeholder for a screen a later build adds.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming in this build'**
+  String get comingSoon;
+
+  /// Link that opens the menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
+  /// Screen-reader label of the back mark.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// Menu destination: the day view.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole day'**
+  String get menuWholeDay;
+
+  /// Menu destination: tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get menuTasks;
+
+  /// Menu destination: habits and paths.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get menuHabits;
+
+  /// Menu destination: excused, sick or travelling.
+  ///
+  /// In en, this message translates to:
+  /// **'My state'**
+  String get menuMyState;
+
+  /// Menu destination: the evening self-review (muhasabah).
+  ///
+  /// In en, this message translates to:
+  /// **'Muhasabah'**
+  String get menuMuhasabah;
+
+  /// Menu destination: statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get menuStats;
+
+  /// Menu destination: settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get menuSettings;
+
+  /// Recovery screen title, shown when the database is corrupt or the app fails to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data could not be read'**
+  String get recoveryTitle;
+
+  /// Recovery screen: reassurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been deleted.'**
+  String get recoveryBody;
+
+  /// Recovery screen: what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Export a raw copy of your data first, then try again.'**
+  String get recoveryExportFirst;
+
+  /// Recovery screen action: write every stored row to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export raw data'**
+  String get exportRawData;
+
+  /// Recovery screen: followed by the exported file's path on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported to:'**
+  String get exportedTo;
+
+  /// Recovery screen: the export failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The raw data could not be exported.'**
+  String get exportFailed;
+
+  /// Recovery screen action: start the app again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../db/database.dart';
@@ -79,4 +80,19 @@ class SettingsRepository {
   Future<bool> onboardingDone() =>
       _read('onboardingDone', false, (j) => j as bool);
   Future<void> setOnboardingDone() => _put('onboardingDone', true);
+
+  /// Stored by name: `system`, `light` or `dark`.
+  Future<ThemeMode> themeMode() => _read(
+    'themeMode',
+    ThemeMode.system,
+    (j) => ThemeMode.values.byName(j as String),
+  );
+  Future<void> saveThemeMode(ThemeMode m) => _put('themeMode', m.name);
+
+  Future<bool> haptics() => _read('haptics', true, (j) => j as bool);
+  Future<void> saveHaptics(bool v) => _put('haptics', v);
+
+  Future<bool> wellbeingCheck() =>
+      _read('wellbeingCheck', true, (j) => j as bool);
+  Future<void> saveWellbeingCheck(bool v) => _put('wellbeingCheck', v);
 }
