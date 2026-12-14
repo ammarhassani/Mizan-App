@@ -1,0 +1,65 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "qiyam",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "verses",
+  "floors": [10, 100, 1000],
+  "ceilings": {},
+  "title": { "en": "Night prayer (Qiyam al-Layl)", "ar": "قيام الليل" },
+  "references": ["Abu Dawud 1398", "Bukhari 990"],
+  "tags": ["night", "prayer"],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 3,
+      "period": "week",
+      "title": {
+        "en": "Two rak'ahs on three nights of a week",
+        "ar": "ركعتان في ثلاث ليالٍ من الأسبوع"
+      },
+      "steps": [
+        { "target": 1, "title": { "en": "1 night", "ar": "ليلة واحدة" } },
+        { "target": 2, "title": { "en": "2 nights", "ar": "ليلتان" } },
+        { "target": 3, "title": { "en": "3 nights", "ar": "ثلاث ليالٍ" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "cumulative",
+      "target": 100,
+      "title": { "en": "Ten nights of 10 verses", "ar": "عشر ليالٍ بعشر آيات" },
+      "steps": [
+        { "target": 25, "title": { "en": "25 verses", "ar": "٢٥ آية" } },
+        { "target": 50, "title": { "en": "50 verses", "ar": "٥٠ آية" } },
+        { "target": 75, "title": { "en": "75 verses", "ar": "٧٥ آية" } },
+        { "target": 100, "title": { "en": "100 verses", "ar": "١٠٠ آية" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "cumulative",
+      "target": 1000,
+      "title": { "en": "Ten nights of 100 verses", "ar": "عشر ليالٍ بمئة آية" },
+      "steps": [
+        { "target": 250, "title": { "en": "250 verses", "ar": "٢٥٠ آية" } },
+        { "target": 500, "title": { "en": "500 verses", "ar": "٥٠٠ آية" } },
+        { "target": 750, "title": { "en": "750 verses", "ar": "٧٥٠ آية" } },
+        { "target": 1000, "title": { "en": "1,000 verses", "ar": "١٬٠٠٠ آية" } }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "cumulative",
+      "target": 10000,
+      "title": { "en": "Ten nights of 1,000 verses", "ar": "عشر ليالٍ بألف آية" },
+      "steps": [
+        { "target": 2500, "title": { "en": "2,500 verses", "ar": "٢٬٥٠٠ آية" } },
+        { "target": 5000, "title": { "en": "5,000 verses", "ar": "٥٬٠٠٠ آية" } },
+        { "target": 7500, "title": { "en": "7,500 verses", "ar": "٧٬٥٠٠ آية" } },
+        { "target": 10000, "title": { "en": "10,000 verses", "ar": "١٠٬٠٠٠ آية" } }
+      ]
+    }
+  ]
+}

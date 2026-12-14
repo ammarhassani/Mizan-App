@@ -1,0 +1,123 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+
+import 'year_check.dart';
+
+PathDef load(String id) => PathDef.fromJson(
+  (jsonDecode(File('../../assets/content/paths/$id.json').readAsStringSync())
+          as Map)
+      .cast(),
+);
+
+void main() {
+  const ids = [
+    'qiyam',
+    'rawatib',
+    'duha',
+    'adhkar_morning',
+    'adhkar_evening',
+    'tasbih_after_prayer',
+    'fast_mon_thu',
+    'ayyam_al_beed_path',
+  ];
+
+  test('every worship path parses, validates and is named by its id', () {
+    for (final id in ids) {
+      final p = load(id);
+      expect(p.id, id);
+      expect(p.habitClass, HabitClass.worshipVoluntary, reason: id);
+      expect(p.validate(), isEmpty, reason: id);
+    }
+  });
+
+  test('fast_mon_thu can never be set past alternate days', () {
+    final c = load('fast_mon_thu').ceilings;
+    expect(c.maxUnitsPer, 1);
+    expect(c.perDays, 2);
+    expect(c.allows(7), isFalse, reason: 'a daily fast');
+    expect(c.allows(4), isFalse, reason: 'more than every other day');
+  });
+
+  test('rawatib floors never exceed 12 a day', () {
+    final p = load('rawatib');
+    expect(p.ceilings.maxDailyAmount, 12);
+    expect(p.floors.every((f) => f <= 12), isTrue);
+    expect(p.ceilings.allows(13), isFalse);
+  });
+
+  test('qiyam climbs 2 rak\'ahs, then 10, 100 and 1,000 verses '
+      '(Abu Dawud 1398)', () {
+    final p = load('qiyam');
+    expect(p.references, contains('Abu Dawud 1398'));
+    expect(p.floors, [10, 100, 1000]);
+    expect([for (final r in p.rungs) r.target], [3, 100, 1000, 10000]);
+  });
+
+  group('year check', () {
+    Item habit(String id, Timing t, RepeatRule r, Set<String> tags) => Item(
+      id: id,
+      kind: ItemKind.habit,
+      name: id,
+      timings: [t],
+      repeat: r,
+      startDate: civilOf(const HijriDate(1447, 12, 1)),
+      habitClass: HabitClass.worshipVoluntary,
+      tags: tags,
+    );
+    List<String> check(List<Item> items) => yearCheck([
+      for (final i in items) ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
+    ]);
+
+    test('flags a voluntary prayer at sunrise + 5 min', () {
+      final bad = check([
+        habit(
+          'sunrise_prayer',
+          const FixedTiming(
+            AnchorOffsetRef(SunriseAnchor(), Duration(minutes: 5)),
+          ),
+          const DailyRepeat(),
+          {kTagPrayer},
+        ),
+      ]);
+      expect(bad, isNotEmpty);
+      expect(bad.every((v) => v.contains('disliked time')), isTrue);
+    });
+
+    test('flags a fast due on 1 Shawwal', () {
+      final bad = check([
+        habit(
+          'first_of_month_fast',
+          const AnytimeTiming(AnytimePeriod.day),
+          const MonthlyHijriRepeat(1),
+          {kTagFast},
+        ),
+      ]);
+      expect(bad, hasLength(2));
+      expect(bad[0], contains('(1448-10-01)'));
+      expect(bad[1], contains('(1449-10-01)'));
+    });
+
+    test('passes a prayer after Isha and a fast on the 14th', () {
+      expect(
+        check([
+          habit(
+            'night_prayer',
+            const AfterEventTiming(PrayerStartAnchor(PrayerId.isha)),
+            const DailyRepeat(),
+            {kTagPrayer, kTagNight},
+          ),
+          habit(
+            'mid_month_fast',
+            const AnytimeTiming(AnytimePeriod.day),
+            const MonthlyHijriRepeat(14),
+            {kTagFast},
+          ),
+        ]),
+        isEmpty,
+      );
+    });
+  });
+}

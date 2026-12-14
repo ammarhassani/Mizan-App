@@ -1,0 +1,59 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "tasbih_after_prayer",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "prayers",
+  "floors": [1, 3, 5],
+  "ceilings": {},
+  "title": { "en": "Tasbih after the prayer", "ar": "التسبيح بعد الصلاة" },
+  "references": ["Muslim 597"],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "cumulative",
+      "target": 7,
+      "title": {
+        "en": "After one prayer a day, for a week",
+        "ar": "بعد صلاة واحدة يوميًا لمدة أسبوع"
+      },
+      "steps": [
+        { "target": 2, "title": { "en": "2 prayers", "ar": "صلاتان" } },
+        { "target": 4, "title": { "en": "4 prayers", "ar": "٤ صلوات" } },
+        { "target": 6, "title": { "en": "6 prayers", "ar": "٦ صلوات" } },
+        { "target": 7, "title": { "en": "7 prayers", "ar": "٧ صلوات" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "cumulative",
+      "target": 21,
+      "title": {
+        "en": "After three prayers a day, for a week",
+        "ar": "بعد ثلاث صلوات يوميًا لمدة أسبوع"
+      },
+      "steps": [
+        { "target": 6, "title": { "en": "6 prayers", "ar": "٦ صلوات" } },
+        { "target": 11, "title": { "en": "11 prayers", "ar": "١١ صلاة" } },
+        { "target": 16, "title": { "en": "16 prayers", "ar": "١٦ صلاة" } },
+        { "target": 21, "title": { "en": "21 prayers", "ar": "٢١ صلاة" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "cumulative",
+      "target": 35,
+      "title": {
+        "en": "After all five prayers, for a week",
+        "ar": "بعد الصلوات الخمس يوميًا لمدة أسبوع"
+      },
+      "steps": [
+        { "target": 9, "title": { "en": "9 prayers", "ar": "٩ صلوات" } },
+        { "target": 18, "title": { "en": "18 prayers", "ar": "١٨ صلاة" } },
+        { "target": 27, "title": { "en": "27 prayers", "ar": "٢٧ صلاة" } },
+        { "target": 35, "title": { "en": "35 prayers", "ar": "٣٥ صلاة" } }
+      ]
+    }
+  ]
+}

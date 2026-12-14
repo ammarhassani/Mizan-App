@@ -1,9 +1,9 @@
 # Content sources ledger
 
-Every worship reference in `assets/content/**` needs a row here. A row holds the reference (first cell, exactly as written in the content) and a link to the allowed-scholar source (binbaz.org.sa, binothaimeen.net or alifta.gov.sa). The content validator reads this table. Evidence: `2026-12-14-season-content-check.md`, `2026-12-14-rulings-check.md`.
+Every worship reference in `assets/content/**` needs a row here. A row holds the reference (first cell, exactly as written in the content) and a link to the allowed-scholar source (binbaz.org.sa, binothaimeen.net or alifta.gov.sa). The last column quotes the key sentence from the page (newer rows). Hadith numbers follow sunnah.com. The content validator reads this table. Evidence: `2026-12-14-season-content-check.md`, `2026-12-14-rulings-check.md`.
 
-| Reference | Scholar | Source |
-|---|---|---|
+| Reference | Scholar | Source | Key sentence |
+|---|---|---|---|
 | Abu Dawud 1394 | Ibn Baz, shortest time to finish the Quran | https://binbaz.org.sa/fatwas/4364/اقل-مدة-يختم-فيها-القران |
 | Bukhari 5052 | Ibn Baz, shortest time to finish the Quran | https://binbaz.org.sa/fatwas/4364/اقل-مدة-يختم-فيها-القران |
 | Bukhari 1923 | Ibn Baz, suhoor is Sunnah | https://binbaz.org.sa/fatwas/4787/فضل-اكلة-السحور |
@@ -19,5 +19,12 @@ Every worship reference in `assets/content/**` needs a row here. A row holds the
 | Quran 2:183 | Ibn Baz, fasting Ramadan | https://binbaz.org.sa/fatwas/11348/على-من-يجب-صيام-رمضان-وفضل-صيام-التطوع |
 | Quran 2:185 | Ibn Baz, fasting Ramadan | https://binbaz.org.sa/fatwas/11348/على-من-يجب-صيام-رمضان-وفضل-صيام-التطوع |
 | Quran 2:189 | Ibn Baz, the new crescent | https://binbaz.org.sa/fatwas/9004/دعاء-روية-الهلال |
-| Tirmidhi 747 | Ibn Baz, fasting Monday and Thursday | https://binbaz.org.sa/fatwas/7010/مشروعية-صيام-الاثنين-والخميس |
-| Tirmidhi 761 | Ibn Baz, the White Days | https://binbaz.org.sa/fatwas/10252/الايام-التي-يستحب-صيامها-تطوعا |
+| Tirmidhi 747 | Ibn Baz, fasting Monday and Thursday (he quotes Tirmidhi 747's wording but attributes it to Muslim) | https://binbaz.org.sa/fatwas/7010/مشروعية-صيام-الاثنين-والخميس | «ثبت عن رسول الله ﷺ أنه كان يصوم الإثنين والخميس» … «إنهما يومان تعرض فيهما الأعمال على الله، فأحب أن يعرض عملي وأنا صائم» |
+| Tirmidhi 761 | Ibn Baz, the White Days (Riyad al-Salihin lesson on this hadith) | https://binbaz.org.sa/audios/2700/400-من-حديث-اذا-صمت-من-الشهر-ثلاثا-فصم-ثلاث-عشرة | Read: «إذا صمت من الشهر ثلاثًا، فصم ثلاث عشرة، وأربع عشرة، وخمس عشرة» «رواه الترمذي وقال: حديث حسن». Ibn Baz: «وإن تيسر له أن يصوم أيام البيض فذلك أفضل» |
+| Abu Dawud 1398 | Ibn Baz, Qiyam: 10, 100 and 1,000 verses a night; he grades the hadith established (ثابت) | https://binbaz.org.sa/audios/3044/تفسير-قوله-تعالى-زين-للناس-حب-الشهوات-من-النساء-والبنين-والقناطير-المقنطرة-2 | «الحديث ثابتٌ: مَن قام بعشر آياتٍ لم يُكتب من الغافلين، ومَن قام بمئة آيةٍ كُتِبَ من القانتين، ومَن قام بألف آيةٍ كُتِبَ من المقنطَرين» … «السند الأول جيد» … «هذا إشارة إلى قيام اللَّيل» |
+| Bukhari 990 | Ibn Baz, night prayer in pairs, no upper limit (Majmu' 11/296) | https://binbaz.org.sa/fatwas/4230/حكم-صلاة-الليل-وصفتها | «صلاة الليل مثنى مثنى، فإذا خشي أحدكم الصبح صلى ركعة واحدة توتر له ما قد صلى» «متفق على صحته من حديث ابن عمر» … «وأقلها واحدة، ولا حد لأكثرها» |
+| Muslim 728 | Ibn Baz, the twelve rawatib (Riyad al-Salihin lesson) | https://binbaz.org.sa/audios/2603/352-من-باب-فضل-السنن-الراتبة-مع-الفراىض-وبيان-اقلها-واكملها-وما-بينهما | Read: «ما من عبد مسلم يصلي لله تعالى كل يوم ثنتي عشرة ركعة» (رواه مسلم). Ibn Baz: «هذه يقال لها الرواتب، يستحب أن يأتي بها المؤمن والمؤمنة مع الفرائض، أربع قبل الظهر وثنتين بعدها» |
+| Muslim 720 | Ibn Baz, Duha: two rak'ahs suffice, no upper limit (Riyad al-Salihin lesson) | https://binbaz.org.sa/audios/2616/365-من-باب-فضل-صلاة-الضحى-وبيان-اقلها-واكثرها-واوسطها | Read: «ويجزئ من ذلك ركعتان يركعهما من الضحى» (رواه مسلم). Ibn Baz: «وأقلها ركعتان وما زاد فهو خير» |
+| Quran 30:17 | Ibn Baz, the time of morning and evening adhkar | https://binbaz.org.sa/fatwas/14478/وقت-اذكار-الصباح-والمساء | «فسبحان الله حين تمسون وحين تصبحون» … «وأذكار الصباح تكون في أول النهار قبل الصبح، أو بعد صلاة الصبح، أو بعد طلوع الشمس، كله واسع» |
+| Quran 50:39 | Ibn Baz, the time of morning and evening adhkar | https://binbaz.org.sa/fatwas/14478/وقت-اذكار-الصباح-والمساء | «وسبح بحمد ربك قبل طلوع الشمس وقبل الغروب» … «إن أتى بها قبل غروب الشمس في العصر فحسن، أو بعد الغروب لا بأس» |
+| Muslim 597 | Ibn Baz, tasbih after the prayers | https://binbaz.org.sa/fatwas/11352/التسبيح-المشروع-عقب-الصلوات | «وحمد الله ثلاثًا وثلاثين، وكبر الله ثلاثًا وثلاثين، فتلك تسع وتسعون، وقال تمام المائة» … «خرجه مسلم في صحيحه» … «ويكبر أربعًا وثلاثين، هذه مائة أيضًا» |

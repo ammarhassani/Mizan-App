@@ -1,0 +1,52 @@
+import 'package:mizan_engine/mizan_engine.dart';
+
+/// Every way [items] break a worship guard on each Mizan day of Hijri years
+/// 1448–1449 in Riyadh (Umm al-Qura); empty means clean. A `prayer`-tagged
+/// (voluntary prayer) occurrence must start outside `PrayerDay.dislikedTimes`
+/// (Bukhari 586, Muslim 831) and never be untimed; a `fast`-tagged occurrence
+/// must not fall on a day [fastForbidden] marks (Eid, Tashriq).
+List<String> yearCheck(List<ItemHistory> items) {
+  initEngineTimeZones();
+  final clock = DayClock(
+    const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+    PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+  );
+  final byId = {for (final h in items) h.id: h};
+  final events = EffectiveEvents(const []);
+  final end = civilOf(const HijriDate(1450, 1, 1));
+  final out = <String>[];
+  for (
+    var d = civilOf(const HijriDate(1448, 1, 1));
+    d.compareTo(end) < 0;
+    d = d.addDays(1)
+  ) {
+    final hijri = clock.hijriDaytime(d);
+    // A Mizan day runs Fajr to Fajr, so its night can reach the next civil
+    // day's windows.
+    final disliked = [
+      ...clock.prayerDay(d).dislikedTimes,
+      ...clock.prayerDay(d.addDays(1)).dislikedTimes,
+    ];
+    for (final o in expandOccurrences(
+      d,
+      items: items,
+      clock: clock,
+      events: events,
+      weekStart: clock.settings.weekStart,
+    )) {
+      final item = byId[o.ref.id]!.at(d)!;
+      final at = '${item.id} on ${d.toIso()} (${hijri.toIso()})';
+      if (item.tags.contains(kTagFast) && fastForbidden(hijri)) {
+        out.add('$at: a fast on a forbidden day');
+      }
+      if (!item.tags.contains(kTagPrayer)) continue;
+      final s = o.start;
+      if (s == null) {
+        out.add('$at: an untimed voluntary prayer');
+      } else if (disliked.any((w) => w.contains(s))) {
+        out.add('$at: a voluntary prayer starting at $s, a disliked time');
+      }
+    }
+  }
+  return out;
+}

@@ -1,0 +1,52 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "adhkar_morning",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "sessions",
+  "floors": [3, 5, 7],
+  "ceilings": {},
+  "title": { "en": "Morning adhkar", "ar": "أذكار الصباح" },
+  "references": ["Quran 30:17", "Quran 50:39"],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 3,
+      "period": "week",
+      "title": { "en": "3 mornings in a week", "ar": "ثلاثة أيام في الأسبوع" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 morning", "ar": "يوم واحد" } },
+        { "target": 2, "title": { "en": "2 mornings", "ar": "يومان" } },
+        { "target": 3, "title": { "en": "3 mornings", "ar": "٣ أيام" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 5,
+      "period": "week",
+      "title": { "en": "5 mornings in a week", "ar": "خمسة أيام في الأسبوع" },
+      "steps": [
+        { "target": 2, "title": { "en": "2 mornings", "ar": "يومان" } },
+        { "target": 3, "title": { "en": "3 mornings", "ar": "٣ أيام" } },
+        { "target": 4, "title": { "en": "4 mornings", "ar": "٤ أيام" } },
+        { "target": 5, "title": { "en": "5 mornings", "ar": "٥ أيام" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 7,
+      "period": "week",
+      "title": { "en": "Every morning of a week", "ar": "كل أيام الأسبوع" },
+      "steps": [
+        { "target": 2, "title": { "en": "2 mornings", "ar": "يومان" } },
+        { "target": 4, "title": { "en": "4 mornings", "ar": "٤ أيام" } },
+        { "target": 6, "title": { "en": "6 mornings", "ar": "٦ أيام" } },
+        { "target": 7, "title": { "en": "7 mornings", "ar": "٧ أيام" } }
+      ]
+    }
+  ]
+}

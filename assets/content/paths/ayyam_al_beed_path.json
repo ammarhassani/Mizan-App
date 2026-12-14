@@ -1,0 +1,47 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "ayyam_al_beed_path",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "fasts",
+  "floors": [1, 2, 3],
+  "ceilings": { "maxUnitsPer": 1, "perDays": 2 },
+  "title": { "en": "The White Days fast", "ar": "صيام الأيام البيض" },
+  "references": ["Tirmidhi 761"],
+  "tags": ["fast"],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 1,
+      "period": "month",
+      "title": { "en": "One of the White Days", "ar": "يوم من الأيام البيض" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 2,
+      "period": "month",
+      "title": { "en": "Two of the White Days", "ar": "يومان من الأيام البيض" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 3,
+      "period": "month",
+      "title": { "en": "All three White Days", "ar": "الأيام البيض الثلاثة" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } },
+        { "target": 3, "title": { "en": "3 fasts", "ar": "٣ أيام" } }
+      ]
+    }
+  ]
+}

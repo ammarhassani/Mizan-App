@@ -1,0 +1,50 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "duha",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "rakahs",
+  "floors": [2, 4, 8],
+  "ceilings": {},
+  "title": { "en": "Duha prayer", "ar": "صلاة الضحى" },
+  "references": ["Muslim 720"],
+  "tags": ["prayer"],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "cumulative",
+      "target": 14,
+      "title": { "en": "2 a day for a week", "ar": "ركعتان يوميًا لمدة أسبوع" },
+      "steps": [
+        { "target": 4, "title": { "en": "4 rak'ahs", "ar": "٤ ركعات" } },
+        { "target": 7, "title": { "en": "7 rak'ahs", "ar": "٧ ركعات" } },
+        { "target": 11, "title": { "en": "11 rak'ahs", "ar": "١١ ركعة" } },
+        { "target": 14, "title": { "en": "14 rak'ahs", "ar": "١٤ ركعة" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "cumulative",
+      "target": 28,
+      "title": { "en": "4 a day for a week", "ar": "٤ ركعات يوميًا لمدة أسبوع" },
+      "steps": [
+        { "target": 7, "title": { "en": "7 rak'ahs", "ar": "٧ ركعات" } },
+        { "target": 14, "title": { "en": "14 rak'ahs", "ar": "١٤ ركعة" } },
+        { "target": 21, "title": { "en": "21 rak'ahs", "ar": "٢١ ركعة" } },
+        { "target": 28, "title": { "en": "28 rak'ahs", "ar": "٢٨ ركعة" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "cumulative",
+      "target": 56,
+      "title": { "en": "8 a day for a week", "ar": "٨ ركعات يوميًا لمدة أسبوع" },
+      "steps": [
+        { "target": 14, "title": { "en": "14 rak'ahs", "ar": "١٤ ركعة" } },
+        { "target": 28, "title": { "en": "28 rak'ahs", "ar": "٢٨ ركعة" } },
+        { "target": 42, "title": { "en": "42 rak'ahs", "ar": "٤٢ ركعة" } },
+        { "target": 56, "title": { "en": "56 rak'ahs", "ar": "٥٦ ركعة" } }
+      ]
+    }
+  ]
+}

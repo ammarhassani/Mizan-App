@@ -1,0 +1,64 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "fast_mon_thu",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "fasts",
+  "floors": [1, 2],
+  "ceilings": { "maxUnitsPer": 1, "perDays": 2 },
+  "title": { "en": "Monday and Thursday fasts", "ar": "صيام الاثنين والخميس" },
+  "references": ["Tirmidhi 747"],
+  "tags": ["fast"],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 2,
+      "period": "month",
+      "title": { "en": "2 fasts in a month", "ar": "صيام يومين في الشهر" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 4,
+      "period": "month",
+      "title": { "en": "4 fasts in a month", "ar": "صيام ٤ أيام في الشهر" },
+      "steps": [
+        { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } },
+        { "target": 3, "title": { "en": "3 fasts", "ar": "٣ أيام" } },
+        { "target": 4, "title": { "en": "4 fasts", "ar": "٤ أيام" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 6,
+      "period": "month",
+      "title": { "en": "6 fasts in a month", "ar": "صيام ٦ أيام في الشهر" },
+      "steps": [
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } },
+        { "target": 3, "title": { "en": "3 fasts", "ar": "٣ أيام" } },
+        { "target": 5, "title": { "en": "5 fasts", "ar": "٥ أيام" } },
+        { "target": 6, "title": { "en": "6 fasts", "ar": "٦ أيام" } }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "frequency",
+      "target": 8,
+      "period": "month",
+      "title": { "en": "8 fasts in a month", "ar": "صيام ٨ أيام في الشهر" },
+      "steps": [
+        { "target": 2, "title": { "en": "2 fasts", "ar": "يومان" } },
+        { "target": 4, "title": { "en": "4 fasts", "ar": "٤ أيام" } },
+        { "target": 6, "title": { "en": "6 fasts", "ar": "٦ أيام" } },
+        { "target": 8, "title": { "en": "8 fasts", "ar": "٨ أيام" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "x-review": ["scholar", "native-arabic"],
+  "id": "rawatib",
+  "version": 1,
+  "habitClass": "worshipVoluntary",
+  "unit": "rakahs",
+  "floors": [2, 6, 12],
+  "ceilings": { "maxDailyAmount": 12 },
+  "title": { "en": "The Sunnah prayers (rawatib)", "ar": "السنن الرواتب" },
+  "references": ["Muslim 728"],
+  "tags": ["prayer"],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "cumulative",
+      "target": 14,
+      "title": { "en": "2 a day for a week", "ar": "ركعتان يوميًا لمدة أسبوع" },
+      "steps": [
+        { "target": 4, "title": { "en": "4 rak'ahs", "ar": "٤ ركعات" } },
+        { "target": 7, "title": { "en": "7 rak'ahs", "ar": "٧ ركعات" } },
+        { "target": 11, "title": { "en": "11 rak'ahs", "ar": "١١ ركعة" } },
+        { "target": 14, "title": { "en": "14 rak'ahs", "ar": "١٤ ركعة" } }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "cumulative",
+      "target": 42,
+      "title": { "en": "6 a day for a week", "ar": "٦ ركعات يوميًا لمدة أسبوع" },
+      "steps": [
+        { "target": 11, "title": { "en": "11 rak'ahs", "ar": "١١ ركعة" } },
+        { "target": 21, "title": { "en": "21 rak'ahs", "ar": "٢١ ركعة" } },
+        { "target": 32, "title": { "en": "32 rak'ahs", "ar": "٣٢ ركعة" } },
+        { "target": 42, "title": { "en": "42 rak'ahs", "ar": "٤٢ ركعة" } }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "cumulative",
+      "target": 84,
+      "title": {
+        "en": "All 12 a day for a week",
+        "ar": "الرواتب كاملةً يوميًا لمدة أسبوع"
+      },
+      "steps": [
+        { "target": 21, "title": { "en": "21 rak'ahs", "ar": "٢١ ركعة" } },
+        { "target": 42, "title": { "en": "42 rak'ahs", "ar": "٤٢ ركعة" } },
+        { "target": 63, "title": { "en": "63 rak'ahs", "ar": "٦٣ ركعة" } },
+        { "target": 84, "title": { "en": "84 rak'ahs", "ar": "٨٤ ركعة" } }
+      ]
+    }
+  ]
+}
