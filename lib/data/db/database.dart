@@ -1,0 +1,119 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
+
+part 'database.g.dart';
+
+/// Item definitions, one row per revision; `json` is the engine's Item.toJson.
+class ItemRevisions extends Table {
+  TextColumn get itemId => text()();
+  IntColumn get revision => integer()();
+  TextColumn get effectiveFrom => text()(); // ISO Mizan day
+  TextColumn get json => text()();
+  IntColumn get createdAtUtc => integer()();
+
+  @override
+  Set<Column> get primaryKey => {itemId, revision};
+}
+
+/// Append-only log. `occurredAtUtc` is microseconds since epoch (lossless).
+@TableIndex(name: 'events_day', columns: {#mizanDay})
+@TableIndex(name: 'events_ref_day', columns: {#refKey, #mizanDay})
+@TableIndex(name: 'events_occurrence', columns: {#occurrenceKey})
+class Events extends Table {
+  TextColumn get id => text()();
+  IntColumn get occurredAtUtc => integer()();
+  TextColumn get mizanDay => text()();
+  TextColumn get hijri => text()();
+  TextColumn get tzName => text()();
+  TextColumn get refKey => text()();
+  TextColumn get occurrenceKey => text().nullable()();
+  TextColumn get kind => text()();
+  RealColumn get amount => real().nullable()();
+  TextColumn get payload => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class PathEnrollments extends Table {
+  TextColumn get itemId => text()();
+  TextColumn get pathId => text()();
+  IntColumn get contentVersion => integer()();
+  RealColumn get floor => real()();
+  TextColumn get startedOn => text()();
+
+  @override
+  Set<Column> get primaryKey => {itemId};
+}
+
+class SettingsKv extends Table {
+  TextColumn get key => text()();
+  TextColumn get json => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+const mizanSchemaVersion = 1; // keep in step with MizanDatabase.schemaVersion
+
+@DriftDatabase(tables: [ItemRevisions, Events, PathEnrollments, SettingsKv])
+class MizanDatabase extends _$MizanDatabase {
+  MizanDatabase(super.e);
+
+  MizanDatabase.forTesting(super.e);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await customStatement(
+        "CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN "
+        "SELECT RAISE(ABORT, 'events are append-only'); END;",
+      );
+    },
+  );
+}
+
+/// Copies [db] to a sibling `<name>.bak-v<from>` before a migration.
+/// Does nothing for a brand-new file (`from == 0`) or when not upgrading.
+Future<void> backupBeforeMigration(File db, int from, int to) async {
+  if (from == 0 || from >= to) return;
+  await db.copy('${db.path}.bak-v$from');
+}
+
+/// Reads `PRAGMA user_version` of an existing sqlite file.
+int readUserVersion(File db) {
+  final conn = sqlite.sqlite3.open(db.path, mode: sqlite.OpenMode.readOnly);
+  try {
+    return conn.select('PRAGMA user_version').first.values.first as int;
+  } finally {
+    conn.close();
+  }
+}
+
+/// Opens `mizan.sqlite` in the application support directory, backing it up
+/// first if the schema is about to be migrated.
+Future<MizanDatabase> openMizanDatabase() async {
+  final dir = await getApplicationSupportDirectory();
+  final file = File('${dir.path}/mizan.sqlite');
+  if (file.existsSync()) {
+    await backupBeforeMigration(
+      file,
+      readUserVersion(file),
+      mizanSchemaVersion,
+    );
+  }
+  return MizanDatabase(
+    driftDatabase(
+      name: 'mizan',
+      native: DriftNativeOptions(databasePath: () async => file.path),
+    ),
+  );
+}
