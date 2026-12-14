@@ -28,6 +28,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String taskUpcoming(String name) {
+    return 'Coming up: $name';
+  }
+
+  @override
+  String adhanNow(String prayer) {
+    return 'Time for $prayer';
+  }
+
+  @override
+  String axiomStarting(String name) {
+    return '$name is starting';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
   String endCardUntil(String prayer, String time) {
     return 'That is all until $prayer at $time.';
   }

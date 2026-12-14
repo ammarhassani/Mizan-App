@@ -10,10 +10,14 @@ import '../data/db/database.dart';
 import '../data/repos/event_log.dart';
 import '../data/repos/item_repository.dart';
 import '../data/repos/settings_repository.dart';
+import '../services/flutter_notification_platform.dart';
 import '../services/location_service.dart';
+import '../services/notification_service.dart';
 import 'clock.dart';
 import 'day_context_loader.dart';
 import 'event_cache.dart';
+import 'now_controller.dart';
+import 'notification_scheduler.dart';
 
 /// No location saved yet: onboarding (plan 04) runs first.
 class SetupRequired implements Exception {
@@ -109,9 +113,36 @@ class DeviceTimeZone extends AsyncNotifier<String> {
           .read(locationServiceProvider)
           .refreshOnResume(ref.read(settingsRepositoryProvider)),
     );
+    unawaited(ref.read(notificationSchedulerProvider).runNow());
   }
 }
 
 final deviceTimeZoneProvider = AsyncNotifierProvider<DeviceTimeZone, String>(
   DeviceTimeZone.new,
 );
+
+final notificationPlatformProvider = Provider<NotificationPlatform>(
+  (ref) => FlutterNotificationPlatform(),
+);
+
+final notificationServiceProvider = Provider(
+  (ref) => NotificationService(
+    platform: ref.watch(notificationPlatformProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    loadDay: () => ref.read(dayContextLoaderProvider.future),
+    logActions: () => ref.read(logActionsProvider.future),
+  ),
+);
+
+/// Reschedules on start and on any items/events/settings change (the loader
+/// rebuilds on all three); [DeviceTimeZone.onResume] runs it on resume.
+final notificationSchedulerProvider = Provider((ref) {
+  final s = NotificationScheduler(
+    ref.watch(notificationServiceProvider),
+    ref.watch(clockProvider),
+  );
+  ref.onDispose(s.dispose);
+  ref.listen(dayContextLoaderProvider, (_, _) => s.schedule());
+  s.schedule();
+  return s;
+});

@@ -32,6 +32,24 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String taskUpcoming(String name) {
+    return 'قادم: $name';
+  }
+
+  @override
+  String adhanNow(String prayer) {
+    return 'حان وقت $prayer';
+  }
+
+  @override
+  String axiomStarting(String name) {
+    return 'يبدأ الآن: $name';
+  }
+
+  @override
+  String get done => 'تم';
+
+  @override
   String endCardUntil(String prayer, String time) {
     return 'هذا كل شيء حتى $prayer في $time.';
   }

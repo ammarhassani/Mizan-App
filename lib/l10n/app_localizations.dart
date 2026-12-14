@@ -116,6 +116,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} reminder} other{{count} reminders}}'**
   String digestTitle(int count);
 
+  /// Notification for a timed task.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up: {name}'**
+  String taskUpcoming(String name);
+
+  /// Adhan notification text.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for {prayer}'**
+  String adhanNow(String prayer);
+
+  /// Notification when a fixed block of the day starts.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is starting'**
+  String axiomStarting(String name);
+
+  /// Notification action: mark done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
   /// End of the Now queue; the list always ends.
   ///
   /// In en, this message translates to:
