@@ -1,10 +1,15 @@
 import 'package:mizan_engine/mizan_engine.dart';
 
+/// The two rak'ahs of Fajr: prayed after dawn, before the obligatory prayer
+/// (Muslim 723), the one voluntary prayer allowed in [Fajr, sunrise) (R8).
+const kTagFajrSunnah = 'fajr_sunnah';
+
 /// Every way [items] break a worship guard on each Mizan day of Hijri years
 /// 1448–1449 in Riyadh (Umm al-Qura); empty means clean. A `prayer`-tagged
 /// (voluntary prayer) occurrence must start outside `PrayerDay.dislikedTimes`
-/// (Bukhari 586, Muslim 831) and never be untimed; a `fast`-tagged occurrence
-/// must not fall on a day [fastForbidden] marks (Eid, Tashriq).
+/// (Bukhari 586, Muslim 831), except a [kTagFajrSunnah] one in [Fajr,
+/// sunrise), and never be untimed; a `fast`-tagged occurrence must not fall
+/// on a day [fastForbidden] marks (Eid, Tashriq).
 List<String> yearCheck(List<ItemHistory> items) {
   initEngineTimeZones();
   final clock = DayClock(
@@ -21,10 +26,12 @@ List<String> yearCheck(List<ItemHistory> items) {
     d = d.addDays(1)
   ) {
     final hijri = clock.hijriDaytime(d);
+    final pd = clock.prayerDay(d);
+    final dawn = TimeWindow(pd.start[PrayerId.fajr]!, pd.sunrise);
     // A Mizan day runs Fajr to Fajr, so its night can reach the next civil
     // day's windows.
     final disliked = [
-      ...clock.prayerDay(d).dislikedTimes,
+      ...pd.dislikedTimes,
       ...clock.prayerDay(d.addDays(1)).dislikedTimes,
     ];
     for (final o in expandOccurrences(
@@ -43,7 +50,8 @@ List<String> yearCheck(List<ItemHistory> items) {
       final s = o.start;
       if (s == null) {
         out.add('$at: an untimed voluntary prayer');
-      } else if (disliked.any((w) => w.contains(s))) {
+      } else if (disliked.any((w) => w.contains(s)) &&
+          !(item.tags.contains(kTagFajrSunnah) && dawn.contains(s))) {
         out.add('$at: a voluntary prayer starting at $s, a disliked time');
       }
     }

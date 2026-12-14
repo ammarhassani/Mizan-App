@@ -24,8 +24,8 @@ final class StepDef {
 }
 
 /// A milestone. [RungMeasure.frequency] counts credited days inside one
-/// calendar [period] (week or month); [RungMeasure.cumulative] sums amounts
-/// since the rung started.
+/// calendar [period] (week, Gregorian month or Hijri month);
+/// [RungMeasure.cumulative] sums amounts since the rung started.
 final class RungDef {
   final String id;
   final RungMeasure measure;
@@ -207,14 +207,17 @@ final class PathDef {
         errors.add('rung ${r.id}: steps must ascend to the rung target');
       }
       if (r.measure != RungMeasure.frequency) continue;
-      // ponytail: a month is 30 days here, so Dawud's fast caps at 15.
+      // ponytail: a month (either calendar) is 30 days here, so Dawud's fast
+      // caps at 15.
       final days = switch (r.period) {
         NaturalUnit.week => 7,
-        NaturalUnit.month => 30,
+        NaturalUnit.month || NaturalUnit.hijriMonth => 30,
         _ => null,
       };
       if (days == null) {
-        errors.add('rung ${r.id}: frequency needs a week or month period');
+        errors.add(
+          'rung ${r.id}: frequency needs a week, month or hijriMonth period',
+        );
       } else if (maxUnitsPer != null &&
           perDays != null &&
           r.target > days * maxUnitsPer / perDays) {

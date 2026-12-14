@@ -14,7 +14,7 @@
       "id": "r0",
       "measure": "frequency",
       "target": 1,
-      "period": "month",
+      "period": "hijriMonth",
       "title": { "en": "One of the White Days", "ar": "يوم من الأيام البيض" },
       "steps": [
         { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } }
@@ -24,7 +24,7 @@
       "id": "r1",
       "measure": "frequency",
       "target": 2,
-      "period": "month",
+      "period": "hijriMonth",
       "title": { "en": "Two of the White Days", "ar": "يومان من الأيام البيض" },
       "steps": [
         { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },
@@ -35,7 +35,7 @@
       "id": "r2",
       "measure": "frequency",
       "target": 3,
-      "period": "month",
+      "period": "hijriMonth",
       "title": { "en": "All three White Days", "ar": "الأيام البيض الثلاثة" },
       "steps": [
         { "target": 1, "title": { "en": "1 fast", "ar": "يوم واحد" } },

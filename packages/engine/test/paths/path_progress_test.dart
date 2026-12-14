@@ -248,6 +248,21 @@ void main() {
       expect(p(3), at(1, 0, 9));
     });
 
+    test('White Days across a Gregorian month end still complete (R6)', () {
+      final beed = PathDef.fromJson(seedJson('ayyam_al_beed_path'));
+      final fast = one(item('beed', start: const CivilDate(2026, 4, 1)));
+      final e = enroll(beed, 'beed', const CivilDate(2026, 4, 20));
+      // 13–15 Dhu al-Qa'dah 1447 fall on 30 April and 1–2 May 2026.
+      final evs = [
+        for (final h in [13, 14, 15])
+          log('beed', civilOf(HijriDate(1447, 11, h))),
+      ];
+      expect(
+        progress(beed, e, fast, evs, const CivilDate(2026, 5, 2)),
+        at(2, 3, 3, complete: true),
+      );
+    });
+
     test('all rungs done: complete', () {
       final wird = one(item('wird'));
       final e = enroll(quran, 'wird', const CivilDate(2026, 12, 1));

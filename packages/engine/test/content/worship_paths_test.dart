@@ -48,6 +48,19 @@ void main() {
     expect(p.ceilings.allows(13), isFalse);
   });
 
+  test('the White Days count per Hijri month (R6)', () {
+    expect(load('ayyam_al_beed_path').rungs.map((r) => r.period).toSet(), {
+      NaturalUnit.hijriMonth,
+    });
+  });
+
+  test('tasbih cites both forms: 33/33/34 and 33×3 + tahlil (R7)', () {
+    expect(load('tasbih_after_prayer').references, [
+      'Muslim 596',
+      'Muslim 597',
+    ]);
+  });
+
   test('qiyam climbs 2 rak\'ahs, then 10, 100 and 1,000 verses '
       '(Abu Dawud 1398)', () {
     final p = load('qiyam');
@@ -98,6 +111,52 @@ void main() {
       expect(bad, hasLength(2));
       expect(bad[0], contains('(1448-10-01)'));
       expect(bad[1], contains('(1449-10-01)'));
+    });
+
+    // R8: the Fajr Sunnah is prayed after dawn, before the obligatory prayer
+    // (Muslim 723), so it alone may start in [Fajr, sunrise).
+    Item atFajr(
+      String id,
+      Set<String> tags, {
+      AnchorRef anchor = const PrayerStartAnchor(PrayerId.fajr),
+      int minutes = 10,
+    }) => habit(
+      id,
+      FixedTiming(AnchorOffsetRef(anchor, Duration(minutes: minutes))),
+      const DailyRepeat(),
+      tags,
+    );
+
+    test('flags an untagged prayer at Fajr + 10 min', () {
+      expect(
+        check([
+          atFajr('dawn_prayer', {kTagPrayer}),
+        ]),
+        isNotEmpty,
+      );
+    });
+
+    test('passes the Fajr Sunnah at Fajr + 10 min', () {
+      expect(
+        check([
+          atFajr('fajr_sunnah', {kTagPrayer, kTagFajrSunnah}),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('flags the Fajr Sunnah at sunrise + 5 min', () {
+      expect(
+        check([
+          atFajr(
+            'fajr_sunnah',
+            {kTagPrayer, kTagFajrSunnah},
+            anchor: const SunriseAnchor(),
+            minutes: 5,
+          ),
+        ]),
+        isNotEmpty,
+      );
     });
 
     test('passes a prayer after Isha and a fast on the 14th', () {

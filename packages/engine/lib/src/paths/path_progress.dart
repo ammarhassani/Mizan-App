@@ -66,7 +66,8 @@ final class PathProgress {
 /// Rung 0 counts real history from `startedOn − kHeadStartLookbackDays`; each
 /// later rung starts the day after the previous one completes. Frequency
 /// rungs count credited days of [item] in the whole current calendar period
-/// (never before the lookback), but complete only from their start day;
+/// (week, Gregorian month or Hijri month from its daytime day 1; never
+/// before the lookback), but complete only from their start day;
 /// cumulative rungs sum `done` (no amount = the floor in force that day),
 /// `partial` and `amountAdded` amounts since their start, plus the previous
 /// cumulative rung's excess. Steps reached are never lost within a rung.
@@ -105,6 +106,7 @@ PathProgress pathProgress(
   double periodCount(NaturalUnit? unit, CivilDate d) {
     final p = switch (unit) {
       NaturalUnit.week => weekStartOf(d, weekStart),
+      NaturalUnit.hijriMonth => d.addDays(1 - clock.hijriDaytime(d).day),
       _ => CivilDate(d.year, d.month, 1),
     };
     final from = p.compareTo(lookback) < 0 ? lookback : p;

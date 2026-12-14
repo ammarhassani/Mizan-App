@@ -165,6 +165,32 @@ void main() {
     expect(errs(seedJson('gym_visits')), isEmpty);
   });
 
+  test(
+    'frequency rungs may count per Hijri month, under the same cap (R6)',
+    () {
+      Map<String, Object?> hijri(num target) {
+        final j = {
+          ...seedJson('gym_visits'),
+          'ceilings': {'maxUnitsPer': 1, 'perDays': 2},
+        };
+        final last = (j['rungs'] as List).last;
+        last['period'] = 'hijriMonth';
+        last['target'] = target;
+        (last['steps'] as List).last['target'] = target;
+        return j;
+      }
+
+      expect(PathDef.fromJson(hijri(15)).validate(), isEmpty);
+      expect(
+        PathDef.fromJson(hijri(16)).validate(),
+        contains(contains('ceiling')),
+      );
+      final day = seedJson('gym_visits');
+      (day['rungs'] as List).first['period'] = 'day';
+      expect(PathDef.fromJson(day).validate(), contains(contains('period')));
+    },
+  );
+
   test('unknown enum names throw FormatException', () {
     expect(
       () => PathDef.fromJson(seedJson('quran_wird')..['habitClass'] = 'fard'),
