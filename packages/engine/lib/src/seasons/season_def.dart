@@ -60,6 +60,10 @@ final class SeasonCardDef {
   final SeasonLayer layer;
   final SeasonTrigger trigger;
   final bool isFast, night, scholarsDiffer;
+
+  /// A day card that closes at Maghrib, not the next Fajr (D4: Kahf is
+  /// read on Friday daytime only).
+  final bool untilMaghrib;
   final int? maxCompletionsInWindow;
   final Map<String, String> title;
   final Map<String, String>? body;
@@ -76,6 +80,7 @@ final class SeasonCardDef {
     this.isFast = false,
     this.night = false,
     this.scholarsDiffer = false,
+    this.untilMaghrib = false,
     this.maxCompletionsInWindow,
     this.title = const {},
     this.body,
@@ -90,6 +95,7 @@ final class SeasonCardDef {
     'isFast',
     'night',
     'scholarsDiffer',
+    'untilMaghrib',
     'maxCompletionsInWindow',
     'title',
     'body',
@@ -106,6 +112,7 @@ final class SeasonCardDef {
     isFast: _required(j, 'isFast'),
     night: _required(j, 'night'),
     scholarsDiffer: j['scholarsDiffer'] as bool? ?? false,
+    untilMaghrib: j['untilMaghrib'] as bool? ?? false,
     maxCompletionsInWindow: j['maxCompletionsInWindow'] as int?,
     title: _map(j['title']),
     body: j['body'] == null ? null : _map(j['body']),
@@ -135,6 +142,9 @@ final class SeasonPack {
         errors.add('${c.id}: needs en and ar titles');
       }
       if (c.references.isEmpty) errors.add('${c.id}: needs references');
+      if (c.night && c.untilMaghrib) {
+        errors.add('${c.id}: a night card starts at Maghrib');
+      }
     }
     return errors;
   }

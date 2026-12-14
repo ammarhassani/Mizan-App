@@ -1,5 +1,5 @@
 [
-  {"id":"kahf_friday","layer":"weekly","trigger":{"type":"weekday","weekday":5},"isFast":false,"night":false,"scholarsDiffer":false,
+  {"id":"kahf_friday","layer":"weekly","trigger":{"type":"weekday","weekday":5},"isFast":false,"night":false,"scholarsDiffer":false,"untilMaghrib":true,
    "tags":["quran"],
    "title":{"en":"Read Surat al-Kahf","ar":"قراءة سورة الكهف"},"references":["Sahih al-Jami 6470"],"x-review":"scholar"},
   {"id":"fast_monday","layer":"weekly","trigger":{"type":"weekday","weekday":1},"isFast":true,"night":false,"scholarsDiffer":false,

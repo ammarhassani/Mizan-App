@@ -179,6 +179,38 @@ void main() {
     });
   });
 
+  test('kahf_friday runs from Friday Fajr to Friday Maghrib (D4)', () {
+    const fri = CivilDate(2026, 12, 18);
+    final pd = clock.prayerDay(fri);
+    final kahf = cards(fri).singleWhere((c) => c.defId == 'kahf_friday');
+    expect(kahf.visibleFrom, pd.start[PrayerId.fajr]);
+    expect(kahf.visibleUntil, pd.start[PrayerId.maghrib]);
+    // Never from Thursday night.
+    expect(ids(cards(fri.addDays(-1))), isNot(contains('kahf_friday')));
+    // Other day cards still run to the next Fajr.
+    final fast = cards(
+      const CivilDate(2026, 12, 14),
+    ).singleWhere((c) => c.defId == 'fast_monday');
+    expect(
+      fast.visibleUntil,
+      clock.prayerDay(const CivilDate(2026, 12, 14)).nextFajr,
+    );
+  });
+
+  test('a Maghrib end is a day card\'s only (D4)', () {
+    SeasonCardDef def({bool night = false}) => SeasonCardDef(
+      id: 'k',
+      layer: SeasonLayer.weekly,
+      trigger: const WeekdayTrigger(DateTime.friday),
+      night: night,
+      untilMaghrib: true,
+      title: const {'en': 'a', 'ar': 'b'},
+      references: const ['x'],
+    );
+    expect(SeasonPack([def()]).validate(), isEmpty);
+    expect(SeasonPack([def(night: true)]).validate(), isNotEmpty);
+  });
+
   test('excused hides kahf_friday only when Quran is set aside (R81)', () {
     const fri = CivilDate(2026, 12, 18);
     expect(fri.weekday, DateTime.friday);
@@ -264,6 +296,11 @@ void main() {
       'x-review': 'scholar',
     };
     expect(SeasonCardDef.fromJson(j()).id, 'k');
+    expect(SeasonCardDef.fromJson(j()).untilMaghrib, isFalse);
+    expect(
+      SeasonCardDef.fromJson(j()..['untilMaghrib'] = true).untilMaghrib,
+      isTrue,
+    );
     expect(
       () => SeasonCardDef.fromJson(j()..['isfast'] = true),
       throwsFormatException,

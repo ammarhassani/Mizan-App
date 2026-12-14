@@ -98,7 +98,9 @@ List<SeasonCard> seasonCardsFor(
         visibleFrom: c.night
             ? pd.start[PrayerId.maghrib]!
             : pd.start[PrayerId.fajr]!,
-        visibleUntil: pd.nextFajr,
+        visibleUntil: c.untilMaghrib
+            ? pd.start[PrayerId.maghrib]!
+            : pd.nextFajr,
         isFast: c.isFast,
         optional: optional,
         scholarsDiffer: c.scholarsDiffer,
