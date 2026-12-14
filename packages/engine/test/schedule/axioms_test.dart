@@ -49,6 +49,7 @@ void main() {
       clock: clock,
       events: EffectiveEvents(events),
       coveredBySick: sick,
+      weekStart: DateTime.saturday,
       travelling: travelling,
     );
   }

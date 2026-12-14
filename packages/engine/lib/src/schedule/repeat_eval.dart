@@ -86,7 +86,7 @@ bool _due(
       _creditedIn(
             creditedDays(h, events, clock),
             period == RepeatPeriod.week
-                ? d.addDays(-((d.weekday - weekStart) % 7))
+                ? weekStartOf(d, weekStart)
                 : CivilDate(d.year, d.month, 1),
             d,
           ) <

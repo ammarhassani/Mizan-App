@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 final day = CivilDate(2026, 12, 14);
 final ref = ItemRef.item('a');
@@ -82,6 +83,46 @@ void main() {
     );
   });
 
+  test('a stamped event equals itself decoded from a JSON string (R85)', () {
+    initEngineTimeZones();
+    final rz = tz.getLocation('Asia/Riyadh');
+    final clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+    final e = clock.stamp(
+      id: 'x',
+      at: tz.TZDateTime(rz, 2026, 12, 14, 9),
+      ref: ItemRef.item('q'),
+      kind: EventKind.amountAdded,
+      amount: 2,
+      payload: {
+        'added': ['a'],
+        'n': 1.5,
+      },
+    );
+    final back = LogEvent.fromJson(
+      jsonDecode(jsonEncode(e.toJson())) as Map<String, Object?>,
+    );
+    expect(e.occurredAtUtc, isNot(isA<tz.TZDateTime>()));
+    expect(back == e && e == back, isTrue);
+    expect(back.hashCode, e.hashCode);
+
+    final zoned = StatePeriod(
+      type: StateType.sick,
+      startUtc: tz.TZDateTime(rz, 2026, 12, 14, 9),
+      endUtc: tz.TZDateTime(rz, 2026, 12, 15, 9),
+    );
+    final plain = StatePeriod(
+      type: StateType.sick,
+      startUtc: DateTime.utc(2026, 12, 14, 6),
+      endUtc: DateTime.utc(2026, 12, 15, 6),
+    );
+    expect(zoned.startUtc, isNot(isA<tz.TZDateTime>()));
+    expect(zoned == plain && plain == zoned, isTrue);
+    expect(zoned.hashCode, plain.hashCode);
+  });
+
   group('EffectiveEvents', () {
     test('(a) undo removes target', () {
       final e = EffectiveEvents([
@@ -128,6 +169,8 @@ void main() {
       expect(ids(e.forRef(other)), ['4']);
       expect(ids(e.onDay(day)), ['1', '2', '3', '4']);
       expect(e.onDay(CivilDate(2026, 12, 15)), isEmpty);
+      expect(e.forRef(ItemRef.item('none')), isEmpty);
+      expect(e.forOccurrence('none'), isEmpty);
     });
 
     test('same timestamp resolves by id', () {

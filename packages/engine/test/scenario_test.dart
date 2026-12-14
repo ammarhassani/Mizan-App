@@ -102,7 +102,6 @@ void main() {
     items: histories,
     events: EffectiveEvents(events),
     seasons: const SeasonPack([]),
-    settings: clock.settings,
   );
 
   Consistency gymOn(CivilDate today, List<LogEvent> events) => consistencyFor(
@@ -168,6 +167,7 @@ void main() {
       clock: clock,
       events: e,
       coveredBySick: sickIds,
+      weekStart: clock.settings.weekStart,
     );
     expect(day.segments, isEmpty);
     expect(buildNowQueue(t(16, 12), ctx(d3, events)).banner, isNull);

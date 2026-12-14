@@ -126,7 +126,6 @@ void main() {
       },
       events: EffectiveEvents(events),
       seasons: seasons,
-      settings: settings ?? clock.settings,
     ),
   );
   List<String> refs(NowQueue q) => [for (final c in q.cards) c.ref.key];
@@ -589,23 +588,9 @@ void main() {
     expect(q.todaysList.openCount, 0);
   });
 
-  test('the context must be for the Mizan day of now, with one settings', () {
+  test('the context must be for the Mizan day of now', () {
     // 04:00 on the 14th is still the 13th's Mizan day.
     expect(() => queue(t(14, 4), day: d), throwsA(isA<AssertionError>()));
-    expect(
-      () => buildNowQueue(
-        t(14, 9),
-        DayContext(
-          clock: clock,
-          mizanDay: d,
-          items: const {},
-          events: EffectiveEvents(const []),
-          seasons: const SeasonPack([]),
-          settings: clock.settings.copyWith(logPrayers: false),
-        ),
-      ),
-      throwsA(isA<AssertionError>()),
-    );
   });
 
   test('a prayer break is still work: other cards wait or drop (R56)', () {

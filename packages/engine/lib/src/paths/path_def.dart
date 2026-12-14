@@ -8,6 +8,14 @@ T _enum<T extends Enum>(List<T> values, Object? name) =>
 
 Map<String, String> _title(Object? j) => Map<String, String>.from(j as Map);
 
+/// Scholar-reviewed content: a misspelt key must fail, not vanish (R89).
+Map _strict(Object? j, Set<String> keys) {
+  final m = j as Map;
+  final extra = m.keys.where((k) => k != 'x-review' && !keys.contains(k));
+  if (extra.isNotEmpty) throw FormatException('Unknown keys $extra', m);
+  return m;
+}
+
 /// A sub-milestone; [title] keys `en`, `ar`.
 final class StepDef {
   final double target;
@@ -75,8 +83,25 @@ final class PathDef {
     this.tags = const {},
   });
 
+  /// Throws [FormatException] on an unknown key (`x-review` aside).
   static PathDef fromJson(Map<String, Object?> j) {
-    final c = (j['ceilings'] as Map?) ?? const {};
+    _strict(j, const {
+      'id',
+      'version',
+      'habitClass',
+      'unit',
+      'floors',
+      'ceilings',
+      'title',
+      'references',
+      'tags',
+      'rungs',
+    });
+    final c = _strict(j['ceilings'] ?? const {}, const {
+      'maxDailyAmount',
+      'maxUnitsPer',
+      'perDays',
+    });
     return PathDef(
       id: j['id'] as String,
       version: j['version'] as int,
@@ -84,7 +109,16 @@ final class PathDef {
       unit: j['unit'] as String,
       floors: [for (final f in j['floors'] as List) (f as num).toDouble()],
       rungs: [
-        for (final r in (j['rungs'] as List).cast<Map>())
+        for (final r in (j['rungs'] as List).map(
+          (r) => _strict(r, const {
+            'id',
+            'measure',
+            'target',
+            'period',
+            'steps',
+            'title',
+          }),
+        ))
           RungDef(
             id: r['id'] as String,
             measure: _enum(RungMeasure.values, r['measure']),
@@ -93,7 +127,9 @@ final class PathDef {
                 ? null
                 : _enum(NaturalUnit.values, r['period']),
             steps: [
-              for (final s in (r['steps'] as List).cast<Map>())
+              for (final s in (r['steps'] as List).map(
+                (s) => _strict(s, const {'target', 'title'}),
+              ))
                 StepDef(
                   target: (s['target'] as num).toDouble(),
                   title: _title(s['title']),
@@ -112,6 +148,35 @@ final class PathDef {
       tags: (j['tags'] as List).cast<String>().toSet(),
     );
   }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'version': version,
+    'habitClass': habitClass.name,
+    'unit': unit,
+    'floors': floors,
+    'ceilings': {
+      'maxDailyAmount': ?ceilings.maxDailyAmount,
+      'maxUnitsPer': ?ceilings.maxUnitsPer,
+      'perDays': ?ceilings.perDays,
+    },
+    'title': title,
+    'references': references,
+    'tags': tags.toList()..sort(),
+    'rungs': [
+      for (final r in rungs)
+        {
+          'id': r.id,
+          'measure': r.measure.name,
+          'target': r.target,
+          'period': r.period?.name,
+          'title': r.title,
+          'steps': [
+            for (final s in r.steps) {'target': s.target, 'title': s.title},
+          ],
+        },
+    ],
+  };
 
   /// One message per broken rule; empty means valid.
   List<String> validate() {
@@ -158,6 +223,11 @@ final class PathDef {
     }
     if (habitClass == HabitClass.worshipVoluntary) {
       if (references.isEmpty) errors.add('worship paths need references');
+      if ((tags.contains(kTagQuran) || tags.contains(kTagFast)) &&
+          ceilings.maxDailyAmount == null &&
+          maxUnitsPer == null) {
+        errors.add('quran and fast worship paths need a Sunnah ceiling');
+      }
       if ((title['en'] ?? '').isEmpty || (title['ar'] ?? '').isEmpty) {
         errors.add('worship paths need en and ar titles');
       }

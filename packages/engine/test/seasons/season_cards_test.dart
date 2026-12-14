@@ -244,6 +244,38 @@ void main() {
     );
   });
 
+  test('card JSON: unknown keys rejected, isFast and night required (R89)', () {
+    Map<String, Object?> j() => {
+      'id': 'k',
+      'layer': 'weekly',
+      'trigger': {'type': 'weekday', 'weekday': 5},
+      'isFast': false,
+      'night': false,
+      'title': {'en': 'K', 'ar': 'ك'},
+      'references': ['r'],
+      'x-review': 'scholar',
+    };
+    expect(SeasonCardDef.fromJson(j()).id, 'k');
+    expect(
+      () => SeasonCardDef.fromJson(j()..['isfast'] = true),
+      throwsFormatException,
+    );
+    expect(
+      () => SeasonCardDef.fromJson(
+        j()..['trigger'] = {'type': 'weekday', 'weekday': 5, 'day': 1},
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => SeasonCardDef.fromJson(j()..remove('isFast')),
+      throwsFormatException,
+    );
+    expect(
+      () => SeasonCardDef.fromJson(j()..remove('night')),
+      throwsFormatException,
+    );
+  });
+
   test('hijri offset shifts Ayyam al-Beed', () {
     const d = CivilDate(2027, 4, 19); // 12 Dhul Qadah
     expect(ids(cards(d)), isNot(contains('ayyam_al_beed')));

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:test/test.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -57,7 +59,6 @@ void main() {
         },
         events: ev,
         seasons: const SeasonPack([]),
-        settings: clock.settings,
       ),
       prefs: prefs ?? NotificationPrefs.defaults(),
       horizon: horizon,
@@ -294,13 +295,38 @@ void main() {
       adhan: {PrayerId.fajr: true},
       axiomStartReminder: true,
     );
-    expect(NotificationPrefs.fromJson(p.toJson()), p);
+    final back = NotificationPrefs.fromJson(
+      jsonDecode(jsonEncode(p.toJson())) as Map<String, Object?>,
+    );
+    expect(back, p);
+    expect(back.hashCode, p.hashCode);
     expect(NotificationPrefs.defaults().digestAfter, [
       PrayerId.fajr,
       PrayerId.dhuhr,
       PrayerId.maghrib,
     ]);
   });
+
+  test(
+    'digestAfter is de-duplicated in order, defaulted when missing (R90)',
+    () {
+      const fajr = PrayerId.fajr, dhuhr = PrayerId.dhuhr;
+      expect(NotificationPrefs(digestAfter: [dhuhr, fajr, dhuhr]).digestAfter, [
+        dhuhr,
+        fajr,
+      ]);
+      expect(
+        NotificationPrefs.fromJson(const {}).digestAfter,
+        NotificationPrefs.defaults().digestAfter,
+      );
+      expect(
+        NotificationPrefs.fromJson(const {
+          'digestAfter': ['fajr', 'fajr'],
+        }).digestAfter,
+        [fajr],
+      );
+    },
+  );
 
   group('fix round 1', () {
     List<PlannedNotification> digests(List<PlannedNotification> l) =>

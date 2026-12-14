@@ -40,3 +40,8 @@ final class CivilDate implements Comparable<CivilDate> {
   @override
   String toString() => toIso();
 }
+
+/// The first day of [d]'s week, for weeks starting on [weekStart]
+/// (`DateTime.monday`..`DateTime.sunday`).
+CivilDate weekStartOf(CivilDate d, int weekStart) =>
+    d.addDays(-((d.weekday - weekStart) % 7));

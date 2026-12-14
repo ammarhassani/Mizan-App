@@ -16,6 +16,13 @@ void main() {
       const CivilDate(2026, 2, 28),
     );
   });
+  test('weekStartOf: the latest weekStart day on or before d (R88)', () {
+    const mon = CivilDate(2026, 12, 14);
+    expect(weekStartOf(mon, DateTime.monday), mon);
+    expect(weekStartOf(mon, DateTime.saturday), const CivilDate(2026, 12, 12));
+    expect(weekStartOf(mon, DateTime.tuesday), const CivilDate(2026, 12, 8));
+    expect(weekStartOf(const CivilDate(2026, 12, 20), DateTime.monday), mon);
+  });
   test('daysUntil', () {
     expect(
       const CivilDate(2026, 12, 14).daysUntil(const CivilDate(2026, 12, 18)),

@@ -104,7 +104,7 @@ PathProgress pathProgress(
   // ponytail: recounts per day, O(days × credited); fine for path lengths.
   double periodCount(NaturalUnit? unit, CivilDate d) {
     final p = switch (unit) {
-      NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
+      NaturalUnit.week => weekStartOf(d, weekStart),
       _ => CivilDate(d.year, d.month, 1),
     };
     final from = p.compareTo(lookback) < 0 ? lookback : p;

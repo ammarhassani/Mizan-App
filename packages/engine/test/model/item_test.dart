@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:test/test.dart';
 
@@ -84,6 +86,40 @@ void main() {
         expect(RepeatRule.fromJson(r.toJson()), r);
       }
     });
+    test('through a JSON string: every timing and repeat (R85)', () {
+      final all = <Timing>[
+        ...timings,
+        const AnytimeTiming(AnytimePeriod.day),
+        const AnytimeTiming(AnytimePeriod.month),
+        for (final t in times) FixedTiming(t),
+        const WindowTiming(
+          AnchorOffsetRef(PrayerStartAnchor(PrayerId.isha), Duration.zero),
+          AnchorOffsetRef(PrayerEndAnchor(PrayerId.fajr), Duration(hours: -1)),
+        ),
+        for (final a in anchors)
+          AfterEventTiming(
+            a,
+            offset: const Duration(minutes: 5),
+            deadline: const AnchorOffsetRef(
+              AxiomEndAnchor('work'),
+              Duration(minutes: 30),
+            ),
+          ),
+      ];
+      for (final t in all) {
+        for (final r in [
+          ...repeats,
+          const TimesPerRepeat(2, RepeatPeriod.month),
+        ]) {
+          final item = base(timings: [t], repeat: r);
+          final back = Item.fromJson(
+            jsonDecode(jsonEncode(item.toJson())) as Map<String, Object?>,
+          );
+          expect(back, item, reason: '$t $r');
+          expect(back.hashCode, item.hashCode);
+        }
+      }
+    });
     test('unknown type throws', () {
       expect(() => Timing.fromJson({'type': 'nope'}), throwsFormatException);
       expect(
@@ -123,6 +159,11 @@ void main() {
       );
       expect(Item.fromJson(full.toJson()), full);
       expect(Item.fromJson(full.toJson()).toJson(), full.toJson());
+      final viaString = Item.fromJson(
+        jsonDecode(jsonEncode(full.toJson())) as Map<String, Object?>,
+      );
+      expect(viaString, full);
+      expect(viaString.hashCode, full.hashCode);
       final min = base();
       expect(Item.fromJson(min.toJson()), min);
       expect(min.copyWith(name: 'B').name, 'B');

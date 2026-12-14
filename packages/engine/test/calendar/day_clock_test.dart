@@ -61,7 +61,7 @@ void main() {
     expect(e.mizanDay, d);
     expect(e.hijri, const HijriDate(1448, 7, 6));
     expect(e.tzName, 'Asia/Riyadh');
-    expect(e.occurredAtUtc, at.toUtc());
+    expect(e.occurredAtUtc, DateTime.utc(2026, 12, 14, 21, 30));
   });
 
   test('an instant in another zone is judged in the clock\'s zone (R79)', () {

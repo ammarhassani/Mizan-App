@@ -48,7 +48,7 @@ AxiomDay axiomDayFor(
   required DayClock clock,
   required EffectiveEvents events,
   required Set<String> coveredBySick,
-  int weekStart = DateTime.saturday,
+  required int weekStart,
   bool travelling = false,
 }) {
   final all = {for (final h in axioms) h.id: h};

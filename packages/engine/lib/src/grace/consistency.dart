@@ -79,7 +79,7 @@ typedef ConsistencyUnit = ({
     u,
     switch (u) {
       NaturalUnit.day => d,
-      NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
+      NaturalUnit.week => weekStartOf(d, weekStart),
       NaturalUnit.month => CivilDate(d.year, d.month, 1),
       NaturalUnit.hijriMonth => d.addDays(1 - clock.hijriDaytime(d).day),
     },

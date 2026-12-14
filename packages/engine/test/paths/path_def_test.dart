@@ -44,6 +44,26 @@ void main() {
     expect(targets(g.rungs[3]), [4, 8, 12, 15]);
   });
 
+  test('PathDef survives a JSON string round trip (R85)', () {
+    for (final def in [
+      PathDef.fromJson(seedJson('quran_wird')),
+      PathDef.fromJson(seedJson('gym_visits')),
+      generateCustomPath(
+        id: 'c',
+        unit: 'visits',
+        floor: 1,
+        cadence: NaturalUnit.week,
+      ),
+    ]) {
+      final json = def.toJson();
+      final back = PathDef.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, Object?>,
+      );
+      expect(back.toJson(), json);
+      expect(back.validate(), def.validate());
+    }
+  });
+
   test('a floor of 250 pages breaks the khatma ceiling', () {
     final j = seedJson('quran_wird')..['floors'] = [1, 2, 250];
     expect(PathDef.fromJson(j).validate(), contains(contains('ceiling')));
@@ -95,6 +115,54 @@ void main() {
       }),
       isEmpty,
     );
+  });
+
+  test('unknown keys are rejected, x-review allowed (R89)', () {
+    expect(
+      PathDef.fromJson(seedJson('quran_wird')..['x-review'] = 'scholar').id,
+      'quran_wird',
+    );
+    expect(
+      () => PathDef.fromJson(seedJson('quran_wird')..['ceiling'] = {}),
+      throwsFormatException,
+    );
+    final rung = seedJson('gym_visits');
+    (rung['rungs'] as List).first['targt'] = 4;
+    expect(() => PathDef.fromJson(rung), throwsFormatException);
+    final step = seedJson('gym_visits');
+    ((step['rungs'] as List).first['steps'] as List).first['note'] = '';
+    expect(() => PathDef.fromJson(step), throwsFormatException);
+    final ceiling = seedJson('quran_wird');
+    (ceiling['ceilings'] as Map)['maxDaily'] = 1;
+    expect(() => PathDef.fromJson(ceiling), throwsFormatException);
+  });
+
+  test('quran and fast worship paths need a Sunnah ceiling (R89)', () {
+    List<String> errs(Map<String, Object?> j) => PathDef.fromJson(j).validate();
+    expect(
+      errs(seedJson('quran_wird')..remove('ceilings')),
+      contains(contains('ceiling')),
+    );
+    expect(
+      errs(seedJson('quran_wird')..['ceilings'] = {}),
+      contains(contains('ceiling')),
+    );
+    final fast = {
+      ...seedJson('gym_visits'),
+      'habitClass': 'worshipVoluntary',
+      'references': ['Bukhari 1131'],
+      'tags': ['fast'],
+    };
+    expect(errs(fast), contains(contains('ceiling')));
+    expect(
+      errs({
+        ...fast,
+        'ceilings': {'maxUnitsPer': 1, 'perDays': 2},
+      }),
+      isEmpty,
+    );
+    // A life path needs none.
+    expect(errs(seedJson('gym_visits')), isEmpty);
   });
 
   test('unknown enum names throw FormatException', () {

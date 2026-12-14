@@ -27,14 +27,33 @@ T _enum<T extends Enum>(List<T> values, Object? name) =>
 
 Map<String, String> _map(Object? j) => Map<String, String>.from(j as Map);
 
-SeasonTrigger _trigger(Map j) => switch (j['type']) {
-  'weekday' => WeekdayTrigger(j['weekday'] as int),
-  'hijriDays' => HijriDaysTrigger(j['month'] as int?, [
-    for (final d in j['days'] as List) d as int,
-  ]),
-  'hijriMonth' => HijriMonthTrigger(j['month'] as int),
-  final t => throw FormatException('Unknown trigger type', t),
-};
+/// Scholar-reviewed content: a misspelt key must fail, not vanish (R89).
+Map _strict(Object? j, Set<String> keys) {
+  final m = j as Map;
+  final extra = m.keys.where((k) => k != 'x-review' && !keys.contains(k));
+  if (extra.isNotEmpty) throw FormatException('Unknown keys $extra', m);
+  return m;
+}
+
+bool _required(Map j, String k) =>
+    j[k] as bool? ?? (throw FormatException('Missing $k', j));
+
+SeasonTrigger _trigger(Map j) {
+  final type = j['type'];
+  _strict(j, switch (type) {
+    'weekday' => const {'type', 'weekday'},
+    'hijriDays' => const {'type', 'month', 'days'},
+    _ => const {'type', 'month'},
+  });
+  return switch (type) {
+    'weekday' => WeekdayTrigger(j['weekday'] as int),
+    'hijriDays' => HijriDaysTrigger(j['month'] as int?, [
+      for (final d in j['days'] as List) d as int,
+    ]),
+    'hijriMonth' => HijriMonthTrigger(j['month'] as int),
+    final t => throw FormatException('Unknown trigger type', t),
+  };
+}
 
 final class SeasonCardDef {
   final String id;
@@ -64,12 +83,28 @@ final class SeasonCardDef {
     this.tags = const {},
   });
 
+  static const _keys = {
+    'id',
+    'layer',
+    'trigger',
+    'isFast',
+    'night',
+    'scholarsDiffer',
+    'maxCompletionsInWindow',
+    'title',
+    'body',
+    'references',
+    'tags',
+  };
+
+  /// Throws [FormatException] on an unknown key (`x-review` aside) or a
+  /// missing `isFast` / `night`.
   static SeasonCardDef fromJson(Map<String, Object?> j) => SeasonCardDef(
-    id: j['id'] as String,
+    id: _strict(j, _keys)['id'] as String,
     layer: _enum(SeasonLayer.values, j['layer']),
     trigger: _trigger(j['trigger'] as Map),
-    isFast: j['isFast'] as bool? ?? false,
-    night: j['night'] as bool? ?? false,
+    isFast: _required(j, 'isFast'),
+    night: _required(j, 'night'),
     scholarsDiffer: j['scholarsDiffer'] as bool? ?? false,
     maxCompletionsInWindow: j['maxCompletionsInWindow'] as int?,
     title: _map(j['title']),

@@ -87,8 +87,8 @@ RewardFact? rewardFactFor(
     periods: statePeriodsFrom(ev),
     clock: ctx.clock,
     all: all,
-    weekStart: ctx.settings.weekStart,
-    quranInExcused: ctx.settings.quranInExcused,
+    weekStart: ctx.clock.settings.weekStart,
+    quranInExcused: ctx.clock.settings.quranInExcused,
   );
   final run = cons(after).currentRun;
   if (run >= 2 && run > cons(before).longestRun) {
@@ -102,7 +102,7 @@ RewardFact? rewardFactFor(
         .length;
   }
 
-  final off = ctx.settings.hijriOffsetDays;
+  final off = ctx.clock.settings.hijriOffsetDays;
   final hijri = ctx.clock.hijriDaytime(day);
   // Ramadan momentum carries into Shawwal and Dhul Qadah only (R72).
   if (hijri.month >= 9 && hijri.month <= 11) {

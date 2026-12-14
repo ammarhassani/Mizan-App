@@ -72,15 +72,21 @@ final class PlannedNotification {
 
 final class NotificationPrefs {
   final Map<PrayerId, bool> adhan;
+
+  /// Unique, in the order given (R90).
   final List<PrayerId> digestAfter;
   final bool axiomStartReminder, calmMode;
 
   NotificationPrefs({
     Map<PrayerId, bool> adhan = const {},
-    this.digestAfter = const [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib],
+    List<PrayerId>? digestAfter,
     this.axiomStartReminder = false,
     this.calmMode = false,
-  }) : adhan = {for (final p in PrayerId.values) p: adhan[p] ?? false};
+  }) : adhan = {for (final p in PrayerId.values) p: adhan[p] ?? false},
+       digestAfter = List.unmodifiable({
+         ...digestAfter ??
+             const [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib],
+       });
 
   factory NotificationPrefs.defaults() => NotificationPrefs();
 
@@ -105,14 +111,14 @@ final class NotificationPrefs {
 
   static NotificationPrefs fromJson(Map<String, Object?> j) {
     final a = (j['adhan'] as Map?) ?? const {};
+    final digests = j['digestAfter'] as List?;
     return NotificationPrefs(
       adhan: {
         for (final p in PrayerId.values) p: (a[p.name] as bool?) ?? false,
       },
-      digestAfter: [
-        for (final n in (j['digestAfter'] as List))
-          PrayerId.values.byName(n as String),
-      ],
+      digestAfter: digests == null
+          ? null
+          : [for (final n in digests) PrayerId.values.byName(n as String)],
       axiomStartReminder: j['axiomStartReminder'] as bool? ?? false,
       calmMode: j['calmMode'] as bool? ?? false,
     );
@@ -188,7 +194,7 @@ List<PlannedNotification> planNotifications({
       items: histories,
       clock: clock,
       events: ctx.events,
-      weekStart: ctx.settings.weekStart,
+      weekStart: clock.settings.weekStart,
       travelling: travelling,
       coveredBySick: sick,
     );
@@ -200,7 +206,7 @@ List<PlannedNotification> planNotifications({
           day,
           periods,
           clock,
-          quranInExcused: ctx.settings.quranInExcused,
+          quranInExcused: clock.settings.quranInExcused,
         ) ==
         Coverage.hidden;
     final timed = [
@@ -320,7 +326,7 @@ List<PlannedNotification> planNotifications({
         clock: clock,
         events: ctx.events,
         coveredBySick: sick,
-        weekStart: ctx.settings.weekStart,
+        weekStart: clock.settings.weekStart,
         travelling: travelling,
       );
       for (final h in axioms) {

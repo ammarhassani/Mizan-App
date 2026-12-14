@@ -54,7 +54,6 @@ void main() {
         items: {h.id: h},
         events: EffectiveEvents(evs),
         seasons: const SeasonPack([]),
-        settings: clock.settings,
       );
 
   PathEnrollment enroll(CivilDate start) => PathEnrollment(

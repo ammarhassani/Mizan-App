@@ -113,7 +113,8 @@ final class PrayerSettings {
         weekStart: DateTime.monday,
       );
 
-  /// Choosing Hanafi turns [travelCombining] off unless passed explicitly.
+  /// Changing Asr from Shafii to Hanafi turns [travelCombining] off unless
+  /// passed explicitly (R91).
   PrayerSettings copyWith({
     CalcMethod? method,
     AsrMadhab? asr,
@@ -135,7 +136,9 @@ final class PrayerSettings {
     breakMinutes: breakMinutes ?? this.breakMinutes,
     travelCombining:
         travelCombining ??
-        (asr == AsrMadhab.hanafi ? false : this.travelCombining),
+        (asr == AsrMadhab.hanafi && this.asr == AsrMadhab.shafii
+            ? false
+            : this.travelCombining),
     jumuahAsDhuhr: jumuahAsDhuhr ?? this.jumuahAsDhuhr,
     logPrayers: logPrayers ?? this.logPrayers,
     quranInExcused: quranInExcused ?? this.quranInExcused,

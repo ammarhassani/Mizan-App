@@ -25,8 +25,8 @@ final class StatePeriod {
     DateTime? endUtc,
     this.addedItemIds = const {},
     this.removedItemIds = const {},
-  }) : startUtc = startUtc.toUtc(),
-       endUtc = endUtc?.toUtc();
+  }) : startUtc = plainUtc(startUtc),
+       endUtc = endUtc == null ? null : plainUtc(endUtc);
 
   /// [startUtc, endUtc ?? +inf) intersects [w.start, w.end).
   bool overlaps(TimeWindow w) =>

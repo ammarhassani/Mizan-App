@@ -27,9 +27,9 @@ const _answered = {
 /// The Now screen at [now]: cards by the priority ladder, Today's list, the
 /// axiom banner and what comes next (spec §6.1.4, §6.2, §6.5, §6.11, §6.12).
 NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
-  final DayContext(:clock, mizanDay: day, :events, :settings) = ctx;
+  final DayContext(:clock, mizanDay: day, :events) = ctx;
   assert(day == clock.mizanDayOf(now), 'ctx.mizanDay must be the day of now');
-  assert(settings == clock.settings, 'ctx.settings must be clock.settings');
+  final settings = clock.settings;
   final histories = ctx.items.values;
   final periods = statePeriodsFrom(events);
   final travelling = isTravelling(now, periods);
@@ -78,7 +78,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   TodayEntry entry(Item item, String key, AnytimePeriod period) {
     final from = switch (period) {
       AnytimePeriod.day => day,
-      AnytimePeriod.week => day.addDays(-((day.weekday - weekStart) % 7)),
+      AnytimePeriod.week => weekStartOf(day, weekStart),
       AnytimePeriod.month => CivilDate(day.year, day.month, 1),
     };
     var logged = 0.0, anyDone = false;

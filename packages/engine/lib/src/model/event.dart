@@ -61,6 +61,11 @@ enum EventKind {
   undo,
 }
 
+/// [t] as a plain UTC `DateTime`: a `TZDateTime` (even in UTC) never equals
+/// a decoded `DateTime`, so stored instants are always plain (R85).
+DateTime plainUtc(DateTime t) =>
+    DateTime.fromMicrosecondsSinceEpoch(t.microsecondsSinceEpoch, isUtc: true);
+
 String occurrenceKey(ItemRef ref, CivilDate mizanDay, int index) =>
     '${ref.key}|${mizanDay.toIso()}|$index';
 
@@ -87,11 +92,11 @@ final class LogEvent {
     required this.kind,
     this.amount,
     this.payload = const {},
-  }) : occurredAtUtc = occurredAtUtc.toUtc();
+  }) : occurredAtUtc = plainUtc(occurredAtUtc);
 
   factory LogEvent.fromJson(Map<String, Object?> j) => LogEvent(
     id: j['id'] as String,
-    occurredAtUtc: DateTime.parse(j['occurredAtUtc'] as String).toUtc(),
+    occurredAtUtc: DateTime.parse(j['occurredAtUtc'] as String),
     mizanDay: CivilDate.parse(j['mizanDay'] as String),
     hijri: HijriDate.parse(j['hijri'] as String),
     tzName: j['tzName'] as String,
@@ -163,9 +168,16 @@ final class EffectiveEvents {
     return keep.reversed.toList(growable: false);
   }
 
-  // ponytail: linear scans; index by ref/day if profiling shows need.
-  Iterable<LogEvent> forRef(ItemRef ref) => events.where((e) => e.ref == ref);
-  Iterable<LogEvent> onDay(CivilDate d) => events.where((e) => e.mizanDay == d);
+  // Built on first use; groupBy keeps each list in time order (R84).
+  late final _byRef = groupBy(events, (LogEvent e) => e.ref);
+  late final _byDay = groupBy(events, (LogEvent e) => e.mizanDay);
+  late final _byOccurrence = groupBy(
+    events.where((e) => e.occurrenceKey != null),
+    (LogEvent e) => e.occurrenceKey!,
+  );
+
+  Iterable<LogEvent> forRef(ItemRef ref) => _byRef[ref] ?? const [];
+  Iterable<LogEvent> onDay(CivilDate d) => _byDay[d] ?? const [];
   Iterable<LogEvent> forOccurrence(String key) =>
-      events.where((e) => e.occurrenceKey == key);
+      _byOccurrence[key] ?? const [];
 }
