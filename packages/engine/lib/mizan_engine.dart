@@ -1,5 +1,6 @@
 library;
 
+export 'src/calendar/day_clock.dart';
 export 'src/config.dart';
 export 'src/core/civil_date.dart';
 export 'src/core/hijri.dart';
