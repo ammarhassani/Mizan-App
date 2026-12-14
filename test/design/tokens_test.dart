@@ -108,6 +108,8 @@ void main() {
       expect(File(a[1]!).existsSync(), isTrue, reason: a[1]);
     }
     expect(pubspec, isNot(contains('cupertino_icons')));
+    // No Material icon font bundled either (ruling R7).
+    expect(pubspec, contains('uses-material-design: false'));
   });
 
   testWidgets('reduce motion turns every duration to zero', (tester) async {

@@ -116,7 +116,10 @@ class Look {
       text(title, t.hero, weight: FontWeight.w600, display: true),
       if (lead != null) ...[
         gap(2),
-        text(lead, t.title, weight: FontWeight.w500),
+        // Stronger by size and ink, not weight: w400 is what the approved
+        // prototype rendered (it asked for 500; Readex Pro has 400/600/700
+        // and font matching takes 400 first).
+        text(lead, t.title),
       ],
       for (final l in lines.nonNulls) ...[
         gap(1),
@@ -187,10 +190,10 @@ class Look {
             child: Text(
               label,
               style:
+                  // Quiet: w400, as the prototype rendered (see [body]).
                   style(
                     step ?? t.secondary,
                     label,
-                    weight: FontWeight.w500,
                     color: down ? muted : ink,
                   ).copyWith(
                     decoration: TextDecoration.underline,

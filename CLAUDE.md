@@ -7,7 +7,7 @@ Spec: Docs/superpowers/specs/2026-12-14-mizan-reboot-design.md
 ## Rules
 
 - **Engine purity:** `packages/engine` is pure Dart. No Flutter imports, no platform channels, no I/O beyond what is injected.
-- **No hardcoded colors.** Use only theme tokens: `Theme.of(context).extension<MizanTokens>()` (defined in plan 04).
+- **No hardcoded colors.** Use only theme tokens: `context.tokens`, i.e. `Theme.of(context).extension<MizanTokens>()!` (defined in `lib/design/tokens.dart`).
 - **RTL:** use `EdgeInsetsDirectional` / `AlignmentDirectional`; never left/right.
 - **Strings:** all user-facing strings go through `AppLocalizations`.
 

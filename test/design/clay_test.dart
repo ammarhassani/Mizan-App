@@ -193,48 +193,109 @@ void main() {
     expect(contrast(t.dark.accent, t.dark.wall), lessThan(3));
   });
 
-  testWidgets('a page rises 24 px as it fades in; reduce motion only fades', (
+  const page = ValueKey('page');
+
+  /// The home's context, in an app with or without reduce motion.
+  Future<BuildContext> home(WidgetTester tester, {bool reduce = false}) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      host(
+        reduceMotion: reduce,
+        Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    return context;
+  }
+
+  double dy(WidgetTester tester) => tester.getTopLeft(find.byKey(page)).dy;
+
+  testWidgets('a page rises 24 px as it fades in (enter), and sinks as it '
+      'fades out (exit)', (tester) async {
+    final context = await home(tester);
+    Navigator.of(context).push(
+      ClayRoute<void>(
+        context,
+        builder: (_) => const SizedBox.expand(key: page),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(t.standard ~/ 4);
+    // A quarter of the time in: the enter curve, in time.
+    expect(dy(tester), closeTo(24 * (1 - t.enter.transform(.25)), .5));
+    final fade = tester.widget<FadeTransition>(
+      find
+          .ancestor(of: find.byKey(page), matching: find.byType(FadeTransition))
+          .first,
+    );
+    expect(fade.opacity.value, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(dy(tester), 0);
+
+    Navigator.of(context).pop();
+    await tester.pump();
+    await tester.pump(t.standard ~/ 4);
+    // A quarter of the way out: the exit curve, in time.
+    expect(dy(tester), closeTo(24 * t.exit.transform(.25), .5));
+    await tester.pumpAndSettle();
+    expect(find.byKey(page), findsNothing);
+  });
+
+  testWidgets('with reduce motion a page arrives and leaves at once', (
     tester,
   ) async {
-    const page = ValueKey('page');
-    for (final reduce in [false, true]) {
-      late BuildContext context;
-      await tester.pumpWidget(
-        host(
-          reduceMotion: reduce,
-          Builder(
-            builder: (c) {
-              context = c;
-              return const SizedBox.expand();
-            },
-          ),
+    final context = await home(tester, reduce: true);
+    final route = ClayRoute<void>(
+      context,
+      builder: (_) => const SizedBox.expand(key: page),
+    );
+    Navigator.of(context).push(route);
+    await tester.pump();
+    expect(route.animation!.status, AnimationStatus.completed);
+    expect(dy(tester), 0);
+    Navigator.of(context).pop();
+    await tester.pump();
+    expect(find.byKey(page), findsNothing);
+  });
+
+  testWidgets('the text face is only asked for the weights it bundles', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) {
+            final look = Look.of(context);
+            return Column(
+              children: [
+                look.body(look.mark(MizanKind.task), 'Title', [
+                  'Line',
+                ], lead: 'Lead'),
+                look.link('Link', () {}),
+                look.slab('Done', () {}),
+                look.slab('Chosen', () {}, sunk: true),
+              ],
+            );
+          },
         ),
+      ),
+    );
+    // pubspec.yaml bundles Readex Pro at 400, 600 and 700 only; any other
+    // weight falls back to one of those (CSS matching) and misleads.
+    final texts = tester.widgetList<Text>(find.byType(Text));
+    expect(texts, hasLength(6));
+    for (final text in texts) {
+      final style = text.style!;
+      if (style.fontFamily != textFont) continue;
+      expect(
+        style.fontWeight,
+        isIn([FontWeight.w400, FontWeight.w600, FontWeight.w700]),
+        reason: text.data,
       );
-      Navigator.of(context).push(
-        ClayRoute<void>(
-          tokens: t,
-          builder: (_) => const SizedBox.expand(key: page),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(t.standard ~/ 2);
-      final fade = tester.widget<FadeTransition>(
-        find
-            .ancestor(
-              of: find.byKey(page),
-              matching: find.byType(FadeTransition),
-            )
-            .first,
-      );
-      expect(fade.opacity.value, inExclusiveRange(0, 1), reason: '$reduce');
-      final dy = tester.getTopLeft(find.byKey(page)).dy;
-      if (reduce) {
-        expect(dy, 0);
-      } else {
-        expect(dy, inExclusiveRange(0, 24));
-      }
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(page)).dy, 0);
     }
   });
 }

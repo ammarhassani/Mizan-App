@@ -69,10 +69,8 @@ dev_dependencies:
 flutter:
   generate: true
 
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
-  uses-material-design: true
+  # No Material Icons font: marks are painted (lib/design/clay/marks.dart).
+  uses-material-design: false
 
   assets:
     - assets/content/seasons/

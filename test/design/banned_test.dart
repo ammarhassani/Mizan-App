@@ -8,11 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 /// stays as plumbing.
 // ponytail: regex scan, not an AST; a string that spells one also trips it.
 final banned = RegExp(
-  r'\b([A-Z]\w*Button\b|\w*Chip\b|Icons\.|CupertinoIcons\.|Icon\(|Slider|'
-  r'Switch|Card\(|AppBar|ListTile|InkWell|InkResponse|Material\(|Tooltip|'
-  r'CircularProgressIndicator|elevation|Scaffold|SnackBar|AlertDialog|'
-  r'showModalBottomSheet|showDialog|BottomSheet|showDragHandle|'
-  r'BottomNavigationBar|NavigationBar)',
+  // Any prefix: CupertinoSwitch, SliverAppBar, showBottomSheet, SwitchListTile
+  // (case-sensitive, so `switch (x)` is safe; whole words, so AnimatedSwitcher
+  // is too).
+  r'\b(\w*(Button|Chip|Switch|Slider|AppBar|NavigationBar|BottomSheet|'
+  r'ListTile)\b|Icons\.|CupertinoIcons\.|Icon\(|Card\(|InkWell|InkResponse|'
+  r'Material\(|Tooltip|CircularProgressIndicator|elevation|Scaffold|SnackBar|'
+  r'AlertDialog|showDialog|showDragHandle)',
+);
+
+/// Layout bound to left or right instead of the reading direction (RTL):
+/// use EdgeInsetsDirectional, AlignmentDirectional, PositionedDirectional.
+/// EdgeInsets.all and .symmetric are direction-neutral; canvas Rects are
+/// paint coordinates, not layout.
+final leftRight = RegExp(
+  r'\bEdgeInsets\.(only|fromLTRB)\b|\bAlignment\.|\bPositioned\('
+  r'|[(,]\s*(left|right)\s*:',
 );
 
 String _code(String source) => source
@@ -65,6 +76,12 @@ void main() {
       'Icon(x)',
       'CupertinoIcons.add',
       'Scaffold(',
+      'CupertinoSwitch(',
+      'CupertinoSlider(',
+      'CupertinoNavigationBar(',
+      'SliverAppBar(',
+      'showBottomSheet(',
+      'SwitchListTile(',
     ]) {
       expect(banned.hasMatch(_code(s)), isTrue, reason: s);
     }
@@ -73,6 +90,7 @@ void main() {
       'Slab(onTap: f)',
       'Semantics(button: true)',
       'switch (x) {}',
+      'AnimatedSwitcher(',
       'splashFactory: NoSplash.splashFactory',
       '// No ElevatedButton here.',
     ]) {
@@ -84,6 +102,45 @@ void main() {
     final offenders = {
       for (final f in _lib())
         if (banned.allMatches(_code(f.readAsStringSync())) case final m
+            when m.isNotEmpty)
+          f.path: [for (final x in m) x[0]],
+    };
+    expect(offenders, isEmpty);
+  });
+
+  test('the RTL scan catches every left/right-bound layout', () {
+    for (final s in [
+      'EdgeInsets.only(left: 4)',
+      'EdgeInsets.fromLTRB(1, 2, 3, 4)',
+      'Alignment.centerLeft',
+      'Alignment.center',
+      'Positioned(top: 0, child: x)',
+      'Border(left: side)',
+      'f(\n  right: 2,\n)',
+    ]) {
+      expect(leftRight.hasMatch(_code(s)), isTrue, reason: s);
+    }
+    for (final s in [
+      'EdgeInsetsDirectional.only(start: 4)',
+      'EdgeInsetsDirectional.fromSTEB(1, 2, 3, 4)',
+      'EdgeInsets.symmetric(horizontal: 4)',
+      'EdgeInsets.all(8)',
+      'AlignmentDirectional.centerStart',
+      'CrossAxisAlignment.start',
+      'PositionedDirectional(start: 0, child: x)',
+      'Positioned.fill(child: x)',
+      'Rect.fromLTRB(0, 0, 1, 1)',
+      'final x = rtl ? left : right;',
+      '// Alignment.centerLeft',
+    ]) {
+      expect(leftRight.hasMatch(_code(s)), isFalse, reason: s);
+    }
+  });
+
+  test('no left/right-bound layout anywhere in lib/', () {
+    final offenders = {
+      for (final f in _lib())
+        if (leftRight.allMatches(_code(f.readAsStringSync())) case final m
             when m.isNotEmpty)
           f.path: [for (final x in m) x[0]],
     };
