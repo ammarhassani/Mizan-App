@@ -270,6 +270,30 @@ void main() {
     );
   });
 
+  test('disliked times never overlap or pass Dhuhr (Bodø, 21 December)', () {
+    final bodo = computePrayerDay(
+      const CivilDate(2026, 12, 21),
+      const GeoLocation(67.28, 14.40, 'Europe/Oslo'),
+      PrayerSettings.defaults(
+        method: CalcMethod.muslimWorldLeague,
+      ).copyWith(highLat: HighLatRule.seventhOfTheNight),
+    );
+    final dhuhr = bodo.start[PrayerId.dhuhr]!;
+    // The sun is up less than half an hour before Dhuhr.
+    expect(bodo.sunrise.add(const Duration(minutes: 30)).isAfter(dhuhr), true);
+    final dt = bodo.dislikedTimes;
+    for (var i = 1; i < dt.length; i++) {
+      expect(dt[i].start.isBefore(dt[i - 1].end), isFalse, reason: '$dt');
+    }
+    // From Dhuhr to Asr voluntary prayer is allowed.
+    expect(dt.any((w) => w.contains(dhuhr)), isFalse, reason: '$dt');
+    expect(dt.first.start, bodo.start[PrayerId.fajr]);
+    expect(
+      dt.last,
+      TimeWindow(bodo.start[PrayerId.asr]!, bodo.start[PrayerId.maghrib]!),
+    );
+  });
+
   test('adjustment shifts a prayer', () {
     final adj = computePrayerDay(
       d,

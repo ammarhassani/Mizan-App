@@ -436,6 +436,15 @@ void main() {
     ];
     expect(worship.length, greaterThanOrEqualTo(15));
     expect(yearCheck(worship), isEmpty);
+    // Polar night and midnight sun: Duha and the disliked times there.
+    expect(
+      yearCheck(
+        worship,
+        at: tromso,
+        settings: PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+      ),
+      isEmpty,
+    );
   });
 
   group('fast_mon_thu', () {

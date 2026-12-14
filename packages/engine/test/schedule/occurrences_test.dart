@@ -148,6 +148,64 @@ void main() {
     expect(o.end, clock.prayerDay(d.addDays(1)).start[PrayerId.fajr]);
   });
 
+  test('a window whose anchors cross is absent that day (Bodø)', () {
+    final bodo = DayClock(
+      const GeoLocation(67.28, 14.40, 'Europe/Oslo'),
+      PrayerSettings.defaults(
+        method: CalcMethod.muslimWorldLeague,
+      ).copyWith(highLat: HighLatRule.seventhOfTheNight),
+    );
+    // Duha: sunrise + 30 -> Dhuhr - 30. On 21 December the sun is up less
+    // than an hour before Dhuhr, so the ends cross: no Duha that day, not a
+    // window through the night to tomorrow's Dhuhr - 30.
+    final duha = item('duha', const [
+      WindowTiming(
+        AnchorOffsetRef(SunriseAnchor(), Duration(minutes: 30)),
+        AnchorOffsetRef(
+          PrayerStartAnchor(PrayerId.dhuhr),
+          Duration(minutes: -30),
+        ),
+      ),
+    ]);
+    final witr = item('witr', [
+      WindowTiming(prayer(PrayerId.isha), prayer(PrayerId.fajr)),
+    ]);
+    final all = {
+      for (final i in [duha, witr])
+        i.id: ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
+    };
+    List<Occurrence> on(CivilDate day) => expandOccurrences(
+      day,
+      items: all.values,
+      clock: bodo,
+      events: EffectiveEvents(const []),
+      weekStart: DateTime.saturday,
+    );
+    bool due(String id, CivilDate day) => isDueOn(
+      all[id]!,
+      day,
+      clock: bodo,
+      events: EffectiveEvents(const []),
+      all: all,
+      weekStart: DateTime.saturday,
+    );
+    const winter = CivilDate(2026, 12, 21), autumn = CivilDate(2026, 12, 1);
+    expect(on(winter).map((o) => o.ref.id), ['witr']);
+    expect(due('duha', winter), isFalse);
+    // Isha -> Fajr still runs into the next day.
+    expect(
+      on(winter).single.end,
+      bodo.prayerDay(winter.addDays(1)).start[PrayerId.fajr],
+    );
+    final o = on(autumn).firstWhere((o) => o.ref.id == 'duha');
+    expect(o.start!.isBefore(o.end!), isTrue);
+    expect(
+      o.end!.isBefore(bodo.prayerDay(autumn).start[PrayerId.dhuhr]!),
+      true,
+    );
+    expect(due('duha', autumn), isTrue);
+  });
+
   test('"Fajr - 30 min" (suhoor) wraps to the coming Fajr', () {
     const minus30 = Duration(minutes: -30);
     final nextFajr = clock.prayerDay(d.addDays(1)).start[PrayerId.fajr]!;

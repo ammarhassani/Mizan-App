@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:test/test.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'year_check.dart';
 
@@ -123,6 +124,79 @@ void main() {
       );
       expect(due(10), isFalse);
       expect(due(11), isTrue);
+    });
+
+    // The engine holds these back before they become occurrences, so the
+    // fast branch is bitten with occurrences made by hand.
+    group('the fast branch flags', () {
+      setUpAll(initEngineTimeZones);
+      final clock = DayClock(
+        riyadh,
+        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+      );
+      final eid = civilOf(const HijriDate(1448, 10, 1));
+      final last = eid.addDays(-1);
+      Occurrence occ(
+        Item i,
+        CivilDate d, {
+        Timing t = const AnytimeTiming(AnytimePeriod.day),
+        tz.TZDateTime? start,
+      }) => Occurrence(
+        ref: ItemRef.item(i.id),
+        key: occurrenceKey(ItemRef.item(i.id), d, 0),
+        index: 0,
+        timing: t,
+        start: start,
+        end: start?.add(const Duration(minutes: 30)),
+        anytime: start == null ? AnytimePeriod.day : null,
+      );
+      final daily = habit(
+        'daily_fast',
+        const AnytimeTiming(AnytimePeriod.day),
+        const DailyRepeat(),
+        {kTagFast},
+      );
+      final suhoor = habit(
+        'suhoor',
+        const AnytimeTiming(AnytimePeriod.day),
+        const DailyRepeat(),
+        {kTagFast, kTagRamadan},
+      );
+
+      test('a fast on Eid', () {
+        expect(occurrenceCheck(clock, eid, daily, occ(daily, eid)), [
+          contains('forbidden day'),
+        ]);
+      });
+
+      test('a suhoor the night before Eid, not the iftar before it', () {
+        final fajr = clock.prayerDay(eid).start[PrayerId.fajr]!;
+        final maghrib = clock.prayerDay(last).start[PrayerId.maghrib]!;
+        final min30 = fajr.subtract(const Duration(minutes: 30));
+        expect(
+          occurrenceCheck(clock, last, suhoor, occ(suhoor, last, start: min30)),
+          [contains('forbidden day')],
+        );
+        expect(
+          occurrenceCheck(
+            clock,
+            last,
+            suhoor,
+            occ(suhoor, last, start: maghrib),
+          ),
+          isEmpty,
+        );
+      });
+
+      test('a voluntary fast in Ramadan, from 16 Sha\'ban', () {
+        expect(occurrenceCheck(clock, last, daily, occ(daily, last)), [
+          contains('in Ramadan'),
+        ]);
+        final mid = civilOf(const HijriDate(1448, 8, 16));
+        expect(occurrenceCheck(clock, mid, daily, occ(daily, mid)), [
+          contains('Sha\'ban'),
+        ]);
+      });
     });
 
     // R8: the Fajr Sunnah is prayed after dawn, before the obligatory prayer

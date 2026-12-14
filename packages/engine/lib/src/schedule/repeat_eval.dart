@@ -45,7 +45,8 @@ bool _due(
   final item = h.at(d)!;
   // A timing is structurally absent when its anchor can't happen today: an
   // axiom that isn't due or is off (an axiom's own axiom anchors never
-  // resolve), or an item with no effective `done` today (R75).
+  // resolve), an item with no effective `done` today (R75), or a window
+  // whose ends cross today (far north, [TimeResolver.crossed]).
   bool happens(AnchorRef a) => switch (a) {
     AxiomStartAnchor(:final axiomId) || AxiomEndAnchor(:final axiomId) =>
       item.kind != ItemKind.axiom &&
@@ -63,12 +64,13 @@ bool _due(
     _ => true,
   };
   bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);
+  late final r = TimeResolver(clock, d);
   bool present(Timing t) =>
       switch (t) {
         AnytimeTiming() => true,
         FixedTiming(:final at) => resolves(at),
         WindowTiming(:final start, :final end) =>
-          resolves(start) && resolves(end),
+          resolves(start) && resolves(end) && !r.crossed(t),
         AfterEventTiming(:final anchor, :final deadline) =>
           happens(anchor) && resolves(deadline),
       } &&
