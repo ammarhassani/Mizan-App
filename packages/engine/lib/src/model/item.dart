@@ -14,6 +14,10 @@ const kTagNight = 'night';
 /// prompts a fast every day of the year.
 const kTagRamadan = 'ramadan';
 
+/// The two rak'ahs of Fajr: prayed after dawn, before the obligatory prayer
+/// (Muslim 723), the one voluntary prayer allowed in [Fajr, sunrise) (R8).
+const kTagFajrSunnah = 'fajr_sunnah';
+
 enum ItemKind { axiom, intake, habit, task }
 
 enum HabitClass { worshipVoluntary, life }

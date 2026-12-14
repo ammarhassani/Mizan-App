@@ -63,13 +63,16 @@ bool _due(
     _ => true,
   };
   bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);
-  bool present(Timing t) => switch (t) {
-    AnytimeTiming() => true,
-    FixedTiming(:final at) => resolves(at),
-    WindowTiming(:final start, :final end) => resolves(start) && resolves(end),
-    AfterEventTiming(:final anchor, :final deadline) =>
-      happens(anchor) && resolves(deadline),
-  };
+  bool present(Timing t) =>
+      switch (t) {
+        AnytimeTiming() => true,
+        FixedTiming(:final at) => resolves(at),
+        WindowTiming(:final start, :final end) =>
+          resolves(start) && resolves(end),
+        AfterEventTiming(:final anchor, :final deadline) =>
+          happens(anchor) && resolves(deadline),
+      } &&
+      !fastTimingHeld(h, item, t, d, clock: clock, events: events);
   final byRule = switch (item.repeat) {
     // Open untimed tasks roll forward; the day they're done is still a due
     // day. A timed one (appointment) is due only on its date (R57).
@@ -105,53 +108,64 @@ bool _due(
           all[itemId] != null &&
           _due(all[itemId]!, d, clock, events, all, weekStart, visited),
   };
-  return byRule &&
-      item.timings.any(present) &&
-      !(item.tags.contains(kTagFast) && _fastHeld(h, item, d, clock, events));
+  return byRule && item.timings.any(present);
 }
 
-/// A `fast` item is held back when a fast it serves falls on Eid or Tashriq
-/// (Bukhari 1990, Muslim 1141), from 16 Sha'ban for one who does not already
-/// keep it (D5, voluntary fasts only), or outside Ramadan when tagged
-/// [kTagRamadan]. A timing whose start wraps past the day's end into the next
-/// Fajr's night (suhoor: "Fajr − 30" is the next Fajr − 30, R19) serves the
-/// next day's fast, wherever midnight falls (R17); any other serves [d]'s.
-bool _fastHeld(
+/// Whether timing [t] of [item] on Mizan day [d] serves a held-back fast,
+/// so that timing is absent today (a non-`fast` item: never). A fast is
+/// held on Eid and Tashriq (Bukhari 1990, Muslim 1141); a voluntary one
+/// from 16 Sha'ban for one who does not already keep it (D5) and in Ramadan,
+/// whose fast is the obligatory one; a [kTagRamadan] one outside Ramadan.
+/// Each timing is judged alone, so suhoor and iftar in one item keep the
+/// last iftar of Ramadan.
+bool fastTimingHeld(
   ItemHistory h,
   Item item,
-  CivilDate d,
-  DayClock clock,
-  EffectiveEvents events,
-) {
+  Timing t,
+  CivilDate d, {
+  required DayClock clock,
+  required EffectiveEvents events,
+}) {
+  if (!item.tags.contains(kTagFast)) return false;
+  final f = _served(t, d, clock);
+  final hj = clock.hijriDaytime(f);
+  final voluntary = item.habitClass == HabitClass.worshipVoluntary;
+  return fastForbidden(hj) ||
+      (voluntary && _shabanHeld(h, f, hj, events, clock)) ||
+      (item.tags.contains(kTagRamadan)
+          ? !hj.isRamadan
+          : voluntary && hj.isRamadan);
+}
+
+/// The day whose fast timing [t] on Mizan day [d] serves: the next day's
+/// when its start wraps past the day's end into the next Fajr's night
+/// (suhoor: "Fajr − 30" is the next Fajr − 30, R19), wherever civil
+/// midnight falls (R17), or starts in the night's second half, from
+/// [PrayerDay.midnight] (a custom "Isha + 5 h" suhoor); otherwise [d]'s.
+CivilDate _served(Timing t, CivilDate d, DayClock clock) {
+  final start = switch (t) {
+    AnytimeTiming() => null,
+    FixedTiming(:final at) => at,
+    WindowTiming(:final start) => start,
+    AfterEventTiming(:final anchor, :final offset) => AnchorOffsetRef(
+      anchor,
+      offset,
+    ),
+  };
+  if (start == null) return d;
   final r = TimeResolver(clock, d);
-  bool wraps(TimeRef t) => switch (t) {
+  final at = r.resolve(start);
+  final wraps = switch (start) {
     // A clock time before the day's Fajr resolves on the next civil day.
-    ClockRef() => clock.resolveClock(d, t).day != d.day,
+    ClockRef() => at != null && at.day != d.day,
     AnchorOffsetRef(:final anchor, :final offset) => identical(
       r.anchored(anchor, offset)?.$2,
       r.next,
     ),
   };
-  CivilDate served(Timing t) {
-    final start = switch (t) {
-      AnytimeTiming() => null,
-      FixedTiming(:final at) => at,
-      WindowTiming(:final start) => start,
-      AfterEventTiming(:final anchor, :final offset) => AnchorOffsetRef(
-        anchor,
-        offset,
-      ),
-    };
-    return start != null && wraps(start) ? d.addDays(1) : d;
-  }
-
-  final voluntary = item.habitClass == HabitClass.worshipVoluntary;
-  return {for (final t in item.timings) served(t)}.any((f) {
-    final hj = clock.hijriDaytime(f);
-    return fastForbidden(hj) ||
-        (voluntary && _shabanHeld(h, f, hj, events, clock)) ||
-        (item.tags.contains(kTagRamadan) && !hj.isRamadan);
-  });
+  return wraps || (at != null && !at.isBefore(r.pd.midnight))
+      ? d.addDays(1)
+      : d;
 }
 
 /// D5: from 16 Sha'ban, only if [h] was credited on at least 2 of the 28
@@ -239,16 +253,6 @@ Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
   return days;
 }
 
-const _isha = PrayerStartAnchor(PrayerId.isha);
-
-/// Tagged `night`, or a timing that starts at Isha.
-bool _night(Item i) =>
-    i.tags.contains(kTagNight) ||
-    i.timings.any(
-      (t) => switch (t) {
-        AfterEventTiming(anchor: _isha) ||
-        WindowTiming(start: AnchorOffsetRef(anchor: _isha)) ||
-        FixedTiming(at: AnchorOffsetRef(anchor: _isha)) => true,
-        _ => false,
-      },
-    );
+/// A night wird: tagged [kTagNight] (qiyam, witr). An Isha timing alone
+/// (bedtime, Isha's Sunnah) is not one.
+bool _night(Item i) => i.tags.contains(kTagNight);

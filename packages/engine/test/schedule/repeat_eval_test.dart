@@ -404,6 +404,47 @@ void main() {
       expect(due(iftar, on(8, 10)), isFalse);
     });
 
+    test('the guard holds a timing, not the item: the last iftar stays', () {
+      final meals = h(
+        'r',
+        const DailyRepeat(),
+        tags: {kTagFast, kTagRamadan},
+        timings: [...suhoorAt, ...iftarAt],
+        habitClass: HabitClass.worshipVoluntary,
+      );
+      final last = on(10, 1).addDays(-1);
+      expect(due(meals, last), isTrue, reason: 'its iftar');
+      final o = expandOccurrences(
+        last,
+        items: [meals],
+        clock: clock,
+        events: EffectiveEvents(const []),
+        weekStart: DateTime.saturday,
+      );
+      expect([for (final x in o) x.index], [1], reason: 'no suhoor for Eid');
+    });
+
+    test('a start past midnight serves the next day, wrapped or not', () {
+      // Isha + 5 h is after midnight in Riyadh and before the next Fajr; it
+      // resolves on the same prayer day, so it does not wrap.
+      final late = h(
+        'l',
+        const DailyRepeat(),
+        tags: {kTagFast},
+        timings: const [
+          FixedTiming(
+            AnchorOffsetRef(
+              PrayerStartAnchor(PrayerId.isha),
+              Duration(hours: 5),
+            ),
+          ),
+        ],
+      );
+      final eid = on(10, 1);
+      expect(due(late, eid.addDays(-1)), isFalse, reason: 'it serves Eid');
+      expect(due(late, eid), isTrue, reason: 'it serves 2 Shawwal');
+    });
+
     test('from 16 Sha\'ban only for one who already keeps the fast', () {
       final mid = on(8, 16);
       var monday = mid;

@@ -195,7 +195,10 @@ void main() {
       naturalUnitOf(const TimesPerRepeat(3, RepeatPeriod.week)),
       NaturalUnit.week,
     );
-    expect(naturalUnitOf(const MonthlyHijriRepeat({13})), NaturalUnit.hijriMonth);
+    expect(
+      naturalUnitOf(const MonthlyHijriRepeat({13})),
+      NaturalUnit.hijriMonth,
+    );
     expect(naturalUnitOf(const DailyRepeat()), NaturalUnit.day);
     // Saturday weeks; 2026-11-14 is a Saturday, 2026-12-14 a Monday.
     const today = CivilDate(2026, 12, 14);
@@ -383,7 +386,20 @@ void main() {
       credited(qiyam, madeUp('qiyam', missed, 13)),
       isFalse,
     ); // after Dhuhr
-    expect(credited(afterIsha, madeUp('witr', missed, 7)), isTrue);
+    // Only the `night` tag makes a night wird; an Isha timing alone does not.
+    expect(credited(afterIsha, madeUp('witr', missed, 7)), isFalse);
+    expect(
+      credited(
+        ItemHistory('witr', [
+          ItemRevision(
+            afterIsha.revisions.single.effectiveFrom,
+            afterIsha.latest.copyWith(tags: {kTagNight}),
+          ),
+        ]),
+        madeUp('witr', missed, 7),
+      ),
+      isTrue,
+    );
     expect(
       credited(gym, madeUp('gym', missed, 7)),
       isFalse,

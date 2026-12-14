@@ -155,6 +155,9 @@ List<Occurrence> expandOccurrences(
     }
     final ref = ItemRef.item(h.id);
     for (final (i, t) in item.timings.indexed) {
+      if (fastTimingHeld(h, item, t, mizanDay, clock: clock, events: events)) {
+        continue;
+      }
       final s = span(item, t);
       if (t is! AnytimeTiming && s == null) continue;
       out.add(

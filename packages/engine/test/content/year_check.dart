@@ -1,9 +1,5 @@
 import 'package:mizan_engine/mizan_engine.dart';
 
-/// The two rak'ahs of Fajr: prayed after dawn, before the obligatory prayer
-/// (Muslim 723), the one voluntary prayer allowed in [Fajr, sunrise) (R8).
-const kTagFajrSunnah = 'fajr_sunnah';
-
 /// Every way [items] break a worship guard on each Mizan day of Hijri years
 /// 1448–1449 in Riyadh (Umm al-Qura); empty means clean. A `prayer`-tagged
 /// (voluntary prayer) occurrence must start outside `PrayerDay.dislikedTimes`

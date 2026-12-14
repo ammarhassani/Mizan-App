@@ -40,6 +40,7 @@ void main() {
       rewardFactFor,
       planNotifications,
       NotificationPrefs.new,
+      kTagFajrSunnah,
     ];
     expect(refs, everyElement(isNotNull));
   });

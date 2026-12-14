@@ -262,6 +262,73 @@ void main() {
     expect(due(14), isTrue);
   });
 
+  test('no voluntary fast is due in Ramadan; suhoor and iftar are', () {
+    final monThu = history(
+      item('fast_mon_thu').copyWith(
+        repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+      ),
+    );
+    final beed = history(
+      item(
+        'ayyam_al_beed_path',
+      ).copyWith(repeat: const MonthlyHijriRepeat({13, 14, 15})),
+    );
+    final suhoor = history(item('suhoor'));
+    final iftar = history(item('iftar'));
+    bool due(ItemHistory h, CivilDate d) => isDueOn(
+      h,
+      d,
+      clock: clock,
+      events: EffectiveEvents(const []),
+      all: {h.id: h},
+      weekStart: DateTime.saturday,
+    );
+    for (final y in [1448, 1449]) {
+      final eid = civilOf(HijriDate(y, 10, 1));
+      for (
+        var d = civilOf(HijriDate(y, 9, 1));
+        d.compareTo(eid) < 0;
+        d = d.addDays(1)
+      ) {
+        expect(due(monThu, d), isFalse, reason: 'Mon/Thu on $d');
+        expect(due(beed, d), isFalse, reason: 'White Days on $d');
+        expect(due(iftar, d), isTrue, reason: 'iftar on $d');
+        // Suhoor serves the next day's fast (R19).
+        expect(due(suhoor, d.addDays(-1)), isTrue, reason: 'suhoor for $d');
+      }
+      // After Ramadan the voluntary fasts come back.
+      expect(due(beed, civilOf(HijriDate(y, 10, 13))), isTrue);
+    }
+  });
+
+  test('a morning make-up credits a night wird only (Muslim 747)', () {
+    expect(habit('qiyam').tags, contains(kTagNight));
+    const missed = CivilDate(2027, 3, 1);
+    final at = clock
+        .prayerDay(missed.addDays(1))
+        .start[PrayerId.fajr]!
+        .add(const Duration(hours: 2));
+    bool madeUp(String id) => creditedOn(
+      history(item(id)),
+      missed,
+      EffectiveEvents([
+        clock.stamp(
+          id: 'm',
+          at: at,
+          ref: ItemRef.item(id),
+          kind: EventKind.madeUp,
+          payload: {'targetMizanDay': missed.toIso()},
+        ),
+      ]),
+      clock,
+    );
+    expect(madeUp('qiyam'), isTrue);
+    // Isha-anchored, but not a night wird.
+    for (final id in ['sleep_bedtime', 'rawatib', 'sunnah_isha']) {
+      expect(madeUp(id), isFalse, reason: id);
+    }
+  });
+
   test('tasbih stays while Excused; a Sunnah prayer hides (R10)', () {
     final excused = [
       StatePeriod(
