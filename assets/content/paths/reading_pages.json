@@ -1,0 +1,179 @@
+{
+  "x-review": [
+    "native-arabic"
+  ],
+  "id": "reading_pages",
+  "version": 1,
+  "habitClass": "life",
+  "unit": "pages",
+  "floors": [
+    5,
+    10,
+    20
+  ],
+  "ceilings": {},
+  "title": {
+    "en": "Reading pages",
+    "ar": "صفحات القراءة"
+  },
+  "references": [],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "cumulative",
+      "target": 40,
+      "title": {
+        "en": "40 pages",
+        "ar": "٤٠ صفحة"
+      },
+      "steps": [
+        {
+          "target": 10,
+          "title": {
+            "en": "10 pages",
+            "ar": "١٠ صفحات"
+          }
+        },
+        {
+          "target": 20,
+          "title": {
+            "en": "20 pages",
+            "ar": "٢٠ صفحة"
+          }
+        },
+        {
+          "target": 30,
+          "title": {
+            "en": "30 pages",
+            "ar": "٣٠ صفحة"
+          }
+        },
+        {
+          "target": 40,
+          "title": {
+            "en": "40 pages",
+            "ar": "٤٠ صفحة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "cumulative",
+      "target": 100,
+      "title": {
+        "en": "100 pages",
+        "ar": "١٠٠ صفحة"
+      },
+      "steps": [
+        {
+          "target": 25,
+          "title": {
+            "en": "25 pages",
+            "ar": "٢٥ صفحة"
+          }
+        },
+        {
+          "target": 50,
+          "title": {
+            "en": "50 pages",
+            "ar": "٥٠ صفحة"
+          }
+        },
+        {
+          "target": 75,
+          "title": {
+            "en": "75 pages",
+            "ar": "٧٥ صفحة"
+          }
+        },
+        {
+          "target": 100,
+          "title": {
+            "en": "100 pages",
+            "ar": "١٠٠ صفحة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "cumulative",
+      "target": 200,
+      "title": {
+        "en": "200 pages",
+        "ar": "٢٠٠ صفحة"
+      },
+      "steps": [
+        {
+          "target": 50,
+          "title": {
+            "en": "50 pages",
+            "ar": "٥٠ صفحة"
+          }
+        },
+        {
+          "target": 100,
+          "title": {
+            "en": "100 pages",
+            "ar": "١٠٠ صفحة"
+          }
+        },
+        {
+          "target": 150,
+          "title": {
+            "en": "150 pages",
+            "ar": "١٥٠ صفحة"
+          }
+        },
+        {
+          "target": 200,
+          "title": {
+            "en": "200 pages",
+            "ar": "٢٠٠ صفحة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "cumulative",
+      "target": 400,
+      "title": {
+        "en": "400 pages",
+        "ar": "٤٠٠ صفحة"
+      },
+      "steps": [
+        {
+          "target": 100,
+          "title": {
+            "en": "100 pages",
+            "ar": "١٠٠ صفحة"
+          }
+        },
+        {
+          "target": 200,
+          "title": {
+            "en": "200 pages",
+            "ar": "٢٠٠ صفحة"
+          }
+        },
+        {
+          "target": 300,
+          "title": {
+            "en": "300 pages",
+            "ar": "٣٠٠ صفحة"
+          }
+        },
+        {
+          "target": 400,
+          "title": {
+            "en": "400 pages",
+            "ar": "٤٠٠ صفحة"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,1 +1,13 @@
-{ "x-review": ["native-arabic"] }
+{
+  "x-review": [
+    "native-arabic"
+  ],
+  "customRung": {
+    "en": "{target} {unit} {period}",
+    "ar": "الهدف: {target} ({unit}) {period}"
+  },
+  "customStep": {
+    "en": "{target} {unit}",
+    "ar": "المرحلة: {target} ({unit})"
+  }
+}

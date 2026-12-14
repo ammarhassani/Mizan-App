@@ -1,0 +1,183 @@
+{
+  "x-review": [
+    "native-arabic"
+  ],
+  "id": "walking_steps",
+  "version": 1,
+  "habitClass": "life",
+  "unit": "steps",
+  "floors": [
+    7000,
+    14000,
+    21000
+  ],
+  "ceilings": {},
+  "title": {
+    "en": "Walking steps",
+    "ar": "خطوات المشي"
+  },
+  "references": [],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 28000,
+      "period": "week",
+      "title": {
+        "en": "28,000 steps a week",
+        "ar": "٢٨٬٠٠٠ خطوة في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 7000,
+          "title": {
+            "en": "7,000 steps",
+            "ar": "٧٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 14000,
+          "title": {
+            "en": "14,000 steps",
+            "ar": "١٤٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 21000,
+          "title": {
+            "en": "21,000 steps",
+            "ar": "٢١٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 28000,
+          "title": {
+            "en": "28,000 steps",
+            "ar": "٢٨٬٠٠٠ خطوة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 42000,
+      "period": "week",
+      "title": {
+        "en": "42,000 steps a week",
+        "ar": "٤٢٬٠٠٠ خطوة في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 10500,
+          "title": {
+            "en": "10,500 steps",
+            "ar": "١٠٬٥٠٠ خطوة"
+          }
+        },
+        {
+          "target": 21000,
+          "title": {
+            "en": "21,000 steps",
+            "ar": "٢١٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 31500,
+          "title": {
+            "en": "31,500 steps",
+            "ar": "٣١٬٥٠٠ خطوة"
+          }
+        },
+        {
+          "target": 42000,
+          "title": {
+            "en": "42,000 steps",
+            "ar": "٤٢٬٠٠٠ خطوة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 56000,
+      "period": "week",
+      "title": {
+        "en": "56,000 steps a week",
+        "ar": "٥٦٬٠٠٠ خطوة في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 14000,
+          "title": {
+            "en": "14,000 steps",
+            "ar": "١٤٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 28000,
+          "title": {
+            "en": "28,000 steps",
+            "ar": "٢٨٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 42000,
+          "title": {
+            "en": "42,000 steps",
+            "ar": "٤٢٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 56000,
+          "title": {
+            "en": "56,000 steps",
+            "ar": "٥٦٬٠٠٠ خطوة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "frequency",
+      "target": 70000,
+      "period": "week",
+      "title": {
+        "en": "70,000 steps a week",
+        "ar": "٧٠٬٠٠٠ خطوة في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 17500,
+          "title": {
+            "en": "17,500 steps",
+            "ar": "١٧٬٥٠٠ خطوة"
+          }
+        },
+        {
+          "target": 35000,
+          "title": {
+            "en": "35,000 steps",
+            "ar": "٣٥٬٠٠٠ خطوة"
+          }
+        },
+        {
+          "target": 52500,
+          "title": {
+            "en": "52,500 steps",
+            "ar": "٥٢٬٥٠٠ خطوة"
+          }
+        },
+        {
+          "target": 70000,
+          "title": {
+            "en": "70,000 steps",
+            "ar": "٧٠٬٠٠٠ خطوة"
+          }
+        }
+      ]
+    }
+  ]
+}

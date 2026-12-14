@@ -1,0 +1,176 @@
+{
+  "x-review": [
+    "native-arabic"
+  ],
+  "id": "sleep_bedtime",
+  "version": 1,
+  "habitClass": "life",
+  "unit": "nights",
+  "floors": [
+    1,
+    2,
+    3
+  ],
+  "ceilings": {},
+  "title": {
+    "en": "In bed by the chosen time after Isha",
+    "ar": "في السرير في الوقت المختار بعد العشاء"
+  },
+  "references": [],
+  "tags": [],
+  "rungs": [
+    {
+      "id": "r0",
+      "measure": "frequency",
+      "target": 3,
+      "period": "week",
+      "title": {
+        "en": "3 nights a week",
+        "ar": "٣ ليالٍ في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 1,
+          "title": {
+            "en": "1 night",
+            "ar": "ليلة واحدة"
+          }
+        },
+        {
+          "target": 2,
+          "title": {
+            "en": "2 nights",
+            "ar": "ليلتان"
+          }
+        },
+        {
+          "target": 3,
+          "title": {
+            "en": "3 nights",
+            "ar": "٣ ليالٍ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "measure": "frequency",
+      "target": 4,
+      "period": "week",
+      "title": {
+        "en": "4 nights a week",
+        "ar": "٤ ليالٍ في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 1,
+          "title": {
+            "en": "1 night",
+            "ar": "ليلة واحدة"
+          }
+        },
+        {
+          "target": 2,
+          "title": {
+            "en": "2 nights",
+            "ar": "ليلتان"
+          }
+        },
+        {
+          "target": 3,
+          "title": {
+            "en": "3 nights",
+            "ar": "٣ ليالٍ"
+          }
+        },
+        {
+          "target": 4,
+          "title": {
+            "en": "4 nights",
+            "ar": "٤ ليالٍ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "measure": "frequency",
+      "target": 5,
+      "period": "week",
+      "title": {
+        "en": "5 nights a week",
+        "ar": "٥ ليالٍ في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 2,
+          "title": {
+            "en": "2 nights",
+            "ar": "ليلتان"
+          }
+        },
+        {
+          "target": 3,
+          "title": {
+            "en": "3 nights",
+            "ar": "٣ ليالٍ"
+          }
+        },
+        {
+          "target": 4,
+          "title": {
+            "en": "4 nights",
+            "ar": "٤ ليالٍ"
+          }
+        },
+        {
+          "target": 5,
+          "title": {
+            "en": "5 nights",
+            "ar": "٥ ليالٍ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "measure": "frequency",
+      "target": 7,
+      "period": "week",
+      "title": {
+        "en": "7 nights a week",
+        "ar": "٧ ليالٍ في الأسبوع"
+      },
+      "steps": [
+        {
+          "target": 2,
+          "title": {
+            "en": "2 nights",
+            "ar": "ليلتان"
+          }
+        },
+        {
+          "target": 4,
+          "title": {
+            "en": "4 nights",
+            "ar": "٤ ليالٍ"
+          }
+        },
+        {
+          "target": 6,
+          "title": {
+            "en": "6 nights",
+            "ar": "٦ ليالٍ"
+          }
+        },
+        {
+          "target": 7,
+          "title": {
+            "en": "7 nights",
+            "ar": "٧ ليالٍ"
+          }
+        }
+      ]
+    }
+  ]
+}
