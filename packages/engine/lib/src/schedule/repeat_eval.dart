@@ -18,6 +18,17 @@ bool isDueOn(
   required int weekStart,
 }) => _due(h, d, clock, events, all, weekStart, {});
 
+/// The revision in force on [d] exists, is not archived or paused, and [d]
+/// lies within its start and end dates.
+bool isLiveOn(ItemHistory h, CivilDate d) {
+  final item = h.at(d);
+  return item != null &&
+      !item.archived &&
+      item.mode != ItemMode.paused &&
+      d.compareTo(item.startDate) >= 0 &&
+      (item.endDate == null || d.compareTo(item.endDate!) <= 0);
+}
+
 bool _due(
   ItemHistory h,
   CivilDate d,
@@ -27,14 +38,8 @@ bool _due(
   int weekStart,
   Set<String> visited,
 ) {
-  final item = h.at(d);
-  if (item == null ||
-      item.archived ||
-      item.mode == ItemMode.paused ||
-      d.compareTo(item.startDate) < 0 ||
-      (item.endDate != null && d.compareTo(item.endDate!) > 0)) {
-    return false;
-  }
+  if (!isLiveOn(h, d)) return false;
+  final item = h.at(d)!;
   return switch (item.repeat) {
     // Open tasks roll forward; the day they're done is still a due day.
     OnceRepeat(:final date) when item.kind == ItemKind.task =>

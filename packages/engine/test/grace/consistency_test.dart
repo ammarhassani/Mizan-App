@@ -215,6 +215,11 @@ void main() {
     expect(c(h, today, evs), k(3, 4, 3, 3, 2, 3));
     // As of the last Jumada II week, one reserve was left.
     expect(c(h, const CivilDate(2026, 12, 9), evs), k(3, 4, 3, 3, 1, 3));
+    // 1 Rajab mid-week: this week began in Jumada II, so no refill yet.
+    final fewer = evs.where(
+      (e) => e.mizanDay.compareTo(const CivilDate(2026, 12, 6)) < 0,
+    );
+    expect(c(h, rajab1, fewer.toList()), k(2, 3, 2, 2, 1, 2));
     final met = [
       ...evs,
       done('run', const CivilDate(2026, 12, 13)),
@@ -224,7 +229,7 @@ void main() {
     expect(c(h, today, met), k(4, 5, 4, 4, 2, 4));
   });
 
-  test('a week that ends paused is not eligible', () {
+  test('a week that ends paused is not a miss', () {
     final run = item(
       'run',
       repeat: const TimesPerRepeat(3, RepeatPeriod.week),
@@ -244,6 +249,85 @@ void main() {
       for (final d in [1, 5, 6, 7]) done('run', CivilDate(2026, 12, d)),
     ];
     expect(c(h, const CivilDate(2026, 12, 11), evs), k(3, 3, 3, 3, 2, 3));
+  });
+
+  const weekly3 = TimesPerRepeat(3, RepeatPeriod.week);
+
+  test('TimesPer weeks then edited to Daily: past weeks stay weeks', () {
+    final run = item(
+      'run',
+      repeat: weekly3,
+      start: const CivilDate(2026, 11, 14),
+    );
+    final h = ItemHistory('run', [
+      ItemRevision(run.startDate, run),
+      ItemRevision(
+        const CivilDate(2026, 12, 12),
+        run.copyWith(repeat: const DailyRepeat()),
+      ),
+    ]);
+    // Sat, Mon, Wed each week: the skipped days must not become misses.
+    final evs = [
+      for (final d in [14, 16, 18, 21, 23, 25, 28, 30])
+        done('run', CivilDate(2026, 11, d)),
+      for (final d in [2, 5, 7, 9, 12, 13, 14])
+        done('run', CivilDate(2026, 12, d)),
+    ];
+    // 4 met weeks, then 3 daily units.
+    expect(c(h, const CivilDate(2026, 12, 14), evs), k(7, 7, 7, 7, 2, 7));
+  });
+
+  test('Daily then edited to TimesPer: past days stay days', () {
+    final daily = item('d', start: const CivilDate(2026, 12, 1));
+    final h = ItemHistory('d', [
+      ItemRevision(daily.startDate, daily),
+      ItemRevision(
+        const CivilDate(2026, 12, 5), // Saturday
+        daily.copyWith(repeat: weekly3),
+      ),
+    ]);
+    final evs = doneEvery(
+      'd',
+      const CivilDate(2026, 12, 1),
+      const CivilDate(2026, 12, 14),
+      except: {
+        for (final d in [8, 9, 10, 11]) CivilDate(2026, 12, d),
+      },
+    );
+    // Dec 1..4 daily, then week Dec 5 (3 done) and current week Dec 12 (3).
+    expect(c(h, const CivilDate(2026, 12, 14), evs), k(6, 6, 6, 6, 2, 6));
+  });
+
+  test('a week clipped by a Thursday start is not a miss', () {
+    final h = one(item('run', repeat: weekly3, start: rajab1)); // Thursday
+    final evs = [
+      for (final d in [10, 11, 12, 13, 14, 19, 20, 21])
+        done('run', CivilDate(2026, 12, d)),
+    ];
+    // Week Dec 5 (only Thu+Fri possible, both done) is not counted.
+    expect(c(h, const CivilDate(2026, 12, 25), evs), k(2, 2, 2, 2, 2, 2));
+  });
+
+  test('a week paused for its first 4 days is not a miss', () {
+    final run = item(
+      'run',
+      repeat: weekly3,
+      start: const CivilDate(2026, 11, 14),
+    );
+    final h = ItemHistory('run', [
+      ItemRevision(run.startDate, run),
+      ItemRevision(
+        const CivilDate(2026, 11, 21), // Saturday
+        run.copyWith(mode: ItemMode.paused),
+      ),
+      ItemRevision(const CivilDate(2026, 11, 25), run),
+    ]);
+    final evs = [
+      for (final d in [14, 15, 16, 25, 26, 28, 29, 30])
+        done('run', CivilDate(2026, 11, d)),
+    ];
+    // Week Nov 21: 2 done on its 3 live days -> skipped, no reserve used.
+    expect(c(h, const CivilDate(2026, 12, 4), evs), k(2, 2, 2, 2, 2, 2));
   });
 
   test('edited daily -> Mon/Thu: each unit judged by its own revision', () {

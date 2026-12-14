@@ -60,9 +60,11 @@ final class Consistency {
 
 /// Rolling consistency of habit [h] in its natural unit (spec §6.9).
 ///
-/// A unit is a due day, or a week (from [weekStart]) / Gregorian month with a
-/// due day; each day is judged by the revision in force on it. Paused, hidden,
-/// and optional-but-not-done units are skipped, so the window reaches back.
+/// Each day belongs to a unit of its own revision's natural unit: the day
+/// itself when due, or its week (from [weekStart]) / Gregorian month when one
+/// of that unit's days is due. Paused, hidden, and optional-but-not-done units
+/// are skipped, so the window reaches back. A partial unit (the current one,
+/// or one clipped by start/end/pause/archive or an edit) counts only if done.
 Consistency consistencyFor(
   ItemHistory h,
   CivilDate today, {
@@ -80,28 +82,32 @@ Consistency consistencyFor(
   }
   // ponytail: walks all history per call (O(days)); use the derived cache
   // tables (spec §7) if this shows up in profiles.
-  final unit = naturalUnitOf(h.latest.repeat);
+  (NaturalUnit, CivilDate) unitOf(CivilDate d) {
+    final u = naturalUnitOf((h.at(d) ?? h.latest).repeat);
+    return (
+      u,
+      switch (u) {
+        NaturalUnit.day => d,
+        NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
+        NaturalUnit.month => CivilDate(d.year, d.month, 1),
+      },
+    );
+  }
+
   final credited = creditedDays(h, events, clock);
-  final units = groupBy<CivilDate, CivilDate>(
-    [
-      for (
-        var d = h.revisions.first.item.startDate;
-        d.compareTo(today) <= 0;
-        d = d.addDays(1)
-      )
-        d,
-    ],
-    (d) => switch (unit) {
-      NaturalUnit.day => d,
-      NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
-      NaturalUnit.month => CivilDate(d.year, d.month, 1),
-    },
-  ).values;
+  final units = groupBy<CivilDate, (NaturalUnit, CivilDate)>([
+    for (
+      var d = h.revisions.first.item.startDate;
+      d.compareTo(today) <= 0;
+      d = d.addDays(1)
+    )
+      d,
+  ], unitOf);
 
   final eligible = <bool>[]; // credited, per eligible unit, oldest first
   var run = 0, longest = 0, total = 0, reserves = reservesPerMonth;
   (int, int)? month;
-  for (final days in units) {
+  for (final MapEntry(key: (unit, first), value: days) in units.entries) {
     bool due(CivilDate d) => isDueOn(
       h,
       d,
@@ -114,7 +120,7 @@ Consistency consistencyFor(
     // Due on some day, so a revision exists from there on.
     final item = h.at(days.last)!;
     final need = switch (item.repeat) {
-      TimesPerRepeat(:final count) when unit != NaturalUnit.day => count,
+      TimesPerRepeat(:final count) => count,
       _ => 1,
     };
     final ok = days.where(credited.contains).length >= need;
@@ -132,14 +138,21 @@ Consistency consistencyFor(
             );
       return x.index > c.index ? x : c;
     });
-    if ((days.last == today && !ok) ||
-        item.mode == ItemMode.paused ||
-        cover == Coverage.hidden ||
-        (cover == Coverage.optional && !ok)) {
+    final span = switch (unit) {
+      NaturalUnit.day => 1,
+      NaturalUnit.week => 7,
+      NaturalUnit.month => DateTime.utc(first.year, first.month + 1, 0).day,
+    };
+    final partial =
+        days.last == today ||
+        days.length < span ||
+        !days.every((d) => isLiveOn(h, d));
+    if (cover == Coverage.hidden ||
+        (!ok && (partial || cover == Coverage.optional))) {
       continue;
     }
 
-    final hijri = clock.hijriDaytime(days.first);
+    final hijri = clock.hijriDaytime(first);
     if ((hijri.year, hijri.month) != month) {
       month = (hijri.year, hijri.month);
       reserves = reservesPerMonth;
@@ -155,8 +168,8 @@ Consistency consistencyFor(
     eligible.add(ok);
   }
 
-  // A new Hijri month since the last unit has already refilled the reserves.
-  final now = clock.hijriDaytime(today);
+  // The current unit opening a new Hijri month has already refilled them.
+  final now = clock.hijriDaytime(unitOf(today).$2);
   if ((now.year, now.month) != month) reserves = reservesPerMonth;
   final last = eligible.skip(math.max(0, eligible.length - window));
   return Consistency(
