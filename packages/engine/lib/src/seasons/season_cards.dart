@@ -1,0 +1,141 @@
+import 'package:timezone/timezone.dart' as tz;
+
+import '../calendar/day_clock.dart';
+import '../core/civil_date.dart';
+import '../core/hijri.dart';
+import '../grace/state_periods.dart';
+import '../model/anchor.dart';
+import '../model/event.dart';
+import 'season_def.dart';
+
+/// No fast on 1 Shawwal (Eid al-Fitr) or 10-13 Dhul Hijjah (Eid al-Adha and
+/// Tashriq; Bukhari 1990, Muslim 1141).
+bool fastForbidden(HijriDate h) =>
+    (h.month == 10 && h.day == 1) ||
+    (h.month == 12 && h.day >= 10 && h.day <= 13);
+
+final class SeasonCard {
+  final String defId;
+  final CivilDate mizanDay;
+
+  /// The Hijri date the card is about (the next day for night cards).
+  final HijriDate hijri;
+  final tz.TZDateTime visibleFrom, visibleUntil;
+  final bool isFast, optional, scholarsDiffer;
+  const SeasonCard({
+    required this.defId,
+    required this.mizanDay,
+    required this.hijri,
+    required this.visibleFrom,
+    required this.visibleUntil,
+    this.isFast = false,
+    this.optional = false,
+    this.scholarsDiffer = false,
+  });
+}
+
+bool _matches(SeasonTrigger t, CivilDate day, HijriDate h) => switch (t) {
+  WeekdayTrigger(:final weekday) => day.weekday == weekday,
+  HijriDaysTrigger(:final month, :final days) =>
+    (month == null || month == h.month) && days.contains(h.day),
+  HijriMonthTrigger(:final month) => h.month == month,
+};
+
+List<SeasonCard> seasonCardsFor(
+  CivilDate mizanDay, {
+  required SeasonPack pack,
+  required DayClock clock,
+  required List<StatePeriod> periods,
+  required EffectiveEvents events,
+}) {
+  final pd = clock.prayerDay(mizanDay);
+  final out = <SeasonCard>[];
+  for (final c in pack.cards) {
+    final target = c.night ? mizanDay.addDays(1) : mizanDay;
+    final h = clock.hijriDaytime(target);
+    if (!_matches(c.trigger, target, h)) continue;
+    var optional = false;
+    if (c.isFast) {
+      if (fastForbidden(h)) continue;
+      final cov = coverageForFastCard(target, periods, clock);
+      if (cov == Coverage.hidden) continue;
+      optional = cov == Coverage.optional;
+    }
+    final max = c.maxCompletionsInWindow;
+    if (max != null) {
+      final done = events
+          .forRef(ItemRef.season(c.id))
+          .where((e) => e.kind == EventKind.done)
+          .where((e) {
+            final eh = clock.hijriDaytime(e.mizanDay);
+            return eh.year == h.year && eh.month == h.month;
+          })
+          .length;
+      if (done >= max) continue;
+    }
+    out.add(
+      SeasonCard(
+        defId: c.id,
+        mizanDay: mizanDay,
+        hijri: h,
+        visibleFrom: c.night
+            ? pd.start[PrayerId.maghrib]!
+            : pd.start[PrayerId.fajr]!,
+        visibleUntil: pd.nextFajr,
+        isFast: c.isFast,
+        optional: optional,
+        scholarsDiffer: c.scholarsDiffer,
+      ),
+    );
+  }
+  return out..sort((a, b) {
+    final v = a.visibleFrom.compareTo(b.visibleFrom);
+    return v != 0 ? v : a.defId.compareTo(b.defId);
+  });
+}
+
+const _credit = {
+  EventKind.done,
+  EventKind.partial,
+  EventKind.amountAdded,
+  EventKind.madeUp,
+};
+
+/// No habit credit in the 7 Mizan days before [today], but some earlier.
+bool isLapsed(
+  EffectiveEvents e,
+  CivilDate today, {
+  required Set<String> habitIds,
+}) {
+  final from = today.addDays(-7);
+  final credits = e.events.where(
+    (x) =>
+        _credit.contains(x.kind) &&
+        x.ref.type == RefType.item &&
+        habitIds.contains(x.ref.id) &&
+        x.mizanDay.compareTo(today) < 0,
+  );
+  return credits.isNotEmpty &&
+      credits.every((x) => x.mizanDay.compareTo(from) < 0);
+}
+
+/// "Fresh start" on Hijri day 1 for lapsed users only.
+SeasonCard? freshStartCard(
+  CivilDate mizanDay, {
+  required DayClock clock,
+  required EffectiveEvents events,
+  required Set<String> habitIds,
+}) {
+  final h = clock.hijriDaytime(mizanDay);
+  if (h.day != 1 || !isLapsed(events, mizanDay, habitIds: habitIds)) {
+    return null;
+  }
+  final pd = clock.prayerDay(mizanDay);
+  return SeasonCard(
+    defId: 'fresh_start',
+    mizanDay: mizanDay,
+    hijri: h,
+    visibleFrom: pd.start[PrayerId.fajr]!,
+    visibleUntil: pd.nextFajr,
+  );
+}

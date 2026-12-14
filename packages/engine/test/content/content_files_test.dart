@@ -30,4 +30,20 @@ void main() {
       }
     }
   });
+
+  test('season content files parse and validate', () {
+    final files = Directory('../../assets/content/seasons')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.json'))
+        .toList();
+    expect(files, isNotEmpty);
+    final pack = SeasonPack.fromJsonList([
+      for (final f in files)
+        for (final j in jsonDecode(f.readAsStringSync()) as List)
+          (j as Map).cast<String, Object?>(),
+    ]);
+    expect(pack.cards, isNotEmpty);
+    expect(pack.validate(), isEmpty);
+  });
 }
