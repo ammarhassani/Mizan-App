@@ -223,7 +223,9 @@ final class Item {
       WeekdaysRepeat() when r.weekdays.isEmpty => 'weekdays must not be empty',
       MonthlyGregorianRepeat() when r.day < 1 || r.day > 31 =>
         'gregorian day must be 1..31',
-      MonthlyHijriRepeat() when r.day < 1 || r.day > 30 =>
+      MonthlyHijriRepeat() when r.days.isEmpty =>
+        'hijri days must not be empty',
+      MonthlyHijriRepeat() when r.days.any((d) => d < 1 || d > 30) =>
         'hijri day must be 1..30',
       _ => null,
     };

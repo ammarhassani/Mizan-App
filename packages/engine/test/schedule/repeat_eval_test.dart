@@ -28,6 +28,7 @@ void main() {
     double? target,
     Set<String> tags = const {},
     List<Timing> timings = const [AnytimeTiming(AnytimePeriod.day)],
+    HabitClass habitClass = HabitClass.life,
   }) => ItemHistory(id, [
     ItemRevision(
       first,
@@ -39,7 +40,7 @@ void main() {
         repeat: repeat,
         startDate: startDate,
         endDate: endDate,
-        habitClass: kind == ItemKind.habit ? HabitClass.life : null,
+        habitClass: kind == ItemKind.habit ? habitClass : null,
         mode: mode,
         archived: archived,
         target: target,
@@ -221,14 +222,28 @@ void main() {
 
   test('MonthlyHijri matches the daytime Hijri day', () {
     // 2026-12-14 is 1448-07-05 by day.
-    final x = h('h', const MonthlyHijriRepeat(5));
+    final x = h('h', const MonthlyHijriRepeat({5}));
     expect(due(x, d), isTrue);
     expect(due(x, const CivilDate(2026, 12, 15)), isFalse);
   });
 
+  test('MonthlyHijri can name several days (R15)', () {
+    // 1448-07-13..15 are 2026-12-22..24.
+    final x = h('beed', const MonthlyHijriRepeat({13, 14, 15}));
+    for (final (day, want) in [
+      (21, false),
+      (22, true),
+      (23, true),
+      (24, true),
+      (25, false),
+    ]) {
+      expect(due(x, CivilDate(2026, 12, day)), want, reason: '$day');
+    }
+  });
+
   test('MonthlyHijri day 30 falls on the last day of a 29-day month', () {
     // Jumada II 1448 has 29 days (ends 2026-12-09); Rajab has 30.
-    final x = h('h30', const MonthlyHijriRepeat(30));
+    final x = h('h30', const MonthlyHijriRepeat({30}));
     expect(due(x, const CivilDate(2026, 12, 9)), isTrue);
     expect(due(x, const CivilDate(2026, 12, 8)), isFalse);
     expect(due(x, const CivilDate(2027, 1, 7)), isFalse);
@@ -399,6 +414,7 @@ void main() {
         'm',
         const WeekdaysRepeat({DateTime.monday}),
         tags: {kTagFast},
+        habitClass: HabitClass.worshipVoluntary,
       );
       final kept = [
         ev('a', 'm', monday.addDays(-7), EventKind.done),
@@ -411,6 +427,58 @@ void main() {
       expect(
         due(h('m', const WeekdaysRepeat({DateTime.monday})), monday),
         isTrue,
+      );
+      // D5 is about voluntary fasts: an owed (qada) fast is never held.
+      for (final owed in [
+        h('q', const WeekdaysRepeat({DateTime.monday}), tags: {kTagFast}),
+        h(
+          'q',
+          OnceRepeat(monday),
+          kind: ItemKind.task,
+          startDate: monday,
+          tags: {kTagFast},
+        ),
+      ]) {
+        expect(due(owed, monday), isTrue, reason: owed.latest.kind.name);
+      }
+    });
+
+    // R17: far north in May, Fajr comes soon after midnight, so suhoor at
+    // Fajr - 30 starts before midnight. It still serves the next day.
+    test('suhoor serves the next day where Fajr follows midnight closely', () {
+      final north = DayClock(
+        const GeoLocation(64.5401, 40.5433, 'Europe/Moscow'),
+        PrayerSettings.defaults(
+          method: CalcMethod.muslimWorldLeague,
+        ).copyWith(highLat: HighLatRule.middleOfTheNight),
+      );
+      final eid = civilOf(const HijriDate(1448, 12, 10));
+      final fajr = north.prayerDay(eid).start[PrayerId.fajr]!;
+      expect(fajr.hour, 0, reason: 'Fajr just after midnight: $fajr');
+      expect(fajr.minute, lessThan(30));
+      final suhoor = h(
+        's',
+        const DailyRepeat(),
+        tags: {kTagFast},
+        timings: suhoorAt,
+      );
+      bool dueNorth(CivilDate day) => isDueOn(
+        suhoor,
+        day,
+        clock: north,
+        events: EffectiveEvents(const []),
+        all: {suhoor.id: suhoor},
+        weekStart: DateTime.saturday,
+      );
+      expect(
+        dueNorth(eid.addDays(-1)),
+        isFalse,
+        reason: 'the night before Eid',
+      );
+      expect(
+        dueNorth(eid.addDays(3)),
+        isTrue,
+        reason: 'it serves 14 Dhul Hijjah',
       );
     });
   });

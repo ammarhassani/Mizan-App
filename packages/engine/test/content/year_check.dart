@@ -11,7 +11,8 @@ const kTagFajrSunnah = 'fajr_sunnah';
 /// sunrise), and never be untimed; a `fast`-tagged occurrence must not serve
 /// a fast on a day [fastForbidden] marks (Eid, Tashriq), nor, for this user
 /// with no fasting history, one from 16 Sha'ban (D5). One starting after
-/// midnight (suhoor) serves that civil day's fast.
+/// midnight (suhoor) serves that civil day's fast: in Riyadh, Fajr is always
+/// more than half an hour after midnight.
 List<String> yearCheck(List<ItemHistory> items) {
   initEngineTimeZones();
   final clock = DayClock(

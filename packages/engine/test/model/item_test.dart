@@ -76,7 +76,8 @@ void main() {
     const TimesPerRepeat(3, RepeatPeriod.week),
     const EveryNDaysRepeat(2),
     const MonthlyGregorianRepeat(31),
-    const MonthlyHijriRepeat(30),
+    const MonthlyHijriRepeat({30}),
+    const MonthlyHijriRepeat({13, 14, 15}),
     const LinkedRepeat('x'),
   ];
 
@@ -307,10 +308,27 @@ void main() {
         hasLength(1),
       );
       expect(
-        base(repeat: const MonthlyHijriRepeat(31)).validate(),
+        base(repeat: const MonthlyHijriRepeat({31})).validate(),
         hasLength(1),
       );
-      expect(base(repeat: const MonthlyHijriRepeat(30)).validate(), isEmpty);
+      expect(base(repeat: const MonthlyHijriRepeat({30})).validate(), isEmpty);
+      expect(base(repeat: const MonthlyHijriRepeat(<int>{})).validate(), [
+        'hijri days must not be empty',
+      ]);
+      expect(base(repeat: const MonthlyHijriRepeat({13, 31})).validate(), [
+        'hijri day must be 1..30',
+      ]);
+    });
+
+    test('a legacy single Hijri day still parses (R15)', () {
+      expect(
+        RepeatRule.fromJson({'type': 'monthlyHijri', 'day': 13}),
+        const MonthlyHijriRepeat({13}),
+      );
+      expect(const MonthlyHijriRepeat({15, 13, 14}).toJson(), {
+        'type': 'monthlyHijri',
+        'days': [13, 14, 15],
+      });
     });
   });
 

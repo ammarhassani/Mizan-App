@@ -195,7 +195,7 @@ void main() {
       naturalUnitOf(const TimesPerRepeat(3, RepeatPeriod.week)),
       NaturalUnit.week,
     );
-    expect(naturalUnitOf(const MonthlyHijriRepeat(13)), NaturalUnit.hijriMonth);
+    expect(naturalUnitOf(const MonthlyHijriRepeat({13})), NaturalUnit.hijriMonth);
     expect(naturalUnitOf(const DailyRepeat()), NaturalUnit.day);
     // Saturday weeks; 2026-11-14 is a Saturday, 2026-12-14 a Monday.
     const today = CivilDate(2026, 12, 14);
@@ -464,7 +464,7 @@ void main() {
       item(
         'beed',
         start: start,
-        repeat: const MonthlyHijriRepeat(13),
+        repeat: const MonthlyHijriRepeat({13}),
         tags: {kTagFast},
       ),
     );
@@ -521,7 +521,7 @@ void main() {
     final start = civilOf(const HijriDate(1447, 9, 1));
     final today = civilOf(const HijriDate(1448, 3, 20));
     final h = one(
-      item('h13', start: start, repeat: const MonthlyHijriRepeat(13)),
+      item('h13', start: start, repeat: const MonthlyHijriRepeat({13})),
     );
     final evs = [
       for (var d = start; d.compareTo(today) <= 0; d = d.addDays(1))

@@ -20,7 +20,12 @@ sealed class RepeatRule {
     ),
     'everyNDays' => EveryNDaysRepeat(j['n'] as int),
     'monthlyGregorian' => MonthlyGregorianRepeat(j['day'] as int),
-    'monthlyHijri' => MonthlyHijriRepeat(j['day'] as int),
+    // `day` is the single-day form written before `days` (R15).
+    'monthlyHijri' => MonthlyHijriRepeat(
+      j['days'] == null
+          ? {j['day'] as int}
+          : {...(j['days'] as List).cast<int>()},
+    ),
     'linked' => LinkedRepeat(j['itemId'] as String),
     final t => throw FormatException('Unknown repeat type', t),
   };
@@ -105,16 +110,22 @@ final class MonthlyGregorianRepeat extends RepeatRule {
   int get hashCode => Object.hash('monthlyGregorian', day);
 }
 
+/// Hijri days of each month (1..30), e.g. the White Days {13, 14, 15}.
 final class MonthlyHijriRepeat extends RepeatRule {
-  final int day;
-  const MonthlyHijriRepeat(this.day);
+  final Set<int> days;
+  const MonthlyHijriRepeat(this.days);
   @override
-  Map<String, Object?> toJson() => {'type': 'monthlyHijri', 'day': day};
+  Map<String, Object?> toJson() => {
+    'type': 'monthlyHijri',
+    'days': days.toList()..sort(),
+  };
   @override
   bool operator ==(Object other) =>
-      other is MonthlyHijriRepeat && other.day == day;
+      other is MonthlyHijriRepeat &&
+      const SetEquality<int>().equals(other.days, days);
   @override
-  int get hashCode => Object.hash('monthlyHijri', day);
+  int get hashCode =>
+      Object.hash('monthlyHijri', const SetEquality<int>().hash(days));
 }
 
 /// Occurs whenever another item occurs.

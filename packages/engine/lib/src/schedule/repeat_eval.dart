@@ -97,7 +97,9 @@ bool _due(
     EveryNDaysRepeat(:final n) => item.startDate.daysUntil(d) % n == 0,
     MonthlyGregorianRepeat(:final day) =>
       d.day == math.min(day, DateTime.utc(d.year, d.month + 1, 0).day),
-    MonthlyHijriRepeat(:final day) => _hijriDue(clock, d, day),
+    MonthlyHijriRepeat(:final days) => days.any(
+      (day) => _hijriDue(clock, d, day),
+    ),
     LinkedRepeat(:final itemId) =>
       visited.add(h.id) &&
           all[itemId] != null &&
@@ -110,9 +112,10 @@ bool _due(
 
 /// A `fast` item is held back when a fast it serves falls on Eid or Tashriq
 /// (Bukhari 1990, Muslim 1141), from 16 Sha'ban for one who does not already
-/// keep it (D5), or outside Ramadan when tagged [kTagRamadan]. A timing that
-/// starts after midnight (suhoor: "Fajr − 30" is the next Fajr − 30, R19)
-/// serves the next day's fast; any other serves [d]'s.
+/// keep it (D5, voluntary fasts only), or outside Ramadan when tagged
+/// [kTagRamadan]. A timing whose start wraps past the day's end into the next
+/// Fajr's night (suhoor: "Fajr − 30" is the next Fajr − 30, R19) serves the
+/// next day's fast, wherever midnight falls (R17); any other serves [d]'s.
 bool _fastHeld(
   ItemHistory h,
   Item item,
@@ -121,24 +124,32 @@ bool _fastHeld(
   EffectiveEvents events,
 ) {
   final r = TimeResolver(clock, d);
+  bool wraps(TimeRef t) => switch (t) {
+    // A clock time before the day's Fajr resolves on the next civil day.
+    ClockRef() => clock.resolveClock(d, t).day != d.day,
+    AnchorOffsetRef(:final anchor, :final offset) => identical(
+      r.anchored(anchor, offset)?.$2,
+      r.next,
+    ),
+  };
   CivilDate served(Timing t) {
-    final s = switch (t) {
+    final start = switch (t) {
       AnytimeTiming() => null,
-      FixedTiming(:final at) => r.resolve(at),
-      WindowTiming(:final start) => r.resolve(start),
-      AfterEventTiming(:final anchor, :final offset) => r.resolve(
-        AnchorOffsetRef(anchor, offset),
+      FixedTiming(:final at) => at,
+      WindowTiming(:final start) => start,
+      AfterEventTiming(:final anchor, :final offset) => AnchorOffsetRef(
+        anchor,
+        offset,
       ),
     };
-    return s == null || CivilDate(s.year, s.month, s.day) == d
-        ? d
-        : d.addDays(1);
+    return start != null && wraps(start) ? d.addDays(1) : d;
   }
 
+  final voluntary = item.habitClass == HabitClass.worshipVoluntary;
   return {for (final t in item.timings) served(t)}.any((f) {
     final hj = clock.hijriDaytime(f);
     return fastForbidden(hj) ||
-        _shabanHeld(h, f, hj, events, clock) ||
+        (voluntary && _shabanHeld(h, f, hj, events, clock)) ||
         (item.tags.contains(kTagRamadan) && !hj.isRamadan);
   });
 }

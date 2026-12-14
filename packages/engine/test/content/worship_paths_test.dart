@@ -105,7 +105,7 @@ void main() {
       final first = habit(
         'first_of_month_fast',
         const AnytimeTiming(AnytimePeriod.day),
-        const MonthlyHijriRepeat(1),
+        const MonthlyHijriRepeat({1}),
         {kTagFast},
       );
       expect(check([first]), isEmpty);
@@ -183,7 +183,7 @@ void main() {
           habit(
             'mid_month_fast',
             const AnytimeTiming(AnytimePeriod.day),
-            const MonthlyHijriRepeat(14),
+            const MonthlyHijriRepeat({14}),
             {kTagFast},
           ),
         ]),

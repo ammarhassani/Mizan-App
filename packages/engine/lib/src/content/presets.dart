@@ -81,8 +81,12 @@ final class IntakePreset {
   }
 }
 
-/// [floors] are the path's (R9: per the first rung's period). The item's
-/// day amount is [target] (default the first floor) with [quickAdds]
+/// [floors] are the path's. On a frequency path a floor is the count in the
+/// habit's repeat (R9): the `TimesPer` count, the number of weekdays, or the
+/// number of Hijri days. [repeat] holds the first floor, and a step-up to
+/// floor n sets that count to n: `fast_mon_thu` [Mon] → [Mon, Thu]; the
+/// White Days [13] → [13, 14] → [13, 14, 15]; `TimesPer` n a week. The
+/// item's day amount is [target] (default the first floor) with [quickAdds]
 /// (default the floors); [timings] override [suggestedAnchor]; [repeat]
 /// defaults to daily. A worship preset without [pathId] carries its own
 /// [references].

@@ -15,6 +15,11 @@ Map<String, Object?> _json(String f) =>
 PathDef _path(String id) => PathDef.fromJson(_json('paths/$id.json'));
 
 void main() {
+  initEngineTimeZones();
+  final clock = DayClock(
+    const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+    PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+  );
   final pack = PresetPack.fromJson(
     _json('presets/intake.json'),
     _json('presets/habits.json'),
@@ -144,13 +149,10 @@ void main() {
     expect(i('gym_visits').repeat, const TimesPerRepeat(1, RepeatPeriod.week));
     expect(
       i('sleep_bedtime').repeat,
-      const TimesPerRepeat(1, RepeatPeriod.week),
+      const TimesPerRepeat(3, RepeatPeriod.week),
     );
-    expect(
-      i('fast_mon_thu').repeat,
-      const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
-    );
-    expect(i('ayyam_al_beed_path').repeat, const MonthlyHijriRepeat(13));
+    expect(i('fast_mon_thu').repeat, const WeekdaysRepeat({DateTime.monday}));
+    expect(i('ayyam_al_beed_path').repeat, const MonthlyHijriRepeat({13}));
     expect(
       naturalUnitOf(i('ayyam_al_beed_path').repeat),
       NaturalUnit.hijriMonth,
@@ -168,15 +170,118 @@ void main() {
     }
   });
 
-  group('prayer anchors', () {
-    late DayClock clock;
-    setUpAll(() {
-      initEngineTimeZones();
-      clock = DayClock(
-        const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
-        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
-      );
+  test('on a frequency path the repeat holds the first floor (R9, R16)', () {
+    int countOf(RepeatRule r) => switch (r) {
+      TimesPerRepeat(:final count) => count,
+      WeekdaysRepeat(:final weekdays) => weekdays.length,
+      MonthlyHijriRepeat(:final days) => days.length,
+      _ => throw StateError('$r has no count'),
+    };
+    final checked = <String>[];
+    for (final p in pack.habits) {
+      if (p.pathId == null) continue;
+      final path = _path(p.pathId!);
+      if (!path.rungs.every((r) => r.measure == RungMeasure.frequency)) {
+        continue;
+      }
+      checked.add(p.id);
+      expect(countOf(item(p.id).repeat), path.floors.first, reason: p.id);
+    }
+    expect(checked.toSet(), {
+      'adhkar_morning',
+      'adhkar_evening',
+      'fast_mon_thu',
+      'ayyam_al_beed_path',
+      'gym_visits',
+      'walking_steps',
+      'sleep_bedtime',
     });
+  });
+
+  test('White Days at floor 3 complete "all three" through due days (R15)', () {
+    final def = _path('ayyam_al_beed_path');
+    final rz = tz.getLocation('Asia/Riyadh');
+    // Rabi' al-Awwal 1449 holds no forbidden day.
+    final from = civilOf(const HijriDate(1449, 3, 1));
+    final to = civilOf(const HijriDate(1449, 4, 1));
+    PathProgress run(Set<int> days, double floor) {
+      final h = history(
+        item('ayyam_al_beed_path').copyWith(repeat: MonthlyHijriRepeat(days)),
+      );
+      final events = EffectiveEvents([
+        for (var d = from; d.compareTo(to) < 0; d = d.addDays(1))
+          if (isDueOn(
+            h,
+            d,
+            clock: clock,
+            events: EffectiveEvents(const []),
+            all: {h.id: h},
+            weekStart: DateTime.saturday,
+          ))
+            clock.stamp(
+              id: 'b$d',
+              at: tz.TZDateTime(rz, d.year, d.month, d.day, 12),
+              ref: ItemRef.item(h.id),
+              kind: EventKind.done,
+            ),
+      ]);
+      expect(events.events, hasLength(days.length));
+      return pathProgress(
+        def,
+        PathEnrollment(
+          itemId: h.id,
+          pathId: def.id,
+          contentVersion: def.version,
+          floor: floor,
+          startedOn: from,
+        ),
+        item: h,
+        events: events,
+        clock: clock,
+        today: to.addDays(-1),
+      );
+    }
+
+    expect(run({13, 14, 15}, 3).complete, isTrue);
+    expect(run({13}, 1).completedRungs, 1);
+    // The 13th of Dhul Hijjah is Tashriq: held back, the 14th is not.
+    final at3 = history(
+      item(
+        'ayyam_al_beed_path',
+      ).copyWith(repeat: const MonthlyHijriRepeat({13, 14, 15})),
+    );
+    bool due(int day) => isDueOn(
+      at3,
+      civilOf(HijriDate(1448, 12, day)),
+      clock: clock,
+      events: EffectiveEvents(const []),
+      all: {at3.id: at3},
+      weekStart: DateTime.saturday,
+    );
+    expect(due(13), isFalse);
+    expect(due(14), isTrue);
+  });
+
+  test('tasbih stays while Excused; a Sunnah prayer hides (R10)', () {
+    final excused = [
+      StatePeriod(
+        type: StateType.excused,
+        startUtc: DateTime.utc(2027, 3, 1),
+        endUtc: DateTime.utc(2027, 3, 8),
+      ),
+    ];
+    Coverage cover(String id) => coverageForItem(
+      item(id),
+      const CivilDate(2027, 3, 3),
+      excused,
+      clock,
+      quranInExcused: true,
+    );
+    expect(cover('tasbih_after_prayer'), Coverage.none);
+    expect(cover('sunnah_fajr'), Coverage.hidden);
+  });
+
+  group('prayer anchors', () {
     const day = CivilDate(2027, 3, 1);
     List<Occurrence> occ(String id) => expandOccurrences(
       day,
@@ -248,24 +353,35 @@ void main() {
         if (p.habitClass == HabitClass.worshipVoluntary ||
             p.tags.any(const {kTagPrayer, kTagFast}.contains))
           history(item(p.id)),
+      // The top floors' repeats (R15, R16).
+      history(
+        item('fast_mon_thu').copyWith(
+          id: 'fast_mon_thu_2',
+          repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+        ),
+      ),
+      history(
+        item('ayyam_al_beed_path').copyWith(
+          id: 'ayyam_al_beed_3',
+          repeat: const MonthlyHijriRepeat({13, 14, 15}),
+        ),
+      ),
     ];
     expect(worship.length, greaterThanOrEqualTo(15));
     expect(yearCheck(worship), isEmpty);
   });
 
   group('fast_mon_thu', () {
-    late DayClock clock;
-    setUpAll(() {
-      initEngineTimeZones();
-      clock = DayClock(
-        const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
-        PrayerSettings.defaults(method: CalcMethod.ummAlQura),
-      );
-    });
+    // Floor 2, both weekdays, so every Eid Monday and Thursday is tested.
+    final monThu = history(
+      item('fast_mon_thu').copyWith(
+        repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
+      ),
+    );
     bool fasts(CivilDate d, {List<LogEvent> events = const []}) =>
         expandOccurrences(
           d,
-          items: [history(item('fast_mon_thu'))],
+          items: [monThu],
           clock: clock,
           events: EffectiveEvents(events),
           weekStart: DateTime.saturday,
