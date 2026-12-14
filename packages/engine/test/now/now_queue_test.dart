@@ -535,6 +535,45 @@ void main() {
     );
   });
 
+  LogEvent travelFrom(tz.TZDateTime at) => ev(
+    at,
+    const ItemRef.none(),
+    EventKind.stateStarted,
+    payload: {'type': 'travelling'},
+  );
+
+  test('a traveller\'s Friday Dhuhr stays Dhuhr (R65)', () {
+    final q = queue(t(18, 12, 30), items: [], events: [travelFrom(t(18, 6))]);
+    final dhuhr = q.cards.firstWhere(
+      (c) => c.ref == ItemRef.prayer(PrayerId.dhuhr),
+    );
+    expect(dhuhr.isJumuah, isFalse);
+  });
+
+  test('combined prayers while travelling come in order (R63)', () {
+    final events = [travelFrom(t(14, 6))];
+    expect(refs(queue(t(14, 13), items: [], events: events)), [
+      'prayer:dhuhr',
+      'prayer:asr',
+    ]);
+    expect(refs(queue(t(14, 20), items: [], events: events)), [
+      'prayer:maghrib',
+      'prayer:isha',
+    ]);
+  });
+
+  test('a taken critical intake is done on Today\'s list (R64)', () {
+    final pills = item('pills', ItemKind.intake, const [
+      AnytimeTiming(AnytimePeriod.day),
+    ]).copyWith(critical: true);
+    final q = queue(
+      t(14, 9),
+      items: [pills],
+      events: [took('pills', t(14, 8, 30))],
+    );
+    expect(q.todaysList.intake, [entry('pills', logged: 1, done: true)]);
+  });
+
   test('the context must be for the Mizan day of now, with one settings', () {
     // 04:00 on the 14th is still the 13th's Mizan day.
     expect(() => queue(t(14, 4), day: d), throwsA(isA<AssertionError>()));

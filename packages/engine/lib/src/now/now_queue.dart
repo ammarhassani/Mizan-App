@@ -86,11 +86,13 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       if (e.mizanDay.compareTo(from) < 0 || e.mizanDay.compareTo(day) > 0) {
         continue;
       }
-      if (e.kind == EventKind.done) anyDone = true;
-      if (e.kind == EventKind.done ||
+      // A critical dose's `taken` counts as `done` (R64).
+      final done = e.kind == EventKind.done || e.kind == EventKind.taken;
+      if (done) anyDone = true;
+      if (done ||
           e.kind == EventKind.amountAdded ||
           e.kind == EventKind.partial) {
-        logged += e.amount ?? (e.kind == EventKind.done ? 1 : 0);
+        logged += e.amount ?? (done ? 1 : 0);
       }
     }
     final target = item.target;
@@ -126,7 +128,12 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         occurrenceKey: occurrenceKey(ref, day, 0),
         start: w.start,
         deadline: w.end,
-        isJumuah: p == PrayerId.dhuhr && pd.isFriday && !settings.jumuahAsDhuhr,
+        // Jumu'ah is not required of a traveller (R65).
+        isJumuah:
+            p == PrayerId.dhuhr &&
+            pd.isFriday &&
+            !settings.jumuahAsDhuhr &&
+            !travelling,
         acknowledgeOnly: !settings.logPrayers,
       ),
     );
@@ -253,6 +260,13 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
 
   int byLadder(NowCard a, NowCard b) {
     if (a.level != b.level) return a.level.index - b.level.index;
+    // Combined prayers are prayed in order (R63).
+    if (a.level == Ladder.prayer) {
+      final p =
+          PrayerId.values.byName(a.ref.id).index -
+          PrayerId.values.byName(b.ref.id).index;
+      if (p != 0) return p;
+    }
     final x = a.deadline, y = b.deadline;
     if (x != y) {
       if (x == null) return 1;
