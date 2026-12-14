@@ -67,6 +67,7 @@ class _HomeState extends State<_Home> {
         fixtureClock.prayerDay(fixtureClock.mizanDayOf(s.now)),
         brightness: Theme.of(context).brightness,
         intensity: _tokens.skyIntensity,
+        tokens: _tokens,
       );
       // Text never sits on the sky: only on surfaces.
       Widget surface(Widget child) => Material(
@@ -77,7 +78,7 @@ class _HomeState extends State<_Home> {
       );
       return Scaffold(
         body: AnimatedContainer(
-          duration: _tokens.slow,
+          duration: _tokens.motion(context, _tokens.slow),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: AlignmentDirectional.topCenter,

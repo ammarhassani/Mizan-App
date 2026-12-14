@@ -53,9 +53,9 @@ SkyColors skyAt(
   PrayerDay day, {
   required Brightness brightness,
   required double intensity,
-  MizanTokens? tokens,
+  required MizanTokens tokens,
 }) {
-  final pal = (tokens ?? MizanTokens.defaults()).palette(brightness);
+  final pal = tokens.palette(brightness);
   var stop = pal.sky[skyPeriodAt(t, day)]!;
   final next = _starts(day).where((s) => t.isBefore(s.$1)).firstOrNull;
   if (next != null) {

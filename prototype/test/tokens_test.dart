@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan_prototype/tokens.dart';
 
@@ -53,16 +54,85 @@ void main() {
     }
   });
 
+  test('the color scan catches every way to make a color', () {
+    for (final s in [
+      'Color(0xFF000000)',
+      'Color (1)',
+      'Color.fromARGB(255, 0, 0, 0)',
+      'Color.fromRGBO(0, 0, 0, 1)',
+      'MaterialColor(1, {})',
+      'MaterialAccentColor(1, {})',
+      'ColorSwatch(1, {})',
+      'ColorSwatch<int>(1, {})',
+      'HSLColor.fromAHSL(1, 0, 0, 0)',
+      'HSVColor.fromAHSV(1, 0, 0, 0)',
+      'HSVColor.lerp(a, b, t)',
+      'Colors.red',
+      'CupertinoColors.white',
+      'const accent = 0xFF112233;',
+    ]) {
+      expect(definesColor(s), isTrue, reason: s);
+    }
+    for (final s in [
+      '// Never Colors.red here.',
+      '/// Like Color(0xFF000000), but from tokens.',
+      '/* MaterialColor(1, {}) */',
+      'SkyColors(a, b, c, d, e)',
+      'ColorScheme.fromSeed(seedColor: p.kinds[k]!)',
+      'Color mix(Color a, Color b) => Color.lerp(a, b, t)!;',
+      'IconData(0xf053e)',
+    ]) {
+      expect(definesColor(s), isFalse, reason: s);
+    }
+  });
+
   test('no color is defined in lib/ outside tokens.dart', () {
-    final literal = RegExp(r'\bColor(\(|\.from)|\b(Cupertino)?Colors\.');
     final offenders = [
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&
             f.path.endsWith('.dart') &&
             f.uri.pathSegments.last != 'tokens.dart' &&
-            literal.hasMatch(f.readAsStringSync()))
+            definesColor(f.readAsStringSync()))
           f.path,
     ];
     expect(offenders, isEmpty);
   });
+
+  testWidgets('reduce motion turns every duration to zero', (tester) async {
+    final t = MizanTokens.defaults();
+    Future<Duration> under(bool reduce) async {
+      late Duration d;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduce),
+          child: Builder(
+            builder: (c) {
+              d = t.motion(c, t.slow);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return d;
+    }
+
+    expect(await under(true), Duration.zero);
+    expect(await under(false), t.slow);
+  });
+}
+
+/// True if [source] makes a color outside comments.
+// ponytail: regex scan, not an AST; strings that spell a color also trip it.
+bool definesColor(String source) {
+  final code = source
+      .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
+      .replaceAll(RegExp(r'//.*'), '');
+  return RegExp(
+    r'\b\w*Color\s*(<[^>]*>)?\s*\(' // Color(, MaterialColor(, Color (
+    r'|\b\w*Color\.from\w*\s*\(' // Color.fromARGB(, HSLColor.fromAHSL(
+    r'|\bColorSwatch\s*[<(]'
+    r'|\b(HSL|HSV)Color\b'
+    r'|\b(Cupertino)?Colors\.'
+    r'|\b0x[0-9A-Fa-f]{8}\b',
+  ).hasMatch(code);
 }

@@ -76,6 +76,7 @@ void main() {
       day,
       brightness: Brightness.light,
       intensity: 1,
+      tokens: tokens,
     );
     final dayStop = tokens.light.sky[SkyPeriod.day]!;
     final afternoonStop = tokens.light.sky[SkyPeriod.afternoon]!;
@@ -89,7 +90,13 @@ void main() {
   test('intensity 0 is the neutral theme, untouched by the sky', () {
     for (final b in brightnesses) {
       final p = tokens.palette(b);
-      final c = skyAt(at(14, 17, 0), day, brightness: b, intensity: 0);
+      final c = skyAt(
+        at(14, 17, 0),
+        day,
+        brightness: b,
+        intensity: 0,
+        tokens: tokens,
+      );
       expect(c.top, p.background);
       expect(c.bottom, p.background);
       expect(c.surface, p.surface);
@@ -109,13 +116,16 @@ void main() {
         for (final edge in boundaries()) {
           for (var m = -30; m < 30; m++) {
             final t = edge.add(Duration(minutes: m));
-            final x = channels(skyAt(t, day, brightness: b, intensity: i));
+            final x = channels(
+              skyAt(t, day, brightness: b, intensity: i, tokens: tokens),
+            );
             final y = channels(
               skyAt(
                 t.add(const Duration(minutes: 1)),
                 day,
                 brightness: b,
                 intensity: i,
+                tokens: tokens,
               ),
             );
             for (var k = 0; k < x.length; k++) {
@@ -142,7 +152,13 @@ void main() {
             t.isBefore(day.nextFajr);
             t = t.add(const Duration(minutes: 1))
           ) {
-            final c = skyAt(t, day, brightness: b, intensity: i);
+            final c = skyAt(
+              t,
+              day,
+              brightness: b,
+              intensity: i,
+              tokens: tokens,
+            );
             final why = '$b i=$i $t';
             expect(
               contrast(c.onSurface, c.surface),

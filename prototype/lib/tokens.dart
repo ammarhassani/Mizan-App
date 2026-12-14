@@ -171,6 +171,10 @@ class MizanTokens {
       ? const Duration(seconds: 1)
       : _ms(rewardMs);
 
+  /// Every animation duration goes through here: reduce motion means none.
+  Duration motion(BuildContext context, Duration d) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : d;
+
   Map<String, Object?> toJson() => {
     'light': light.toJson(),
     'dark': dark.toJson(),
