@@ -4,6 +4,8 @@ This is a throwaway prototype. It runs the real Mizan engine (prayer times, the 
 
 ## How to run it
 
+You need Flutter installed (as on the Mac).
+
 - On the Mac, with an iPhone simulator or a connected phone: `cd prototype && flutter run`
 - On any machine with Chrome: `cd prototype && flutter run -d chrome`
 
@@ -17,11 +19,13 @@ This is a throwaway prototype. It runs the real Mizan engine (prayer times, the 
 
 ## Sending your choices back
 
-In the knobs panel, tap Export. Either Copy and paste it to Claude, or (on Chrome) Download and save the file as `Docs/prototype/chosen-tokens.json`.
+In the knobs panel, tap Export. Either Copy and paste it to Claude, or (on Chrome) Download (it lands in your Downloads folder) and move the file to `Docs/prototype/chosen-tokens.json`.
 
 ## Screenshots
 
 Phone size, real fonts. Each state in English and Arabic, light and dark.
+
+How these screenshots were made: the build machine (Windows) had no iPhone simulator or Android emulator. So the 28 images are drawn by the app's own test renderer at phone size with the real fonts. The Chrome screenshot is the one live run. The app has not yet been run on an iPhone or an Android phone, so please try it on your phone or the Mac.
 
 | State | English light | English dark | Arabic light | Arabic dark |
 |---|---|---|---|---|

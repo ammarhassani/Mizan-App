@@ -1,5 +1,5 @@
 tags:
   capture:
     # Writes the review screenshots; run on purpose:
-    #   flutter test --tags capture --update-goldens
+    #   flutter test --tags capture --run-skipped --update-goldens
     skip: "run with: flutter test --tags capture --run-skipped"
