@@ -52,36 +52,54 @@ List<SeasonCard> seasonCardsFor(
 }) {
   final pd = clock.prayerDay(mizanDay);
   final quranInExcused = clock.settings.quranInExcused;
-  final out = <SeasonCard>[];
-  for (final c in pack.cards) {
-    final target = c.night ? mizanDay.addDays(1) : mizanDay;
-    final h = clock.hijriDaytime(target);
-    if (!_matches(c.trigger, target, h)) continue;
+  // Whether [c] shows for [target] (Hijri date [h]), past every guard.
+  bool applies(SeasonCardDef c, CivilDate target, HijriDate h) {
+    if (!_matches(c.trigger, target, h)) return false;
     // Tagged cards hide while excused like items (R81).
     if ((c.tags.contains(kTagPrayer) ||
             quranInExcused && c.tags.contains(kTagQuran)) &&
         excusedOn(target, periods, clock)) {
-      continue;
+      return false;
     }
-    var optional = false;
-    if (c.isFast) {
-      if (fastForbidden(h)) continue;
-      final cov = coverageForFastCard(target, periods, clock);
-      if (cov == Coverage.hidden) continue;
-      optional = cov == Coverage.optional;
+    if (c.isFast &&
+        (fastForbidden(h) ||
+            coverageForFastCard(target, periods, clock) == Coverage.hidden)) {
+      return false;
     }
     final max = c.maxCompletionsInWindow;
-    if (max != null) {
-      final done = events
-          .forRef(ItemRef.season(c.id))
-          .where((e) => e.kind == EventKind.done)
-          .where((e) {
-            final eh = clock.hijriDaytime(e.mizanDay);
-            return eh.year == h.year && eh.month == h.month;
-          })
-          .length;
-      if (done >= max) continue;
+    if (max == null) return true;
+    final done = events
+        .forRef(ItemRef.season(c.id))
+        .where((e) => e.kind == EventKind.done)
+        .where((e) {
+          final eh = clock.hijriDaytime(e.mizanDay);
+          return eh.year == h.year && eh.month == h.month;
+        })
+        .length;
+    return done < max;
+  }
+
+  final out = <SeasonCard>[];
+  for (final c in pack.cards) {
+    final target = c.night ? mizanDay.addDays(1) : mizanDay;
+    final h = clock.hijriDaytime(target);
+    if (!applies(c, target, h)) continue;
+    // A night fast yields to a higher-layer day fast on its target day: no
+    // voluntary suhoor before a Ramadan day (R86).
+    if (c.night &&
+        c.isFast &&
+        pack.cards.any(
+          (d) =>
+              d.isFast &&
+              !d.night &&
+              d.layer.index > c.layer.index &&
+              applies(d, target, h),
+        )) {
+      continue;
     }
+    final optional =
+        c.isFast &&
+        coverageForFastCard(target, periods, clock) == Coverage.optional;
     out.add(
       SeasonCard(
         defId: c.id,

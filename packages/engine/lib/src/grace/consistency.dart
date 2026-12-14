@@ -11,13 +11,13 @@ import '../model/repeat.dart';
 import '../schedule/repeat_eval.dart';
 import 'state_periods.dart';
 
-enum NaturalUnit { day, week, month }
+/// [month] is Gregorian; [hijriMonth] starts on Hijri day 1.
+enum NaturalUnit { day, week, month, hijriMonth }
 
 NaturalUnit naturalUnitOf(RepeatRule r) => switch (r) {
   TimesPerRepeat(period: RepeatPeriod.week) => NaturalUnit.week,
-  TimesPerRepeat() ||
-  MonthlyGregorianRepeat() ||
-  MonthlyHijriRepeat() => NaturalUnit.month,
+  TimesPerRepeat() || MonthlyGregorianRepeat() => NaturalUnit.month,
+  MonthlyHijriRepeat() => NaturalUnit.hijriMonth,
   _ => NaturalUnit.day,
 };
 
@@ -68,7 +68,12 @@ typedef ConsistencyUnit = ({
   bool eligible,
 });
 
-(NaturalUnit, CivilDate) _unitOf(ItemHistory h, CivilDate d, int weekStart) {
+(NaturalUnit, CivilDate) _unitOf(
+  ItemHistory h,
+  CivilDate d,
+  int weekStart,
+  DayClock clock,
+) {
   final u = naturalUnitOf((h.at(d) ?? h.latest).repeat);
   return (
     u,
@@ -76,6 +81,7 @@ typedef ConsistencyUnit = ({
       NaturalUnit.day => d,
       NaturalUnit.week => d.addDays(-((d.weekday - weekStart) % 7)),
       NaturalUnit.month => CivilDate(d.year, d.month, 1),
+      NaturalUnit.hijriMonth => d.addDays(1 - clock.hijriDaytime(d).day),
     },
   );
 }
@@ -83,8 +89,8 @@ typedef ConsistencyUnit = ({
 /// Every unit of habit [h] up to [today] with a due day, oldest first.
 ///
 /// Each day belongs to a unit of its own revision's natural unit: the day
-/// itself when due, or its week (from [weekStart]) / Gregorian month when one
-/// of that unit's days is due. Paused, hidden, and optional-but-not-done units
+/// itself when due, or its week (from [weekStart]) / Gregorian month / Hijri
+/// month when one of that unit's days is due. Paused, hidden, and optional-but-not-done units
 /// are not eligible, so the window reaches back. A partial unit (the current
 /// one, or one clipped by start/end/pause/archive or an edit) is eligible only
 /// if done. A done week or month is always eligible; an undone one is not
@@ -112,7 +118,7 @@ List<ConsistencyUnit> consistencyUnits(
       d = d.addDays(1)
     )
       d,
-  ], (d) => _unitOf(h, d, weekStart));
+  ], (d) => _unitOf(h, d, weekStart, clock));
 
   final out = <ConsistencyUnit>[];
   for (final MapEntry(key: (unit, first), value: days) in units.entries) {
@@ -149,6 +155,8 @@ List<ConsistencyUnit> consistencyUnits(
       NaturalUnit.day => 1,
       NaturalUnit.week => 7,
       NaturalUnit.month => DateTime.utc(first.year, first.month + 1, 0).day,
+      NaturalUnit.hijriMonth =>
+        clock.hijriDaytime(first.addDays(29)).day == 30 ? 30 : 29,
     };
     final partial =
         days.last == today ||
@@ -217,7 +225,7 @@ Consistency consistencyFor(
   }
 
   // The current unit opening a new Hijri month has already refilled them.
-  final now = clock.hijriDaytime(_unitOf(h, today, weekStart).$2);
+  final now = clock.hijriDaytime(_unitOf(h, today, weekStart, clock).$2);
   if ((now.year, now.month) != month) reserves = reservesPerMonth;
   final last = eligible.skip(math.max(0, eligible.length - window));
   return Consistency(

@@ -195,7 +195,10 @@ void main() {
       naturalUnitOf(const TimesPerRepeat(3, RepeatPeriod.week)),
       NaturalUnit.week,
     );
-    expect(naturalUnitOf(const MonthlyHijriRepeat(13)), NaturalUnit.month);
+    expect(
+      naturalUnitOf(const MonthlyHijriRepeat(13)),
+      NaturalUnit.hijriMonth,
+    );
     expect(naturalUnitOf(const DailyRepeat()), NaturalUnit.day);
     // Saturday weeks; 2026-11-14 is a Saturday, 2026-12-14 a Monday.
     const today = CivilDate(2026, 12, 14);
@@ -483,9 +486,8 @@ void main() {
         );
       }
     }
-    final r = c(beed, today, evs, periods: excused);
-    expect(r.of, greaterThan(0));
-    expect(r.done, r.of);
+    // Muharram..Jumada II 1448: six done months, each with 6 excused days.
+    expect(c(beed, today, evs, periods: excused), k(6, 6, 6, 6, 2, 6));
   });
 
   test('a week with one excused day: done counts, not done is skipped', () {
@@ -515,5 +517,20 @@ void main() {
       ),
       k(2, 2, 2, 2, 2, 2),
     );
+  });
+  test('MonthlyHijri units are Hijri months (R87)', () {
+    // 1 Ramadan 1447 .. 20 Rabi I 1448: seven 13ths, two of them (13
+    // Shawwal, 13 Dhul Qadah) in April 2026.
+    final start = civilOf(const HijriDate(1447, 9, 1));
+    final today = civilOf(const HijriDate(1448, 3, 20));
+    final h = one(
+      item('h13', start: start, repeat: const MonthlyHijriRepeat(13)),
+    );
+    final evs = [
+      for (var d = start; d.compareTo(today) <= 0; d = d.addDays(1))
+        if (clock.hijriDaytime(d).day == 13) done('h13', d),
+    ];
+    expect(evs, hasLength(7));
+    expect(c(h, today, evs), k(7, 7, 7, 7, 2, 7));
   });
 }

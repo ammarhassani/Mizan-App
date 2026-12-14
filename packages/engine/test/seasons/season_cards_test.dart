@@ -127,15 +127,26 @@ void main() {
   });
 
   test('suhoor_monday shows from Maghrib on Sunday', () {
-    const sun = CivilDate(2027, 2, 21);
+    const sun = CivilDate(2027, 4, 11);
     expect(sun.weekday, DateTime.sunday);
+    expect(clock.hijriDaytime(sun.addDays(1)).month, 11);
     final c = cards(sun).singleWhere((c) => c.defId == 'suhoor_monday');
     expect(c.visibleFrom, clock.prayerDay(sun).start[PrayerId.maghrib]);
     expect(c.visibleUntil, clock.prayerDay(sun).nextFajr);
     expect(
-      ids(cards(const CivilDate(2027, 2, 22))),
+      ids(cards(const CivilDate(2027, 4, 12))),
       isNot(contains('suhoor_monday')),
     );
+  });
+
+  test('no voluntary suhoor card before a Ramadan day (R86)', () {
+    // 30 Sha'ban (the eve of Ramadan) and 7 Ramadan are Sundays.
+    for (final sun in const [CivilDate(2027, 2, 7), CivilDate(2027, 2, 14)]) {
+      expect(sun.weekday, DateTime.sunday);
+      expect(clock.hijriDaytime(sun.addDays(1)).month, 9);
+      expect(ids(cards(sun)), isNot(contains('suhoor_monday')), reason: '$sun');
+    }
+    expect(ids(cards(const CivilDate(2027, 2, 14))), contains('ramadan_fast'));
   });
 
   group('states', () {
