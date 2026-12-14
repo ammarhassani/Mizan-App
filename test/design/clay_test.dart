@@ -1,0 +1,240 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/design/clay/opening.dart';
+import 'package:mizan/design/clay/slab.dart';
+import 'package:mizan/design/look.dart';
+import 'package:mizan/design/route.dart';
+import 'package:mizan/design/sky.dart';
+import 'package:mizan/design/tokens.dart';
+
+final t = MizanTokens.defaults();
+
+/// [child] under the app's plumbing: the tokens, a theme brightness, and
+/// optionally reduce motion. A fresh app for each set of these, so no theme
+/// animates over from the last pump and no pushed route stays.
+Widget host(
+  Widget child, {
+  Brightness brightness = Brightness.light,
+  bool reduceMotion = false,
+}) => MaterialApp(
+  key: ValueKey((brightness, reduceMotion)),
+  theme: ThemeData(brightness: brightness, extensions: [t]),
+  builder: (context, nav) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+    child: nav!,
+  ),
+  home: child,
+);
+
+void main() {
+  setUpAll(() async {
+    for (final (family, dir) in [
+      ('Reem Kufi', 'reem_kufi'),
+      ('Readex Pro', 'readex_pro'),
+    ]) {
+      final loader = FontLoader(family);
+      for (final f in Directory('assets/fonts/$dir').listSync()) {
+        if (f is File && f.path.endsWith('.ttf')) {
+          loader.addFont(
+            Future.value(ByteData.sublistView(f.readAsBytesSync())),
+          );
+        }
+      }
+      await loader.load();
+    }
+  });
+
+  testWidgets('a slab is a button that answers a tap, Enter and Space', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final p = t.light;
+    var taps = 0;
+    await tester.pumpWidget(
+      host(
+        Center(
+          child: Slab(
+            onTap: () => taps++,
+            fill: p.wall,
+            pressedFill: p.wallShade,
+            edge: p.inkSoft,
+            focus: p.focus,
+            child: const Text('Done'),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(Slab)),
+      isSemantics(isButton: true, hasTapAction: true, isFocusable: true),
+    );
+    await tester.tap(find.byType(Slab));
+    expect(taps, 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(taps, 2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(taps, 3);
+    handle.dispose();
+  });
+
+  testWidgets('every mark is painted, never set from an icon font', (
+    tester,
+  ) async {
+    for (final g in Glyph.values) {
+      await tester.pumpWidget(
+        host(Center(child: Mark(g, t.light.ink, lit: t.light.onAccent))),
+      );
+      final mark = find.byType(Mark);
+      expect(tester.getSize(mark), const Size.square(28), reason: g.name);
+      expect(
+        tester.renderObject(
+          find.descendant(of: mark, matching: find.byType(CustomPaint)),
+        ),
+        isNot(paintsNothing),
+        reason: g.name,
+      );
+      expect(
+        find.descendant(
+          of: mark,
+          matching: find.byWidgetPredicate(
+            (w) => w is Icon || w is Text || w is RichText,
+          ),
+        ),
+        findsNothing,
+        reason: g.name,
+      );
+    }
+  });
+
+  testWidgets('the prayer name keeps a margin inside its opening', (
+    tester,
+  ) async {
+    const name = 'العشاء';
+    const skyKey = ValueKey('sky');
+    for (final scale in [1.0, 2.0]) {
+      // Three fifths of a 375 phone beside the English name; the whole
+      // width in Arabic.
+      for (final size in [const Size(196, 260), const Size(327, 300)]) {
+        await tester.pumpWidget(
+          host(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Center(
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: Builder(
+                    builder: (context) {
+                      final look = Look.of(context);
+                      return PrayerOpening(
+                        skyKey: skyKey,
+                        sky: look.sky,
+                        wall: look.wall,
+                        reveal: look.shade,
+                        lit: look.lit,
+                        seam: look.muted,
+                        duration: Duration.zero,
+                        child: Text(
+                          name,
+                          style: look.style(
+                            t.prayerName,
+                            name,
+                            weight: FontWeight.w500,
+                            color: look.sky.onSky,
+                            display: true,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final sky = tester.getRect(find.byKey(skyKey));
+        final r = tester.getRect(find.text(name));
+        final why = '${scale}x $size: $r in $sky';
+        expect(r.left, greaterThan(sky.left + sky.width * .1), reason: why);
+        expect(r.right, lessThan(sky.right - sky.width * .1), reason: why);
+        expect(r.top, greaterThanOrEqualTo(sky.top), reason: why);
+        expect(r.bottom, lessThanOrEqualTo(sky.bottom), reason: why);
+      }
+    }
+  });
+
+  testWidgets('the accent slab is outlined in inkSoft, both themes', (
+    tester,
+  ) async {
+    for (final b in Brightness.values) {
+      late Slab slab;
+      await tester.pumpWidget(
+        host(
+          brightness: b,
+          Builder(
+            builder: (context) {
+              slab =
+                  Look.of(context).slab('Prayed', () {}, accent: true) as Slab;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final p = t.palette(b);
+      expect(slab.fill, p.accent, reason: b.name);
+      expect(slab.edge, p.inkSoft, reason: b.name);
+      expect(slab.focus, p.focus, reason: b.name);
+    }
+    // The night accent itself is the design's: under 3:1 on the wall.
+    expect(contrast(t.dark.accent, t.dark.wall), lessThan(3));
+  });
+
+  testWidgets('a page rises 24 px as it fades in; reduce motion only fades', (
+    tester,
+  ) async {
+    const page = ValueKey('page');
+    for (final reduce in [false, true]) {
+      late BuildContext context;
+      await tester.pumpWidget(
+        host(
+          reduceMotion: reduce,
+          Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      Navigator.of(context).push(
+        ClayRoute<void>(
+          tokens: t,
+          builder: (_) => const SizedBox.expand(key: page),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(t.standard ~/ 2);
+      final fade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: find.byKey(page),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, inExclusiveRange(0, 1), reason: '$reduce');
+      final dy = tester.getTopLeft(find.byKey(page)).dy;
+      if (reduce) {
+        expect(dy, 0);
+      } else {
+        expect(dy, inExclusiveRange(0, 24));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(page)).dy, 0);
+    }
+  });
+}

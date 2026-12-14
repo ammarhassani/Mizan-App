@@ -14,7 +14,7 @@ Future<void> main() async {
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(),
+        home: SizedBox.shrink(),
       ),
     ),
   );

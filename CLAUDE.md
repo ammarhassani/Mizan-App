@@ -13,7 +13,14 @@ Spec: Docs/superpowers/specs/2026-12-14-mizan-reboot-design.md
 
 ## Design system
 
-Placeholder. Filled in by plan 04.
+Clay and Sky (`Docs/design/2026-12-14-design-direction.md`), in `lib/design/`.
+
+- **Tokens:** read them via `context.tokens` (`MizanTokens`, a `ThemeExtension`). Colours are defined only in `lib/design/tokens.dart`; `test/design/banned_test.dart` scans `lib/` for any other.
+  - Palette per brightness (`tokens.palette(b)`): `wall`, `wallShade`, `ink`, `inkSoft`, `accent`, `onAccent`, `focus`, and `sky` stops per `SkyPeriod`. On `wallShade` use `ink` only.
+  - `radius` (at most 4), `space(step)` (0 4 8 12 16 24 32 48 64), motion `quick`/`standard`/`slow`/`reward` (160/280/480/900 ms) through `tokens.motion(context, d)` (zero under reduce motion), curves `enter`/`exit`.
+- **Type scale:** `label` 14, `secondary` 16, `body` 18, `title` 24, `display` 36, `hero` 48, `prayerName` 72. Display face Reem Kufi (prayer names and the one title on Now); text face Readex Pro. Build text styles with `Look.of(context)`.
+- **Clay vocabulary** (`lib/design/clay/`): opening = prayer, beam = axiom, diamond = intake, frond = habit, pennant = task. `Mark` paints them; `Slab`/`Tap` are the only buttons; `Recess`, `ShurafatEdge`, `SaduBand`, `PrayerOpening`, `SunArc`. Push screens with `ClayRoute`.
+- **Banned in `lib/`:** Material buttons (`*Button`), `Slider`, `Switch`, `Chip`, `SegmentedButton`, `Card`, `AppBar`, `ListTile`, `Scaffold`, `Material`, `showModalBottomSheet`/`BottomSheet`, `SnackBar`, dialogs, `Tooltip`, `CircularProgressIndicator`, `BottomNavigationBar`/`NavigationBar`, `InkWell`/`InkResponse`, `elevation`, `Icons.*`/`CupertinoIcons.*`/`Icon`. `MaterialApp` is plumbing only.
 
 ## Red lines (non-negotiable)
 
