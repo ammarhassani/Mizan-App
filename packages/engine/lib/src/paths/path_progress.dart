@@ -68,7 +68,8 @@ final class PathProgress {
 /// rungs count credited days of [item] in the whole current calendar period
 /// (week, Gregorian month or Hijri month from its daytime day 1; never
 /// before the lookback), but complete only from their start day;
-/// cumulative rungs sum `done` (no amount = the floor in force that day),
+/// cumulative rungs sum `done` (no amount = the floor in force that day,
+/// shared among the revision's timings),
 /// `partial` and `amountAdded` amounts since their start, plus the previous
 /// cumulative rung's excess. Steps reached are never lost within a rung.
 /// [events] must be the complete effective history (from the lookback on,
@@ -92,7 +93,11 @@ PathProgress pathProgress(
   final amounts = <CivilDate, double>{};
   for (final ev in events.forRef(ItemRef.item(e.itemId))) {
     final a = switch (ev.kind) {
-      EventKind.done => ev.amount ?? floorOn(ev.mizanDay),
+      // With several timings a bare done is its share of the floor (R5).
+      EventKind.done =>
+        ev.amount ??
+            floorOn(ev.mizanDay) /
+                math.max(1, item.at(ev.mizanDay)?.timings.length ?? 1),
       EventKind.partial || EventKind.amountAdded => ev.amount ?? 0,
       _ => 0.0,
     };

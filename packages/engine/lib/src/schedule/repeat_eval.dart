@@ -44,38 +44,18 @@ bool _due(
 }) {
   if (!isLiveOn(h, d)) return false;
   final item = h.at(d)!;
-  // A timing is structurally absent when its anchor can't happen today: an
-  // axiom that isn't due or is off (an axiom's own axiom anchors never
-  // resolve), an item with no effective `done` today (R75), or a window
-  // whose ends cross today (far north, [TimeResolver.crossed]).
-  bool happens(AnchorRef a) => switch (a) {
-    AxiomStartAnchor(:final axiomId) || AxiomEndAnchor(:final axiomId) =>
-      item.kind != ItemKind.axiom &&
-          !visited.contains(axiomId) &&
-          all[axiomId]?.at(d)?.kind == ItemKind.axiom &&
-          axiomExceptionOn(axiomId, d, events)?.kind != EventKind.axiomOff &&
-          _due(all[axiomId]!, d, clock, events, all, weekStart, {
-            ...visited,
-            h.id,
-          }, friday: friday),
-    ItemDoneAnchor(:final itemId) =>
-      events
-          .forRef(ItemRef.item(itemId))
-          .any((e) => e.kind == EventKind.done && e.mizanDay == d),
-    _ => true,
-  };
-  bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);
-  late final r = TimeResolver(clock, d);
-  bool present(Timing t) =>
-      switch (t) {
-        AnytimeTiming() => true,
-        FixedTiming(:final at) => resolves(at),
-        WindowTiming(:final start, :final end) =>
-          resolves(start) && resolves(end) && !r.crossed(t),
-        AfterEventTiming(:final anchor, :final deadline) =>
-          happens(anchor) && resolves(deadline),
-      } &&
-      !_held(h, item, t, d, clock, events, friday ? all : null, weekStart);
+  bool present(Timing t) => _present(
+    h,
+    item,
+    t,
+    d,
+    clock,
+    events,
+    all,
+    weekStart,
+    visited,
+    friday: friday,
+  );
   final byRule = switch (item.repeat) {
     // Open untimed tasks roll forward; the day they're done is still a due
     // day. A timed one (appointment) is due only on its date (R57).
@@ -123,6 +103,66 @@ bool _due(
   return byRule && item.timings.any(present);
 }
 
+/// Whether timing [t] of [item] ([h] on [d]) happens on [d]. It is
+/// structurally absent when its anchor can't happen today: an axiom that
+/// isn't due or is off (an axiom's own axiom anchors never resolve), an item
+/// with no effective `done` today (R75), or a window whose ends cross today
+/// (far north, [TimeResolver.crossed]); or a fast guard holds it ([_held]).
+/// With [history] false only the date guards apply: the credit rule reads
+/// this, and the other guards read the credit rule.
+bool _present(
+  ItemHistory h,
+  Item item,
+  Timing t,
+  CivilDate d,
+  DayClock clock,
+  EffectiveEvents events,
+  Map<String, ItemHistory> all,
+  int weekStart,
+  Set<String> visited, {
+  bool friday = true,
+  bool history = true,
+}) {
+  bool happens(AnchorRef a) => switch (a) {
+    AxiomStartAnchor(:final axiomId) || AxiomEndAnchor(:final axiomId) =>
+      item.kind != ItemKind.axiom &&
+          !visited.contains(axiomId) &&
+          all[axiomId]?.at(d)?.kind == ItemKind.axiom &&
+          axiomExceptionOn(axiomId, d, events)?.kind != EventKind.axiomOff &&
+          _due(all[axiomId]!, d, clock, events, all, weekStart, {
+            ...visited,
+            h.id,
+          }, friday: friday),
+    ItemDoneAnchor(:final itemId) =>
+      events
+          .forRef(ItemRef.item(itemId))
+          .any((e) => e.kind == EventKind.done && e.mizanDay == d),
+    _ => true,
+  };
+  bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);
+  return switch (t) {
+        AnytimeTiming() => true,
+        FixedTiming(:final at) => resolves(at),
+        WindowTiming(:final start, :final end) =>
+          resolves(start) &&
+              resolves(end) &&
+              !TimeResolver(clock, d).crossed(t),
+        AfterEventTiming(:final anchor, :final deadline) =>
+          happens(anchor) && resolves(deadline),
+      } &&
+      !_held(
+        h,
+        item,
+        t,
+        d,
+        clock,
+        events,
+        friday ? all : null,
+        weekStart,
+        history: history,
+      );
+}
+
 /// Whether timing [t] of [item] on Mizan day [d] serves a held-back fast,
 /// so that timing is absent today (a non-`fast` item: never). A fast is
 /// held on Eid and Tashriq (Bukhari 1990, Muslim 1141); a voluntary one
@@ -142,7 +182,9 @@ bool fastTimingHeld(
 }) => _held(h, item, t, d, clock, events, all, weekStart);
 
 /// [fastTimingHeld]; with no [all] (judging a neighbour of a Friday) the
-/// lone-Friday rule is skipped, so it never recurses.
+/// lone-Friday rule is skipped, so it never recurses. With [history] false
+/// only the date guards apply (Eid, Tashriq, Ramadan): Sha'ban and Friday
+/// read the user's fasts.
 bool _held(
   ItemHistory h,
   Item item,
@@ -151,27 +193,38 @@ bool _held(
   DayClock clock,
   EffectiveEvents events,
   Map<String, ItemHistory>? all,
-  int weekStart,
-) {
+  int weekStart, {
+  bool history = true,
+}) {
   if (!item.tags.contains(kTagFast)) return false;
   final f = _served(t, d, clock);
   final hj = clock.hijriDaytime(f);
   final voluntary = item.habitClass == HabitClass.worshipVoluntary;
   return fastForbidden(hj) ||
-      (voluntary && _shabanHeld(h, f, hj, events, clock)) ||
+      (voluntary && history && _shabanHeld(h, f, hj, events, clock)) ||
       (item.tags.contains(kTagRamadan)
           ? !hj.isRamadan
           : voluntary &&
                 (hj.isRamadan ||
-                    (all != null &&
+                    (history &&
+                        all != null &&
+                        !_dawud(item) &&
                         _loneFriday(f, hj, clock, events, all, weekStart))));
 }
+
+/// Dawud's fast, a day on and a day off: its Friday is not singled out
+/// (R4; Ibn Uthaymeen, Nur 'ala ad-Darb tape 178).
+bool _dawud(Item item) => switch (item.repeat) {
+  EveryNDaysRepeat(:final n) => n == 2,
+  _ => false,
+};
 
 /// Bukhari 1985: no voluntary fast on Friday [f] alone. It stands when the
 /// user keeps a fast the day before or after: a `fast` item due then, or,
 /// for an "n a week" one, done then. It also stands when the Friday is a
-/// fast kept for its date, a White Day, Arafah or Ashura (Muslim 1144;
-/// Ibn Baz, fatwas 11925 and 14274).
+/// fast kept for its date: Arafah or Ashura (Ibn Baz, fatwas 14274 and
+/// 22106), or a White Day (Muslim 1144, fatwa 11925; flagged for scholar
+/// review). Dawud's fast is exempt ([_dawud]).
 bool _loneFriday(
   CivilDate f,
   HijriDate hj,
@@ -280,12 +333,28 @@ bool creditedOn(
 /// `done`; `partial`/`amountAdded` summing to the target of that day's
 /// revision (any amount without one); or a make-up of a night item logged
 /// between Fajr and Dhuhr the next morning (spec §6.9, Muslim 747).
+///
+/// A revision with several timings (R5) is credited only when every
+/// occurrence happening that day has its own `done` or `madeUp`, or, with
+/// a target, when the amounts logged (a `done`'s too) reach it.
+/// ponytail: "happening" here sees no other item, so a timing anchored on
+/// an axiom is not required; pass the items if that matters.
 Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
   final days = <CivilDate>{};
   final sums = <CivilDate, double>{};
+  final keys = <String>{}, several = <CivilDate>{};
+  bool many(CivilDate d) => (h.at(d)?.timings.length ?? 0) > 1;
   for (final ev in e.forRef(ItemRef.item(h.id))) {
     final d = ev.mizanDay;
+    if (many(d) &&
+        ev.occurrenceKey != null &&
+        (ev.kind == EventKind.done || ev.kind == EventKind.madeUp)) {
+      keys.add(ev.occurrenceKey!);
+      several.add(d);
+    }
     switch (ev.kind) {
+      case EventKind.done when many(d):
+        if (ev.amount != null) sums[d] = (sums[d] ?? 0) + ev.amount!;
       case EventKind.done:
         days.add(d);
       case EventKind.partial || EventKind.amountAdded:
@@ -302,8 +371,30 @@ Set<CivilDate> creditedDays(ItemHistory h, EffectiveEvents e, DayClock clock) {
   }
   sums.forEach((d, sum) {
     final target = h.at(d)?.target;
-    if (target == null ? sum > 0 : sum >= target) days.add(d);
+    if (target == null ? sum > 0 && !many(d) : sum >= target) days.add(d);
   });
+  for (final d in several) {
+    final item = h.at(d)!;
+    final ref = ItemRef.item(h.id);
+    if (item.timings.indexed.every(
+      (x) =>
+          keys.contains(occurrenceKey(ref, d, x.$1)) ||
+          !_present(
+            h,
+            item,
+            x.$2,
+            d,
+            clock,
+            e,
+            {h.id: h},
+            DateTime.monday,
+            {},
+            history: false,
+          ),
+    )) {
+      days.add(d);
+    }
+  }
   return days;
 }
 

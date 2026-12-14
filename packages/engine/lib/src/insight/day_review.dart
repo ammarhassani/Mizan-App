@@ -46,7 +46,7 @@ const _answered = {
 /// unlogged (none when prayers are not logged), then timed items whose
 /// window ended unanswered, by start. Never open: a skipped item, a counted
 /// habit, a graduated or covered one, a season card. A prayer hidden by a
-/// state (Excused) is in neither list.
+/// state (Excused) is in neither list, even one logged before it began.
 DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   final DayContext(:clock, mizanDay: day, :events) = ctx;
   final settings = clock.settings;
@@ -54,10 +54,16 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   final road = onTheRoad(now, periods);
   final pd = clock.prayerDay(day);
   bool credited(ItemHistory h) => creditedOn(h, day, events, clock);
+  bool hidden(PrayerId p) =>
+      coverageForPrayer(p, day, periods, clock) == Coverage.hidden;
 
   final done = <ItemRef>{
     for (final e in events.onDay(day))
-      if (e.ref.type != RefType.none && _completed.contains(e.kind)) e.ref,
+      if (e.ref.type != RefType.none &&
+          _completed.contains(e.kind) &&
+          !(e.ref.type == RefType.prayer &&
+              hidden(PrayerId.values.byName(e.ref.id))))
+        e.ref,
     for (final h in ctx.items.values)
       if (h.at(day)?.kind == ItemKind.habit && credited(h)) ItemRef.item(h.id),
   };
@@ -67,7 +73,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
     final ref = ItemRef.prayer(p);
     if (!settings.logPrayers ||
         pd.fullWindow(p, travelling: road).end.isAfter(now) ||
-        coverageForPrayer(p, day, periods, clock) == Coverage.hidden ||
+        hidden(p) ||
         events
             .forRef(ref)
             .any(

@@ -301,6 +301,32 @@ void main() {
       expect(p(3), at(0, 2, 14)); // past days keep their floor of 2
     });
 
+    test('with several timings, each done is its share of the floor (R5)', () {
+      // Two cards at floor 6: both ticked make 6 a day, not 12.
+      final wird = one(
+        item(
+          'wird',
+          timings: const [
+            AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+            AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+          ],
+        ),
+      );
+      final e = enroll(quran, 'wird', const CivilDate(2026, 12, 1), floor: 6);
+      const day = CivilDate(2026, 12, 1);
+      final evs = [
+        for (final (i, hour) in [(0, 6), (1, 13)])
+          clock.stamp(
+            id: 'w$i',
+            at: tz.TZDateTime(rz, 2026, 12, 1, hour),
+            ref: const ItemRef.item('wird'),
+            kind: EventKind.done,
+            occurrenceKey: occurrenceKey(const ItemRef.item('wird'), day, i),
+          ),
+      ];
+      expect(progress(quran, e, wird, evs, day).rungValue, 6);
+    });
+
     test('habits only, and only the enrolled item (R47)', () {
       final e = enroll(gymPath, 'gym', const CivilDate(2026, 12, 1));
       final intake = one(

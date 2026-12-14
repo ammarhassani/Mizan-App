@@ -8,6 +8,7 @@ import '../grace/state_periods.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
+import '../model/repeat.dart';
 import '../model/timing.dart';
 import '../schedule/axioms.dart';
 import '../schedule/occurrences.dart';
@@ -123,9 +124,12 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       occurrenceKey: key,
       logged: logged,
       target: target,
-      // A habit by the one credit rule (R83); R50: a task by a `done` today.
+      // A habit by the one credit rule (R83), or one occurrence by its own
+      // `done` (R5); R50: a task by a `done` today.
       done: switch (item.kind) {
-        ItemKind.habit => creditedOn(ctx.items[item.id]!, day, events, clock),
+        ItemKind.habit =>
+          (onKey && anyDone) ||
+              creditedOn(ctx.items[item.id]!, day, events, clock),
         ItemKind.task => anyDone,
         _ => target != null ? logged >= target : anyDone,
       },
@@ -191,14 +195,20 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
     if (o.anytime != null ||
         (kind == ItemKind.habit && item.mode == ItemMode.graduated)) {
       (kind == ItemKind.intake ? intake : habits).add(
-        entry(item, o.key, o.anytime ?? AnytimePeriod.day),
+        entry(
+          item,
+          o.key,
+          o.anytime ?? AnytimePeriod.day,
+          onKey: o.anytime == null,
+        ),
       );
       continue;
     }
     final card = NowCard.of(o, item, optional: cov == Coverage.optional);
     // REVIEW 19: a timed habit or intake whose window lies wholly inside one
     // axiom's span, not allowed during it, is on Today's list from that
-    // span's start, never a card.
+    // span's start (an after-prayer one from the prayer), never a card. A
+    // skip closes it.
     if (card.level.index > Ladder.timedTask.index) {
       final held = spans
           .where(
@@ -209,7 +219,11 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
           )
           .firstOrNull;
       if (held != null) {
-        if (!now.isBefore(held.$2.start)) {
+        final from = o.timing is AfterEventTiming ? o.start! : held.$2.start;
+        if (!now.isBefore(from) &&
+            !events
+                .forOccurrence(o.key)
+                .any((e) => e.kind == EventKind.skipped)) {
           (kind == ItemKind.intake ? intake : habits).add(
             entry(item, o.key, AnytimePeriod.day, onKey: true),
           );
@@ -218,8 +232,8 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       }
     }
     // Critical intake stays until answered or the Mizan day ends, or until
-    // a later dose of the item is answered. A counted habit stops
-    // prompting (spec §6.7).
+    // a later dose of the item, come due, is answered. A counted habit
+    // stops prompting (spec §6.7).
     if (!open(o.start!, item.critical ? pd.nextFajr : o.end!) ||
         hidden(o.key, _answered) ||
         deferred(card.level, item.allowedDuring) ||
@@ -228,6 +242,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
               x.ref == o.ref &&
               x.start != null &&
               x.start!.isAfter(o.start!) &&
+              !now.isBefore(x.start!) &&
               answered(x.key),
         ) ||
         (kind == ItemKind.habit && creditedOn(h, day, events, clock))) {
@@ -237,12 +252,15 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   }
 
   // Last night's night wird, unless it was credited or covered: offered
-  // between Fajr and Dhuhr (Muslim 747).
+  // between Fajr and Dhuhr (Muslim 747). Not for an "n a week" one (due
+  // every day until done) or a graduated one (never prompted).
   final missed = day.addDays(-1);
   final makeUps = [
     for (final h in histories)
       if (isLiveOn(h, day) &&
           makeUpOpen(h, missed, now, clock) &&
+          h.at(missed)!.repeat is! TimesPerRepeat &&
+          h.at(missed)!.mode != ItemMode.graduated &&
           isDueOn(
             h,
             missed,

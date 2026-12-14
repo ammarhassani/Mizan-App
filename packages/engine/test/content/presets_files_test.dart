@@ -30,27 +30,10 @@ void main() {
   HabitPreset habit(String id) => pack.habits.firstWhere((p) => p.id == id);
   ItemHistory history(Item i) => ItemHistory(i.id, [ItemRevision(start, i)]);
 
-  /// The habit at floor [f] of its path (R9, R16): a frequency path's repeat
-  /// holds the count (`TimesPer` f; Mon/Thu [Mon] -> [Mon, Thu]; White Days
-  /// [13] -> [13, 14] -> [13, 14, 15]); a per-day path's target is f.
-  Item atFloor(String id, double f) {
-    final i = item(id);
-    final n = f.toInt();
-    return switch (i.repeat) {
-      TimesPerRepeat(:final period) => i.copyWith(
-        repeat: TimesPerRepeat(n, period),
-      ),
-      WeekdaysRepeat() => i.copyWith(
-        repeat: WeekdaysRepeat(
-          {DateTime.monday, DateTime.thursday}.take(n).toSet(),
-        ),
-      ),
-      MonthlyHijriRepeat() => i.copyWith(
-        repeat: MonthlyHijriRepeat({13, 14, 15}.take(n).toSet()),
-      ),
-      _ => i.copyWith(target: f),
-    };
-  }
+  /// The habit at floor [f] of its path, by the preset's per-floor map
+  /// (R5, R9, R16).
+  Item atFloor(String id, double f) =>
+      pack.toItem(id, id: id, startDate: start, floor: f);
   const supplements = [
     'creatine',
     'vitamin_d',
@@ -274,6 +257,147 @@ void main() {
     }
   });
 
+  group('a floor sets the cards; done, they stop (R5)', () {
+    const day = CivilDate(2027, 3, 1);
+    const fajr = PrayerId.fajr, dhuhr = PrayerId.dhuhr;
+    const maghrib = PrayerId.maghrib, isha = PrayerId.isha;
+    for (final (id, floors) in [
+      (
+        'tasbih_after_prayer',
+        // Fajr first; then the evening prayers, most often at home; then all.
+        {
+          1: [fajr],
+          3: [fajr, maghrib, isha],
+          5: PrayerId.values,
+        },
+      ),
+      (
+        'rawatib',
+        // The Fajr Sunnah; then the four before Dhuhr; then all twelve.
+        {
+          2: [fajr],
+          6: [fajr, dhuhr],
+          12: [fajr, dhuhr, maghrib, isha],
+        },
+      ),
+    ]) {
+      for (final MapEntry(key: f, value: prayers) in floors.entries) {
+        test('$id at floor $f', () {
+          final h = history(atFloor(id, f.toDouble()));
+          final pd = clock.prayerDay(day);
+          final events = <LogEvent>[];
+          final ref = ItemRef.item(id);
+          List<String> cards(tz.TZDateTime now) => [
+            for (final c in buildNowQueue(
+              now,
+              DayContext(
+                clock: clock,
+                mizanDay: day,
+                items: {id: h},
+                events: EffectiveEvents(events),
+                seasons: const SeasonPack([]),
+              ),
+            ).cards)
+              if (c.ref == ref) c.occurrenceKey,
+          ];
+          bool counted() => creditedOn(h, day, EffectiveEvents(events), clock);
+
+          expect(
+            [
+              for (final o in expandOccurrences(
+                day,
+                items: [h],
+                clock: clock,
+                events: EffectiveEvents(const []),
+                weekStart: clock.settings.weekStart,
+              ))
+                o.start,
+            ],
+            [for (final p in prayers) pd.start[p]],
+          );
+          for (final (i, p) in prayers.indexed) {
+            final now = pd.start[p]!.add(const Duration(minutes: 1));
+            expect(cards(now), [occurrenceKey(ref, day, i)], reason: '$p');
+            expect(counted(), isFalse, reason: 'before $p');
+            events.add(
+              clock.stamp(
+                id: 'e$i',
+                at: now,
+                ref: ref,
+                kind: EventKind.done,
+                occurrenceKey: occurrenceKey(ref, day, i),
+              ),
+            );
+          }
+          expect(counted(), isTrue);
+          for (final p in PrayerId.values) {
+            expect(
+              cards(pd.start[p]!.add(const Duration(minutes: 2))),
+              isEmpty,
+              reason: '$p',
+            );
+          }
+        });
+      }
+    }
+  });
+
+  test('gym\'s top floor reaches 15 visits in a 28-day February', () {
+    const feb = CivilDate(2027, 2, 1), mar = CivilDate(2027, 3, 1);
+    final rz = tz.getLocation('Asia/Riyadh');
+    final def = _path('gym_visits');
+    (int, PathProgress) month(Item gym) {
+      final h = history(gym);
+      final evs = <LogEvent>[];
+      for (var d = feb; d.compareTo(mar) < 0; d = d.addDays(1)) {
+        if (isDueOn(
+          h,
+          d,
+          clock: clock,
+          events: EffectiveEvents(evs),
+          all: {h.id: h},
+          weekStart: DateTime.monday,
+        )) {
+          evs.add(
+            clock.stamp(
+              id: 'g$d',
+              at: tz.TZDateTime(rz, d.year, d.month, d.day, 21),
+              ref: ItemRef.item(h.id),
+              kind: EventKind.done,
+            ),
+          );
+        }
+      }
+      return (
+        evs.length,
+        pathProgress(
+          def,
+          PathEnrollment(
+            itemId: h.id,
+            pathId: def.id,
+            contentVersion: def.version,
+            floor: def.floors.last,
+            startedOn: feb,
+          ),
+          item: h,
+          events: EffectiveEvents(evs),
+          clock: clock,
+          today: mar.addDays(-1),
+        ),
+      );
+    }
+
+    final top = atFloor('gym_visits', 4);
+    expect(top.repeat, const TimesPerRepeat(4, RepeatPeriod.week));
+    final (visits, progress) = month(top);
+    expect(visits, greaterThanOrEqualTo(15));
+    expect(progress.complete, isTrue);
+    final (three, _) = month(
+      top.copyWith(repeat: const TimesPerRepeat(3, RepeatPeriod.week)),
+    );
+    expect(three, lessThan(15));
+  });
+
   test('yes/no habits are ticks; the rest are measures', () {
     const ticks = {
       'fast_mon_thu',
@@ -448,7 +572,7 @@ void main() {
     const day = CivilDate(2027, 3, 1);
     List<Occurrence> occ(String id) => expandOccurrences(
       day,
-      items: [history(item(id))],
+      items: [history(atFloor(id, habit(id).floors.last))],
       clock: clock,
       events: EffectiveEvents(const []),
       weekStart: DateTime.saturday,
@@ -465,7 +589,7 @@ void main() {
     test('the four before Dhuhr start once Dhuhr has come in (R4)', () {
       final o = occ('sunnah_dhuhr_before').single;
       expect(o.start, clock.prayerDay(day).start[PrayerId.dhuhr]);
-      final dhuhrTimings = item('rawatib').timings.where(
+      final dhuhrTimings = atFloor('rawatib', 12).timings.where(
         (t) =>
             t is AfterEventTiming &&
             t.anchor == const PrayerStartAnchor(PrayerId.dhuhr),
@@ -511,26 +635,15 @@ void main() {
   });
 
   test('nawafil and fasting habits pass the year check (Review Focus 1)', () {
+    // Every floor: its repeat and its timings (R5, R15, R16).
     final worship = [
       for (final p in pack.habits)
         if (p.habitClass == HabitClass.worshipVoluntary ||
             p.tags.any(const {kTagPrayer, kTagFast}.contains))
-          history(item(p.id)),
-      // The top floors' repeats (R15, R16).
-      history(
-        item('fast_mon_thu').copyWith(
-          id: 'fast_mon_thu_2',
-          repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
-        ),
-      ),
-      history(
-        item('ayyam_al_beed_path').copyWith(
-          id: 'ayyam_al_beed_3',
-          repeat: const MonthlyHijriRepeat({13, 14, 15}),
-        ),
-      ),
+          for (final f in p.floors)
+            history(atFloor(p.id, f).copyWith(id: '${p.id}@$f')),
     ];
-    expect(worship.length, greaterThanOrEqualTo(15));
+    expect(worship.length, greaterThanOrEqualTo(25));
     expect(yearCheck(worship), isEmpty);
     // Polar night and midnight sun: Duha and the disliked times there.
     expect(
@@ -545,11 +658,7 @@ void main() {
 
   group('fast_mon_thu', () {
     // Floor 2, both weekdays, so every Eid Monday and Thursday is tested.
-    final monThu = history(
-      item('fast_mon_thu').copyWith(
-        repeat: const WeekdaysRepeat({DateTime.monday, DateTime.thursday}),
-      ),
-    );
+    final monThu = history(atFloor('fast_mon_thu', 2));
     bool fasts(CivilDate d, {List<LogEvent> events = const []}) =>
         expandOccurrences(
           d,

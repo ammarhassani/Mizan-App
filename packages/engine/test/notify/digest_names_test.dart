@@ -90,18 +90,50 @@ void main() {
     final tasbih = item('tasbih', ItemKind.habit, const [
       AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
       FixedTiming(ClockRef(9, 0)),
-    ]);
-    expect(fajrDigest([tasbih, anytime('water')])['count'], '2');
-    final done = clock.stamp(
-      id: 'e1',
+    ]).copyWith(target: 2);
+    LogEvent log(EventKind kind, {int? index, double? amount}) => clock.stamp(
+      id: 'e${kind.name}',
       at: t(14, 5, 25),
       ref: const ItemRef.item('tasbih'),
-      kind: EventKind.done,
-      occurrenceKey: occurrenceKey(const ItemRef.item('tasbih'), d, 0),
+      kind: kind,
+      occurrenceKey: index == null
+          ? null
+          : occurrenceKey(const ItemRef.item('tasbih'), d, index),
+      amount: amount,
     );
-    final args = fajrDigest([tasbih, anytime('water')], [done]);
+    expect(fajrDigest([tasbih, anytime('water')])['count'], '2');
+    // One of two done: not yet counted, the 09:00 one is still open.
+    final first = log(EventKind.done, index: 0);
+    expect(fajrDigest([tasbih, anytime('water')], [first])['count'], '2');
+    final args = fajrDigest(
+      [tasbih, anytime('water')],
+      [log(EventKind.amountAdded, amount: 2)],
+    );
     expect(args['count'], '1');
     expect(jsonDecode(args['names']!), ['water']);
+  });
+
+  test('a skipped axiom-held entry is not open', () {
+    final work = item('work', ItemKind.axiom, const [
+      WindowTiming(ClockRef(7, 0), ClockRef(16, 0)),
+    ]);
+    final vit = item('vit', ItemKind.intake, const [
+      WindowTiming(ClockRef(8, 0), ClockRef(11, 0)),
+    ]);
+    // By the Dhuhr digest Vitamin D is on Today's list, held by work.
+    PlannedNotification? dhuhr(List<LogEvent> events) => plan(
+      [work, vit],
+      events: events,
+    ).where((n) => n.id == 'digest|${d.toIso()}|dhuhr').firstOrNull;
+    expect(dhuhr(const [])?.args['count'], '1');
+    final skipped = clock.stamp(
+      id: 's',
+      at: t(14, 9),
+      ref: const ItemRef.item('vit'),
+      kind: EventKind.skipped,
+      occurrenceKey: occurrenceKey(const ItemRef.item('vit'), d, 0),
+    );
+    expect(dhuhr([skipped]), isNull);
   });
 
   group('muhasabah reminder', () {

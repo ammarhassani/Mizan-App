@@ -458,6 +458,27 @@ void main() {
         final s = fast('s', const DailyRepeat(), timings: suhoorAt);
         expect(due(s, fri.addDays(-1)), isTrue);
       });
+
+      test('Dawud\'s fast may fall on a Friday alone (R4, tape 178)', () {
+        final dawud = h(
+          'dawud',
+          const EveryNDaysRepeat(2),
+          startDate: const CivilDate(2026, 12, 16),
+          tags: {kTagFast},
+          habitClass: HabitClass.worshipVoluntary,
+        );
+        expect(due(dawud, fri), isTrue);
+        expect(due(dawud, fri.addDays(-1)), isFalse);
+        // Every third day is not Dawud's fast: a lone Friday is held.
+        final third = h(
+          'third',
+          const EveryNDaysRepeat(3),
+          startDate: const CivilDate(2026, 12, 15),
+          tags: {kTagFast},
+          habitClass: HabitClass.worshipVoluntary,
+        );
+        expect(due(third, fri), isFalse);
+      });
     });
 
     test('ramadan-tagged fasts are due only for a Ramadan fast', () {
@@ -589,6 +610,64 @@ void main() {
         isTrue,
         reason: 'it serves 14 Dhul Hijjah',
       );
+    });
+  });
+
+  group('a habit with several timings (R5)', () {
+    const fajr = PrayerStartAnchor(PrayerId.fajr);
+    const dhuhr = PrayerStartAnchor(PrayerId.dhuhr);
+    ItemHistory two({double? target}) => h(
+      'tasbih',
+      const DailyRepeat(),
+      target: target,
+      timings: const [AfterEventTiming(fajr), AfterEventTiming(dhuhr)],
+    );
+    LogEvent at(int hour, EventKind kind, {int? index, double? amount}) =>
+        clock.stamp(
+          id: 'c$hour$index$kind',
+          at: tz.TZDateTime(rz, d.year, d.month, d.day, hour),
+          ref: const ItemRef.item('tasbih'),
+          kind: kind,
+          occurrenceKey: index == null
+              ? null
+              : occurrenceKey(const ItemRef.item('tasbih'), d, index),
+          amount: amount,
+        );
+    bool credited(ItemHistory x, List<LogEvent> events) =>
+        creditedOn(x, d, EffectiveEvents(events), clock);
+
+    test('is credited once every due occurrence is done', () {
+      final first = at(6, EventKind.done, index: 0);
+      final second = at(13, EventKind.done, index: 1);
+      expect(credited(two(), [first]), isFalse);
+      expect(credited(two(), [first, second]), isTrue);
+      // The same occurrence twice is still one of two.
+      expect(
+        credited(two(), [first, at(7, EventKind.done, index: 0)]),
+        isFalse,
+      );
+      // A bare done names no occurrence.
+      expect(credited(two(), [at(6, EventKind.done)]), isFalse);
+    });
+
+    test('or, with a target, once the amounts reach it', () {
+      final some = at(6, EventKind.amountAdded, amount: 1);
+      expect(credited(two(target: 2), [some]), isFalse);
+      expect(
+        credited(two(target: 2), [some, at(13, EventKind.partial, amount: 1)]),
+        isTrue,
+      );
+      // Without a target, amounts alone do not count a day of several.
+      expect(credited(two(), [some]), isFalse);
+    });
+
+    test('one timing: any done counts, as before', () {
+      final one = h(
+        'tasbih',
+        const DailyRepeat(),
+        timings: const [AfterEventTiming(fajr)],
+      );
+      expect(credited(one, [at(6, EventKind.done)]), isTrue);
     });
   });
 }

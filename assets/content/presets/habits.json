@@ -62,9 +62,28 @@
       "habitClass": "worshipVoluntary",
       "unit": "rakahs",
       "floors": [
-        2,
-        6,
-        12
+        {
+          "floor": 2,
+          "timings": [
+            0
+          ]
+        },
+        {
+          "floor": 6,
+          "timings": [
+            0,
+            1
+          ]
+        },
+        {
+          "floor": 12,
+          "timings": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
       ],
       "timings": [
         {
@@ -166,9 +185,30 @@
       "habitClass": "worshipVoluntary",
       "unit": "sessions",
       "floors": [
-        3,
-        5,
-        7
+        {
+          "floor": 3,
+          "repeat": {
+            "type": "timesPer",
+            "count": 3,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 5,
+          "repeat": {
+            "type": "timesPer",
+            "count": 5,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 7,
+          "repeat": {
+            "type": "timesPer",
+            "count": 7,
+            "period": "week"
+          }
+        }
       ],
       "amountType": "tick",
       "timings": [
@@ -189,11 +229,6 @@
           }
         }
       ],
-      "repeat": {
-        "type": "timesPer",
-        "count": 3,
-        "period": "week"
-      },
       "target": 1,
       "quickAdds": [],
       "pathId": "adhkar_morning",
@@ -212,9 +247,30 @@
       "habitClass": "worshipVoluntary",
       "unit": "sessions",
       "floors": [
-        3,
-        5,
-        7
+        {
+          "floor": 3,
+          "repeat": {
+            "type": "timesPer",
+            "count": 3,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 5,
+          "repeat": {
+            "type": "timesPer",
+            "count": 5,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 7,
+          "repeat": {
+            "type": "timesPer",
+            "count": 7,
+            "period": "week"
+          }
+        }
       ],
       "amountType": "tick",
       "timings": [
@@ -235,11 +291,6 @@
           }
         }
       ],
-      "repeat": {
-        "type": "timesPer",
-        "count": 3,
-        "period": "week"
-      },
       "target": 1,
       "quickAdds": [],
       "pathId": "adhkar_evening",
@@ -258,9 +309,30 @@
       "habitClass": "worshipVoluntary",
       "unit": "prayers",
       "floors": [
-        1,
-        3,
-        5
+        {
+          "floor": 1,
+          "timings": [
+            0
+          ]
+        },
+        {
+          "floor": 3,
+          "timings": [
+            0,
+            3,
+            4
+          ]
+        },
+        {
+          "floor": 5,
+          "timings": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
       ],
       "timings": [
         {
@@ -323,16 +395,27 @@
       "habitClass": "worshipVoluntary",
       "unit": "fasts",
       "floors": [
-        1,
-        2
+        {
+          "floor": 1,
+          "repeat": {
+            "type": "weekdays",
+            "weekdays": [
+              1
+            ]
+          }
+        },
+        {
+          "floor": 2,
+          "repeat": {
+            "type": "weekdays",
+            "weekdays": [
+              1,
+              4
+            ]
+          }
+        }
       ],
       "amountType": "tick",
-      "repeat": {
-        "type": "weekdays",
-        "weekdays": [
-          1
-        ]
-      },
       "target": 1,
       "quickAdds": [],
       "pathId": "fast_mon_thu",
@@ -353,17 +436,38 @@
       "habitClass": "worshipVoluntary",
       "unit": "fasts",
       "floors": [
-        1,
-        2,
-        3
+        {
+          "floor": 1,
+          "repeat": {
+            "type": "monthlyHijri",
+            "days": [
+              13
+            ]
+          }
+        },
+        {
+          "floor": 2,
+          "repeat": {
+            "type": "monthlyHijri",
+            "days": [
+              13,
+              14
+            ]
+          }
+        },
+        {
+          "floor": 3,
+          "repeat": {
+            "type": "monthlyHijri",
+            "days": [
+              13,
+              14,
+              15
+            ]
+          }
+        }
       ],
       "amountType": "tick",
-      "repeat": {
-        "type": "monthlyHijri",
-        "days": [
-          13
-        ]
-      },
       "target": 1,
       "quickAdds": [],
       "pathId": "ayyam_al_beed_path",
@@ -384,16 +488,32 @@
       "habitClass": "life",
       "unit": "visits",
       "floors": [
-        1,
-        2,
-        4
+        {
+          "floor": 1,
+          "repeat": {
+            "type": "timesPer",
+            "count": 1,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 2,
+          "repeat": {
+            "type": "timesPer",
+            "count": 2,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 4,
+          "repeat": {
+            "type": "timesPer",
+            "count": 4,
+            "period": "week"
+          }
+        }
       ],
       "amountType": "tick",
-      "repeat": {
-        "type": "timesPer",
-        "count": 1,
-        "period": "week"
-      },
       "target": 1,
       "quickAdds": [],
       "pathId": "gym_visits",
@@ -411,15 +531,31 @@
       "habitClass": "life",
       "unit": "steps",
       "floors": [
-        3,
-        5,
-        7
+        {
+          "floor": 3,
+          "repeat": {
+            "type": "timesPer",
+            "count": 3,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 5,
+          "repeat": {
+            "type": "timesPer",
+            "count": 5,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 7,
+          "repeat": {
+            "type": "timesPer",
+            "count": 7,
+            "period": "week"
+          }
+        }
       ],
-      "repeat": {
-        "type": "timesPer",
-        "count": 3,
-        "period": "week"
-      },
       "target": 6000,
       "quickAdds": [
         1000,
@@ -459,19 +595,35 @@
       "habitClass": "life",
       "unit": "nights",
       "floors": [
-        3,
-        5,
-        7
+        {
+          "floor": 3,
+          "repeat": {
+            "type": "timesPer",
+            "count": 3,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 5,
+          "repeat": {
+            "type": "timesPer",
+            "count": 5,
+            "period": "week"
+          }
+        },
+        {
+          "floor": 7,
+          "repeat": {
+            "type": "timesPer",
+            "count": 7,
+            "period": "week"
+          }
+        }
       ],
       "amountType": "tick",
       "suggestedAnchor": {
         "type": "prayerStart",
         "prayer": "isha"
-      },
-      "repeat": {
-        "type": "timesPer",
-        "count": 3,
-        "period": "week"
       },
       "target": 1,
       "quickAdds": [],

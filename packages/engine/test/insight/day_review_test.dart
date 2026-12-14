@@ -142,4 +142,18 @@ void main() {
     expect(r.open.where((c) => prayer(c.ref)), isEmpty);
     expect([for (final c in r.open) c.ref.key], ['item:stretch', 'item:walk']);
   });
+
+  test('a prayer logged before Excused began that day is in neither', () {
+    final r = review([
+      ev(t(5, 30), ItemRef.prayer(PrayerId.fajr), EventKind.done),
+      ev(
+        t(10),
+        const ItemRef.none(),
+        EventKind.stateStarted,
+        payload: {'type': 'excused'},
+      ),
+    ]);
+    expect(r.done, isNot(contains(ItemRef.prayer(PrayerId.fajr))));
+    expect(r.open.where((c) => c.ref.type == RefType.prayer), isEmpty);
+  });
 }

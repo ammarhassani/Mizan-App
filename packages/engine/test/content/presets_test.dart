@@ -177,6 +177,71 @@ void main() {
     );
   });
 
+  group('a per-floor map (R5)', () {
+    const d = CivilDate(2026, 12, 14);
+    Map<String, Object?> at(String prayer) => {
+      'type': 'afterEvent',
+      'anchor': {'type': 'prayerStart', 'prayer': prayer},
+      'offsetMinutes': 0,
+    };
+    final timings = [at('fajr'), at('dhuhr'), at('isha')];
+    PresetPack mapped(List<Object?> floors) =>
+        habit({'floors': floors, 'timings': timings});
+
+    test('each floor may set the repeat and pick timings', () {
+      final p = mapped([
+        {
+          'floor': 1,
+          'timings': [0],
+          'repeat': {'type': 'timesPer', 'count': 1, 'period': 'week'},
+        },
+        {
+          'floor': 2,
+          'timings': [0, 2],
+        },
+        3,
+      ]);
+      expect(p.validate(), isEmpty);
+      expect(p.habits.single.floors, [1, 2, 3]);
+      Item on([double? f]) => p.toItem('h', id: 'x', startDate: d, floor: f);
+      // The first floor by default.
+      expect(on(), on(1));
+      expect(on().timings, [
+        const AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+      ]);
+      expect(on().repeat, const TimesPerRepeat(1, RepeatPeriod.week));
+      expect(on().target, 1);
+      expect(on(2).timings, [
+        const AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+        const AfterEventTiming(PrayerStartAnchor(PrayerId.isha)),
+      ]);
+      expect(on(2).repeat, const DailyRepeat());
+      expect(on(2).target, 2);
+      // A plain floor keeps every timing.
+      expect(on(3).timings, hasLength(3));
+      expect(() => on(4), throwsArgumentError);
+    });
+
+    test('strict keys; indexes in range, unique and not empty', () {
+      expect(
+        () => mapped([
+          {
+            'floor': 1,
+            'timing': [0],
+          },
+        ]),
+        throwsA(isA<FormatException>()),
+      );
+      List<String> errors(List<int> picked) => mapped([
+        {'floor': 1, 'timings': picked},
+      ]).validate();
+      expect(errors([3]), [contains('timing index')]);
+      expect(errors([0, 0]), [contains('timing index')]);
+      expect(errors([]), [contains('timing index')]);
+      expect(errors([2, 0]), isEmpty);
+    });
+  });
+
   test('an unknown preset id throws', () {
     expect(
       () => _pack().toItem('nope', id: 'a', startDate: CivilDate(2026, 1, 1)),

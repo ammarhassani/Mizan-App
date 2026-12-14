@@ -119,6 +119,22 @@ void main() {
     );
   });
 
+  test('a later dose answered before it is due retires nothing', () {
+    final early = ev(
+      t(14, 7, 30),
+      const ItemRef.item('dose'),
+      EventKind.doseSkipped,
+      key: key('dose', 1),
+    );
+    expect(
+      [
+        for (final c in itemCards(queue(t(14, 8, 5), [dose], events: [early])))
+          c.occurrenceKey,
+      ],
+      [key('dose', 0)],
+    );
+  });
+
   group('a window wholly inside an axiom goes to Today\'s list', () {
     TodayEntry vit({double logged = 0, bool done = false}) => TodayEntry(
       ref: const ItemRef.item('vitamin_d'),
@@ -172,6 +188,35 @@ void main() {
       expect(itemCards(q).single.ref, const ItemRef.item('vitamin_d'));
       expect(q.todaysList.intake, isEmpty);
     });
+
+    test('an after-prayer item is listed from the prayer, not the axiom', () {
+      final tasbih = item('tasbih', ItemKind.habit, const [
+        AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+      ]);
+      expect(queue(t(14, 8), [work, tasbih]).todaysList.habits, isEmpty);
+      expect(
+        [
+          for (final e in queue(t(14, 12, 30), [
+            work,
+            tasbih,
+          ]).todaysList.habits)
+            e.occurrenceKey,
+        ],
+        [key('tasbih')],
+      );
+    });
+
+    test('a skipped entry is closed: not on the list, not open', () {
+      final skipped = ev(
+        t(14, 9),
+        const ItemRef.item('vitamin_d'),
+        EventKind.skipped,
+        key: key('vitamin_d'),
+      );
+      final q = queue(t(14, 10), [work, vitaminD], events: [skipped]);
+      expect(q.todaysList.intake, isEmpty);
+      expect(q.todaysList.openCount, 0);
+    });
   });
 
   group('make-ups', () {
@@ -214,13 +259,53 @@ void main() {
       );
       expect(queue(t(14, 9), [qiyam], events: [sick]).makeUps, isEmpty);
     });
+
+    test('none while Excused today, for a night prayer', () {
+      final prayerQiyam = qiyam.copyWith(tags: {kTagNight, kTagPrayer});
+      expect(queue(t(14, 9), [prayerQiyam]).makeUps, isNotEmpty);
+      final excused = ev(
+        t(14, 6),
+        const ItemRef.none(),
+        EventKind.stateStarted,
+        payload: {'type': 'excused'},
+      );
+      expect(
+        queue(t(14, 9), [prayerQiyam], events: [excused]).makeUps,
+        isEmpty,
+      );
+    });
+
+    test('none for an "n a week" or a graduated night wird', () {
+      final weekly = qiyam.copyWith(
+        repeat: const TimesPerRepeat(3, RepeatPeriod.week),
+      );
+      expect(queue(t(14, 9), [weekly]).makeUps, isEmpty);
+      final graduated = qiyam.copyWith(mode: ItemMode.graduated);
+      expect(queue(t(14, 9), [graduated]).makeUps, isEmpty);
+    });
   });
 
-  test('a counted day stops prompting', () {
+  test('a graduated habit of two timings: each entry is ticked alone', () {
     final tasbih = item('tasbih', ItemKind.habit, const [
       AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
       AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
-    ]);
+    ]).copyWith(mode: ItemMode.graduated);
+    final first = ev(
+      t(14, 5, 40),
+      const ItemRef.item('tasbih'),
+      EventKind.done,
+      key: key('tasbih', 0),
+    );
+    final list = queue(t(14, 12, 30), [tasbih], events: [first]).todaysList;
+    expect([for (final e in list.habits) e.done], [true, false]);
+    expect(list.openCount, 1);
+  });
+
+  test('a counted day stops prompting; one of two is not counted (R5)', () {
+    final tasbih = item('tasbih', ItemKind.habit, const [
+      AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+      AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+    ]).copyWith(target: 2);
     List<String> keys(List<LogEvent> events) => [
       for (final c in itemCards(queue(t(14, 12, 30), [tasbih], events: events)))
         c.occurrenceKey,
@@ -232,6 +317,14 @@ void main() {
       EventKind.done,
       key: key('tasbih', 0),
     );
-    expect(keys([afterFajr]), isEmpty);
+    expect(keys([afterFajr]), [key('tasbih', 1)]);
+    // Counted by amount: the rest of the day stops prompting.
+    final amount = ev(
+      t(14, 9),
+      const ItemRef.item('tasbih'),
+      EventKind.amountAdded,
+      amount: 2,
+    );
+    expect(keys([amount]), isEmpty);
   });
 }
