@@ -135,6 +135,7 @@ class _PrayerCardState extends State<PrayerCard>
     final note = lines.isEmpty
         ? null
         : Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final l in lines) look.text(l, t.body, color: look.muted),

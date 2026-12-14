@@ -781,7 +781,8 @@ void main() {
       find.descendant(of: below, matching: find.text('Metformin')),
       findsOneWidget,
     );
-    expect(find.text('500 mg at 20:00'), findsOneWidget);
+    expect(find.text('500 mg at 20:00').hitTestable(), findsOneWidget);
+    expect(find.text('Open until 23:06').hitTestable(), findsOneWidget);
     // Fully usable there: its own three slabs.
     final taken = find.text('Taken');
     for (final label in ['Taken', 'Skipped', 'Not sure']) {
@@ -918,7 +919,8 @@ void main() {
     // At 12:00 the 08:00 dose is due (missed): beneath Dhuhr.
     await pump(tester, stateAt(12, 0));
     expect(find.byKey(beneathKey), findsOneWidget);
-    expect(find.text(missed), findsOneWidget);
+    expect(find.text(missed).hitTestable(), findsOneWidget);
+    expect(find.text('Open until 14:47').hitTestable(), findsOneWidget);
     // Once it is answered, Dhuhr stands alone.
     final s = stateAt(12, 0)
       ..log(
@@ -943,7 +945,7 @@ void main() {
           ..setTime(end.subtract(const Duration(minutes: 10)));
         expect(before.queue.cards.first.ref, prayer(p));
         await pump(tester, before);
-        expect(find.text(en.openUntil(end)), findsOneWidget);
+        expect(find.text(en.openUntil(end)).hitTestable(), findsOneWidget);
         expect(find.text(en.prayItNow), findsNothing);
 
         // Past it the prayer is still owed: no time, no "Open until".
@@ -952,7 +954,7 @@ void main() {
             ..setTime(end.add(const Duration(minutes: 10)));
           expect(after.queue.cards.first.ref, prayer(p));
           await pump(tester, after, lang: lang);
-          expect(find.text(s.prayItNow), findsOneWidget);
+          expect(find.text(s.prayItNow).hitTestable(), findsOneWidget);
           expect(find.textContaining(s.openUntil(end)), findsNothing);
           expect(find.textContaining(s.hm(end)), findsNothing);
           expect(find.byKey(primary).hitTestable(), findsOneWidget);
@@ -976,9 +978,9 @@ void main() {
       ];
     expect(travelling().queue.cards.first.shortened, isTrue);
     await pump(tester, travelling());
-    expect(find.text("2 rak'ahs"), findsOneWidget);
+    expect(find.text("2 rak'ahs").hitTestable(), findsOneWidget);
     await pump(tester, travelling(), lang: Lang.ar);
-    expect(find.text('ركعتان'), findsOneWidget);
+    expect(find.text('ركعتان').hitTestable(), findsOneWidget);
     // At home, nothing is shortened.
     await pump(tester, stateAt(12, 0));
     expect(find.text("2 rak'ahs"), findsNothing);
