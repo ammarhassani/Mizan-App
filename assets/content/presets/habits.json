@@ -170,6 +170,7 @@
         5,
         7
       ],
+      "amountType": "tick",
       "timings": [
         {
           "type": "afterEvent",
@@ -215,6 +216,7 @@
         5,
         7
       ],
+      "amountType": "tick",
       "timings": [
         {
           "type": "afterEvent",
@@ -324,6 +326,7 @@
         1,
         2
       ],
+      "amountType": "tick",
       "repeat": {
         "type": "weekdays",
         "weekdays": [
@@ -354,6 +357,7 @@
         2,
         3
       ],
+      "amountType": "tick",
       "repeat": {
         "type": "monthlyHijri",
         "days": [
@@ -384,6 +388,7 @@
         2,
         3
       ],
+      "amountType": "tick",
       "repeat": {
         "type": "timesPer",
         "count": 1,
@@ -407,8 +412,8 @@
       "unit": "steps",
       "floors": [
         3,
-        4,
-        5
+        5,
+        7
       ],
       "repeat": {
         "type": "timesPer",
@@ -455,9 +460,10 @@
       "unit": "nights",
       "floors": [
         3,
-        4,
-        5
+        5,
+        7
       ],
+      "amountType": "tick",
       "suggestedAnchor": {
         "type": "prayerStart",
         "prayer": "isha"
@@ -618,6 +624,7 @@
       "floors": [
         1
       ],
+      "amountType": "tick",
       "timings": [
         {
           "type": "window",
@@ -663,6 +670,7 @@
       "floors": [
         1
       ],
+      "amountType": "tick",
       "suggestedAnchor": {
         "type": "prayerStart",
         "prayer": "maghrib"

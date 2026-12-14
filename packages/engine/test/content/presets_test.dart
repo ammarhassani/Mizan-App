@@ -83,6 +83,21 @@ void main() {
     {'presets': []},
   );
 
+  test('a habit preset\'s amount type: measure unless set (tick)', () {
+    final d = CivilDate(2026, 12, 14);
+    expect(
+      habit({}).toItem('h', id: 'x', startDate: d).amountType,
+      AmountType.measure,
+    );
+    final tick = habit({'amountType': 'tick'});
+    expect(tick.habits.single.amountType, AmountType.tick);
+    final i = tick.toItem('h', id: 'x', startDate: d);
+    expect(i.amountType, AmountType.tick);
+    expect(i.validate(), isEmpty);
+    expect(tick.validate(), isEmpty);
+    expect(() => habit({'amountType': 'tik'}), throwsArgumentError);
+  });
+
   test('a habit preset can set timings, repeat, target, quick-adds and '
       'references', () {
     const at = {'type': 'prayerStart', 'prayer': 'dhuhr'};

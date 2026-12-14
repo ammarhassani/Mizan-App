@@ -85,17 +85,20 @@ final class IntakePreset {
 /// habit's repeat (R9): the `TimesPer` count, the number of weekdays, or the
 /// number of Hijri days. [repeat] holds the first floor, and a step-up to
 /// floor n sets that count to n: `fast_mon_thu` [Mon] → [Mon, Thu]; the
-/// White Days [13] → [13, 14] → [13, 14, 15]; `TimesPer` n a week. The
-/// item's day amount is [target] (default the first floor) with [quickAdds]
-/// (default the floors); [timings] override [suggestedAnchor]; [repeat]
-/// defaults to daily. A worship preset without [pathId] carries its own
-/// [references].
+/// White Days [13] → [13, 14] → [13, 14, 15]; `TimesPer` n a week (walking
+/// and bedtime 3 → 5 → 7, so the top floor reaches the every-night rung).
+/// The item's day amount is [target] (default the first floor) with
+/// [quickAdds] (default the floors), logged as [amountType]: `tick` for a
+/// yes/no habit (a fast, a session, a visit), else `measure`; [timings]
+/// override [suggestedAnchor]; [repeat] defaults to daily. A worship preset
+/// without [pathId] carries its own [references].
 final class HabitPreset {
   final String id;
   final Map<String, String> title;
   final HabitClass habitClass;
   final String unit;
   final List<double> floors;
+  final AmountType amountType;
   final AnchorRef? suggestedAnchor;
   final String? pathId;
   final Set<String> tags;
@@ -110,6 +113,7 @@ final class HabitPreset {
     required this.habitClass,
     required this.unit,
     required this.floors,
+    this.amountType = AmountType.measure,
     this.suggestedAnchor,
     this.pathId,
     this.tags = const {},
@@ -131,6 +135,7 @@ final class HabitPreset {
       'habitClass',
       'unit',
       'floors',
+      'amountType',
       'suggestedAnchor',
       'pathId',
       'tags',
@@ -146,6 +151,9 @@ final class HabitPreset {
       habitClass: HabitClass.values.byName(j['habitClass'] as String),
       unit: j['unit'] as String,
       floors: _nums(j['floors']),
+      amountType: j['amountType'] == null
+          ? AmountType.measure
+          : AmountType.values.byName(j['amountType'] as String),
       suggestedAnchor: j['suggestedAnchor'] == null
           ? null
           : AnchorRef.fromJson((j['suggestedAnchor'] as Map).cast()),
@@ -286,7 +294,7 @@ final class PresetPack {
             ],
         repeat: p.repeat ?? const DailyRepeat(),
         startDate: startDate,
-        amountType: AmountType.measure,
+        amountType: p.amountType,
         unit: p.unit,
         target: p.target ?? (p.floors.isEmpty ? null : p.floors.first),
         quickAdds: p.quickAdds ?? p.floors,

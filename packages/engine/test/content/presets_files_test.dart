@@ -29,6 +29,28 @@ void main() {
   Item item(String id) => pack.toItem(id, id: id, startDate: start);
   HabitPreset habit(String id) => pack.habits.firstWhere((p) => p.id == id);
   ItemHistory history(Item i) => ItemHistory(i.id, [ItemRevision(start, i)]);
+
+  /// The habit at floor [f] of its path (R9, R16): a frequency path's repeat
+  /// holds the count (`TimesPer` f; Mon/Thu [Mon] -> [Mon, Thu]; White Days
+  /// [13] -> [13, 14] -> [13, 14, 15]); a per-day path's target is f.
+  Item atFloor(String id, double f) {
+    final i = item(id);
+    final n = f.toInt();
+    return switch (i.repeat) {
+      TimesPerRepeat(:final period) => i.copyWith(
+        repeat: TimesPerRepeat(n, period),
+      ),
+      WeekdaysRepeat() => i.copyWith(
+        repeat: WeekdaysRepeat(
+          {DateTime.monday, DateTime.thursday}.take(n).toSet(),
+        ),
+      ),
+      MonthlyHijriRepeat() => i.copyWith(
+        repeat: MonthlyHijriRepeat({13, 14, 15}.take(n).toSet()),
+      ),
+      _ => i.copyWith(target: f),
+    };
+  }
   const supplements = [
     'creatine',
     'vitamin_d',
@@ -186,6 +208,10 @@ void main() {
       }
       checked.add(p.id);
       expect(countOf(item(p.id).repeat), path.floors.first, reason: p.id);
+      expect(item(p.id).repeat, atFloor(p.id, path.floors.first).repeat);
+      for (final f in path.floors) {
+        expect(countOf(atFloor(p.id, f).repeat), f, reason: '${p.id} $f');
+      }
     }
     expect(checked.toSet(), {
       'adhkar_morning',
@@ -196,6 +222,76 @@ void main() {
       'walking_steps',
       'sleep_bedtime',
     });
+  });
+
+  group('every path finishes at its top floor, logging each due day', () {
+    // A Saturday, the default week start; the year holds Ramadan 1448.
+    const from = CivilDate(2027, 1, 2);
+    final until = from.addDays(365);
+    for (final p in pack.habits.where((p) => p.pathId != null)) {
+      test(p.id, () {
+        final def = _path(p.pathId!);
+        final top = atFloor(p.id, def.floors.last);
+        final h = ItemHistory(p.id, [ItemRevision(from, top)]);
+        final rz = tz.getLocation('Asia/Riyadh');
+        final evs = <LogEvent>[];
+        for (var d = from; d.compareTo(until) < 0; d = d.addDays(1)) {
+          if (isDueOn(
+            h,
+            d,
+            clock: clock,
+            events: EffectiveEvents(evs),
+            all: {h.id: h},
+            weekStart: clock.settings.weekStart,
+          )) {
+            evs.add(
+              clock.stamp(
+                id: 'e$d',
+                at: tz.TZDateTime(rz, d.year, d.month, d.day, 21),
+                ref: ItemRef.item(h.id),
+                kind: EventKind.done,
+                amount: top.target,
+              ),
+            );
+          }
+        }
+        final out = pathProgress(
+          def,
+          PathEnrollment(
+            itemId: h.id,
+            pathId: def.id,
+            contentVersion: def.version,
+            floor: def.floors.last,
+            startedOn: from,
+          ),
+          item: h,
+          events: EffectiveEvents(evs),
+          clock: clock,
+          today: until.addDays(-1),
+        );
+        expect(out.complete, isTrue, reason: '$out after ${evs.length} logs');
+      });
+    }
+  });
+
+  test('yes/no habits are ticks; the rest are measures', () {
+    const ticks = {
+      'fast_mon_thu',
+      'ayyam_al_beed_path',
+      'adhkar_morning',
+      'adhkar_evening',
+      'gym_visits',
+      'sleep_bedtime',
+      'suhoor',
+      'iftar',
+    };
+    for (final p in pack.habits) {
+      expect(
+        item(p.id).amountType,
+        ticks.contains(p.id) ? AmountType.tick : AmountType.measure,
+        reason: p.id,
+      );
+    }
   });
 
   test('White Days at floor 3 complete "all three" through due days (R15)', () {
