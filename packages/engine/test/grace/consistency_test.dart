@@ -138,6 +138,19 @@ void main() {
     expect(c(h, const CivilDate(2027, 2, 10), evs), k(19, 22, 19, 19, 1, 19));
   });
 
+  test('reserves show the refill on 1 Ramadan before any completion', () {
+    final h = one(item('gym', start: const CivilDate(2027, 1, 20)));
+    final evs = doneEvery(
+      'gym',
+      const CivilDate(2027, 1, 20),
+      const CivilDate(2027, 2, 7), // 30 Sha'ban
+      except: {const CivilDate(2027, 2, 5), const CivilDate(2027, 2, 6)},
+    );
+    expect(c(h, const CivilDate(2027, 2, 7), evs), k(17, 19, 17, 17, 0, 17));
+    // 1 Ramadan, nothing logged yet: today's unit is skipped, reserves refilled.
+    expect(c(h, const CivilDate(2027, 2, 8), evs), k(17, 19, 17, 17, 2, 17));
+  });
+
   test('excused week hides a prayer habit; window reaches back to 28', () {
     const start = CivilDate(2026, 11, 1);
     const today = CivilDate(2026, 12, 14);
@@ -198,7 +211,10 @@ void main() {
       for (final d in [1, 5, 6, 7, 8, 12]) done('run', CivilDate(2026, 12, d)),
     ];
     // Weeks: met, 2 of 3 (reserve), met, met; current week has 1 so far.
-    expect(c(h, today, evs), k(3, 4, 3, 3, 1, 3));
+    // Today is in Rajab, past weeks in Jumada II: reserves already refilled.
+    expect(c(h, today, evs), k(3, 4, 3, 3, 2, 3));
+    // As of the last Jumada II week, one reserve was left.
+    expect(c(h, const CivilDate(2026, 12, 9), evs), k(3, 4, 3, 3, 1, 3));
     final met = [
       ...evs,
       done('run', const CivilDate(2026, 12, 13)),

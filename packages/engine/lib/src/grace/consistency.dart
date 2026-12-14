@@ -155,6 +155,9 @@ Consistency consistencyFor(
     eligible.add(ok);
   }
 
+  // A new Hijri month since the last unit has already refilled the reserves.
+  final now = clock.hijriDaytime(today);
+  if ((now.year, now.month) != month) reserves = reservesPerMonth;
   final last = eligible.skip(math.max(0, eligible.length - window));
   return Consistency(
     done: last.where((ok) => ok).length,
