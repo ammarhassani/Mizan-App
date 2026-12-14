@@ -733,14 +733,15 @@ void main() {
         s.pausedFor(PrayerId.dhuhr),
         s.thenLine('Metformin', t),
         s.listLeft(4),
-        s.then('After Asr', 'until Maghrib'),
-        s.fixedAt(t, 45),
+        s.join('After Asr', 'until Maghrib'),
+        s.forMinutes(s.hm(t), 45),
+        s.asrChosenEnds,
         s.missedDose(at(8, 0)),
       ]) {
         expect(line, isNot(contains('·')), reason: line);
       }
     }
-    expect(const S(Lang.ar).then('أ', 'ب'), 'أ، ب');
+    expect(const S(Lang.ar).join('أ', 'ب'), 'أ، ب');
     expect(const S(Lang.en).missedDose(at(8, 0)), missed);
     expect(const S(Lang.ar).missedDose(at(8, 0)), 'هل أخذت جرعة الساعة ٨:٠٠؟');
   });

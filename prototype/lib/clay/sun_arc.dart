@@ -109,27 +109,14 @@ class _Arc extends CustomPainter {
 
   static const r = 7.0;
 
-  /// The sun's height at [f]: cos of its hour angle, less the cos of the
-  /// half-day, so it crosses the horizon exactly at sunrise and sunset.
-  // ponytail: a symmetric day (noon halfway between sunrise and sunset);
-  // close enough to draw, not to compute prayer times from.
-  double _alt(double f) {
-    final half = (sunset - sunrise) / 2 * 2 * math.pi;
-    return math.cos((f - noon) * 2 * math.pi) - math.cos(half);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final horizon = h * .62;
-    final peak = _alt(noon), deep = _alt(noon + .5).abs();
-    double y(double f) {
-      final a = _alt(f);
-      return a >= 0
-          ? horizon - a / peak * (horizon - r - 2)
-          : horizon + a.abs() / deep * (h - horizon - r - 2);
-    }
-
+    final path = SunPath(sunrise, noon, sunset);
+    double y(double f) =>
+        path.y(f, top: r + 2, horizon: horizon, bottom: h - r - 2);
+    final alt = path.alt;
     double x(double f) => (rtl ? 1 - f : f) * (w - 2 * r) + r;
     canvas.drawLine(
       Offset(0, horizon),
@@ -142,13 +129,13 @@ class _Arc extends CustomPainter {
     const n = 120;
     for (var i = 0; i <= n; i++) {
       final f = i / n, o = Offset(x(f), y(f));
-      final path = _alt(f) >= 0 ? day : night;
+      final run = alt(f) >= 0 ? day : night;
       // Start a new run wherever the path crosses the horizon.
-      final prev = i == 0 ? null : _alt((i - 1) / n) >= 0;
-      if (prev == null || prev != (_alt(f) >= 0)) {
-        path.moveTo(o.dx, o.dy);
+      final prev = i == 0 ? null : alt((i - 1) / n) >= 0;
+      if (prev == null || prev != (alt(f) >= 0)) {
+        run.moveTo(o.dx, o.dy);
       } else {
-        path.lineTo(o.dx, o.dy);
+        run.lineTo(o.dx, o.dy);
       }
     }
     canvas
@@ -167,7 +154,7 @@ class _Arc extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     final sun = Offset(x(value), y(value));
-    final up = _alt(value) >= 0;
+    final up = alt(value) >= 0;
     canvas.drawCircle(
       sun,
       r,
@@ -187,4 +174,33 @@ class _Arc extends CustomPainter {
       old.sunrise != sunrise ||
       old.noon != noon ||
       old.sunset != sunset;
+}
+
+/// The sun's height through one day, in shares of the day: it rises at
+/// [sunrise], is highest at [noon] and sets at [sunset].
+// ponytail: a symmetric day (noon halfway between sunrise and sunset);
+// close enough to draw, not to compute prayer times from.
+class SunPath {
+  const SunPath(this.sunrise, this.noon, this.sunset);
+  final double sunrise, noon, sunset;
+
+  /// Above 0 by day: the cos of the hour angle less the cos of the half-day,
+  /// so it crosses 0 exactly at sunrise and sunset.
+  double alt(double f) =>
+      math.cos((f - noon) * 2 * math.pi) -
+      math.cos((sunset - sunrise) * math.pi);
+
+  /// Where [f] falls between [top] (noon) and [bottom] (the deepest night),
+  /// the horizon at [horizon].
+  double y(
+    double f, {
+    required double top,
+    required double horizon,
+    required double bottom,
+  }) {
+    final a = alt(f), deep = alt(noon + .5).abs();
+    return a >= 0 || deep == 0
+        ? horizon - a / alt(noon) * (horizon - top)
+        : horizon + a.abs() / deep * (bottom - horizon);
+  }
 }

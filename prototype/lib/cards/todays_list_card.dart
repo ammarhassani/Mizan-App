@@ -126,44 +126,12 @@ class TodaysListCard extends StatelessWidget {
         ),
       );
 
-  /// The kind's mark, the name, and at the end its place for a tick: a
-  /// carved tick once done. Ink only: the panel is shaded.
-  Widget _row(MizanKind kind, TodayEntry e, {required bool tap}) {
-    final row = Padding(
-      padding: EdgeInsetsDirectional.symmetric(vertical: look.t.space(2)),
-      child: Row(
-        children: [
-          look.mark(kind, size: 18),
-          look.gap(3),
-          Expanded(child: look.text(_name(e), look.t.body)),
-          if (tap || e.done) _tick(e.done),
-        ],
-      ),
-    );
-    return tap
-        ? Tap(
-            onTap: () => onLog(e, EventKind.done),
-            focus: look.accent,
-            radius: look.t.radius,
-            builder: (_, _) => row,
-          )
-        : row;
-  }
-
-  /// A recess cut for the tick; the tick cut into it once done.
-  Widget _tick(bool done) => Padding(
-    padding: EdgeInsetsDirectional.only(start: look.t.space(3)),
-    child: SizedBox.square(
-      dimension: 24,
-      child: done
-          ? look.glyph(Glyph.tick, size: 24)
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(color: look.ink, width: 1.5),
-                borderRadius: BorderRadius.circular(look.t.radius),
-              ),
-            ),
-    ),
+  Widget _row(MizanKind kind, TodayEntry e, {required bool tap}) => listRow(
+    look,
+    kind,
+    _name(e),
+    done: e.done,
+    onTap: tap ? () => onLog(e, EventKind.done) : null,
   );
 
   Widget _measure(MizanKind kind, TodayEntry e) {
@@ -202,9 +170,66 @@ class TodaysListCard extends StatelessWidget {
               ],
             ),
           ),
-          if (e.done) _tick(true),
+          if (e.done) _tick(look, true),
         ],
       ),
     );
   }
 }
+
+/// A row on a recessed list: the kind's mark, the name, a [detail] such as
+/// "1.25 of 3 L", and a carved tick once done. With [onTap] it is ticked
+/// by a tap, and an empty carved box waits for the tick. Ink only: the
+/// panel is shaded.
+Widget listRow(
+  Look look,
+  MizanKind kind,
+  String name, {
+  bool done = false,
+  String? detail,
+  VoidCallback? onTap,
+}) {
+  final row = Padding(
+    padding: EdgeInsetsDirectional.symmetric(vertical: look.t.space(2)),
+    child: Row(
+      children: [
+        look.mark(kind, size: 18),
+        look.gap(3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              look.text(name, look.t.body),
+              if (detail != null) look.text(detail, look.t.secondary),
+            ],
+          ),
+        ),
+        if (onTap != null || done) _tick(look, done),
+      ],
+    ),
+  );
+  return onTap == null
+      ? row
+      : Tap(
+          onTap: onTap,
+          focus: look.accent,
+          radius: look.t.radius,
+          builder: (_, _) => row,
+        );
+}
+
+/// A recess cut for the tick; the tick cut into it once done.
+Widget _tick(Look look, bool done) => Padding(
+  padding: EdgeInsetsDirectional.only(start: look.t.space(3)),
+  child: SizedBox.square(
+    dimension: 24,
+    child: done
+        ? look.glyph(Glyph.tick, size: 24)
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: look.ink, width: 1.5),
+              borderRadius: BorderRadius.circular(look.t.radius),
+            ),
+          ),
+  ),
+);

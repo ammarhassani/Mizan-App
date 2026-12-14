@@ -146,7 +146,7 @@ void main() {
     expect(MizanKind.values.map((k) => k.glyph), isNot(contains(Glyph.tick)));
   });
 
-  test('no icon font and no banned Material widget on the Now screen', () {
+  test('no icon font and no banned Material widget on Now or the day', () {
     final banned = RegExp(
       r'\b(Icons\.|Icon\(|ElevatedButton|FilledButton|OutlinedButton|'
       r'TextButton|IconButton|Slider|Switch|Chip|ChoiceChip|SegmentedButton|'
@@ -157,7 +157,8 @@ void main() {
       File('lib/main.dart'),
       File('lib/now_screen.dart'),
       File('lib/scrubber.dart'),
-      for (final dir in ['lib/cards', 'lib/clay'])
+      File('lib/day_view.dart'),
+      for (final dir in ['lib/cards', 'lib/clay', 'lib/day'])
         for (final f in Directory(dir).listSync())
           if (f is File && f.path.endsWith('.dart')) f,
     ];

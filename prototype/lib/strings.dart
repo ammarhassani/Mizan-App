@@ -99,7 +99,7 @@ class S {
   String get twoRakahs => _("${n(2)} rak'ahs", 'ركعتان');
   String after(String anchor) => _('After $anchor', 'بعد $anchor');
   String until(DateTime t) => _('until ${hm(t)}', 'حتى ${hm(t)}');
-  String join(String a, String b) => _('$a, $b', '$a، $b');
+  String join(String a, String b) => '$a$_sep$b';
   String forMinutes(String at, int minutes) =>
       _('$at for ${n(minutes)} min', '$at لمدة ${n(minutes)} دقيقة');
   String doseAt(String dose, String time) =>
@@ -255,27 +255,20 @@ class S {
   String stillDay(CivilDate d) =>
       _('Night, still ${weekday(d)}', 'الليل، وما زال يوم ${weekday(d)}');
   String get sunrise => _('Sunrise', 'الشروق');
+
+  // The two chosen ends (fiqh D1, D9): plain facts, named only in the day
+  // view's list. After them the prayer is still owed, never "late".
+  String get asrChosenEnds =>
+      _("Asr's chosen time ends", 'ينتهي وقت العصر المختار');
+  String get ishaChosenEnds =>
+      _("Isha's chosen time ends", 'ينتهي وقت العشاء المختار');
   String get now => _('Now', 'الآن');
   String get back => _('Back', 'رجوع');
   String get reset => _('Reset', 'إعادة');
   String get timeOfDay => _('Time of day', 'وقت اليوم');
-  String breakUntil(DateTime t) =>
-      _('Break until ${hm(t)}', 'استراحة حتى ${hm(t)}');
 
-  // An item's timing in words, for the day view's sheet.
-  String then(String a, String b) => '$a$_sep$b';
+  // Where a span ends, on the day view's lines.
   String untilPrayer(PrayerId p) => _('until ${prayer(p)}', 'حتى ${prayer(p)}');
-  String windowSpan(DateTime a, DateTime b) =>
-      _('Window ${hm(a)}–${hm(b)}', 'بين ${hm(a)} و${hm(b)}');
-  String fixedAt(DateTime a, int? minutes) => minutes == null
-      ? _('Fixed ${hm(a)}', 'الساعة ${hm(a)}')
-      : _(
-          'Fixed ${hm(a)}$_sep${n(minutes)} min',
-          'الساعة ${hm(a)} لمدة ${n(minutes)} دقيقة',
-        );
-  String fromTo(DateTime a, DateTime b) =>
-      _('From ${hm(a)} to ${hm(b)}', 'من ${hm(a)} إلى ${hm(b)}');
-  String get anytimeToday => _('Anytime today', 'في أي وقت اليوم');
 
   // The completion moment (spec §6.10).
   String get alhamdulillah => _('Alhamdulillah', 'الحمد لله');
