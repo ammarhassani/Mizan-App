@@ -70,6 +70,9 @@ class MizanDatabase extends _$MizanDatabase {
 
   MizanDatabase.forTesting(super.e);
 
+  /// Opens a database on an explicit executor (e.g. an import temp file).
+  MizanDatabase.at(super.e);
+
   @override
   int get schemaVersion => 1;
 

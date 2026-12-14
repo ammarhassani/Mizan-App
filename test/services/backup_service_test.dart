@@ -88,17 +88,19 @@ void main() {
     await SettingsRepository(db).saveArabicDigits(true);
   }
 
-  Future<int> counts() async =>
-      (await db.select(db.itemRevisions).get()).length +
-      (await db.select(db.events).get()).length +
-      (await db.select(db.pathEnrollments).get()).length +
-      (await db.select(db.settingsKv).get()).length;
+  Future<String> counts() async => jsonEncode([
+    for (final r in await db.select(db.itemRevisions).get()) r.toJson(),
+    for (final e in await EventLog(db).all()) e.toJson(),
+    for (final e in await db.select(db.pathEnrollments).get()) e.toJson(),
+    for (final r in await db.select(db.settingsKv).get()) r.toJson(),
+  ]);
 
   test('export then import reproduces history and effective events', () async {
     await seed();
     final f = await svc.exportJson();
     final h = (await ItemRepository(db).loadAll())['h1']!;
-    final eff = EffectiveEvents(await EventLog(db).all()).events;
+    final all = await EventLog(db).all();
+    final eff = EffectiveEvents(all).events;
     final rev = (await db.select(db.itemRevisions).get())
         .map((r) => (r.revision, r.createdAtUtc))
         .toList();
@@ -112,6 +114,7 @@ void main() {
       expect(h2.revisions[i].item, h.revisions[i].item);
       expect(h2.revisions[i].effectiveFrom, h.revisions[i].effectiveFrom);
     }
+    expect(await EventLog(db).all(), all); // ids, order, undo included
     expect(EffectiveEvents(await EventLog(db).all()).events, eff);
     expect(
       (await db.select(db.itemRevisions).get())
@@ -183,7 +186,7 @@ void main() {
   test('deleteAll empties all four tables', () async {
     await seed();
     await svc.deleteAll();
-    expect(await counts(), 0);
+    expect(await counts(), '[]');
   });
 
   test(
@@ -201,4 +204,60 @@ void main() {
       db = open(); // for tearDown
     },
   );
+
+  test('import replaces rather than merges', () async {
+    await seed();
+    final f = await svc.exportJson();
+    await EventLog(db).append(ev('extra', 15));
+    await ItemRepository(db).create(item('x').copyWith(id: 'h2'), d1);
+    expect((await svc.importJson(f)).error, isNull);
+    expect((await EventLog(db).all()).any((e) => e.id == 'extra'), isFalse);
+    expect((await ItemRepository(db).loadAll()).keys, ['h1']);
+  });
+
+  test(
+    'double rename failure: no empty DB created, recovery possible',
+    () async {
+      await seed();
+      final f = await svc.exportJson();
+      var calls = 0, reopened = 0;
+      final s = BackupService(
+        db: () => db,
+        dbFile: live,
+        outDir: dir,
+        reopen: () async => reopened++,
+        rename: (from, to) {
+          if (++calls > 1) throw const FileSystemException('locked');
+          from.renameSync(to);
+        },
+      );
+      final r = await s.importJson(f);
+      expect(r.error, contains('restart'));
+      expect(reopened, 0);
+      expect(live.existsSync(), isFalse);
+      expect(File('${live.path}.pre-import').existsSync(), isTrue);
+      await restorePreImportIfMissing(live);
+      db = open();
+      expect((await EventLog(db).all()).length, 4);
+    },
+  );
+
+  test('tmp to live failure rolls back and reopens', () async {
+    await seed();
+    final f = await svc.exportJson();
+    final before = await counts();
+    var calls = 0;
+    final s = BackupService(
+      db: () => db,
+      dbFile: live,
+      outDir: dir,
+      reopen: () async => db = open(),
+      rename: (from, to) {
+        if (++calls == 2) throw const FileSystemException('locked');
+        from.renameSync(to);
+      },
+    );
+    expect((await s.importJson(f)).error, isNotNull);
+    expect(await counts(), before);
+  });
 }

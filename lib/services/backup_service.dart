@@ -35,7 +35,12 @@ class BackupService {
     required this.outDir,
     required this.reopen,
     DateTime Function()? now,
-  }) : now = now ?? DateTime.now;
+    void Function(File from, String to)? rename,
+  }) : now = now ?? DateTime.now,
+       _rename = rename ?? ((f, to) => f.renameSync(to));
+
+  /// Seam for tests to simulate a failing rename.
+  final void Function(File from, String to) _rename;
 
   File get _tmp => File('${dbFile.path}.import-tmp');
   File get _pre => File('${dbFile.path}.pre-import');
@@ -126,22 +131,31 @@ class BackupService {
       if (_tmp.existsSync()) _tmp.deleteSync();
       return ImportResult.failed('Not a valid Mizan backup: $e');
     }
+    String? error;
     try {
       await db().close();
       if (_pre.existsSync()) _pre.deleteSync();
-      dbFile.renameSync(_pre.path);
+      _rename(dbFile, _pre.path);
       try {
-        _tmp.renameSync(dbFile.path);
-      } catch (_) {
-        _pre.renameSync(dbFile.path); // roll back
-        rethrow;
+        _rename(_tmp, dbFile.path);
+      } catch (e) {
+        error = 'Could not replace the database: $e';
+        _rename(_pre, dbFile.path); // roll back
       }
-      return const ImportResult.ok();
     } catch (e) {
-      return ImportResult.failed('Could not replace the database: $e');
-    } finally {
-      await reopen();
+      error ??= 'Could not replace the database: $e';
+      // Both renames may have failed: do not create a fresh empty DB over
+      // the missing file. The next launch's restorePreImportIfMissing
+      // recovers .pre-import.
+      if (!dbFile.existsSync()) {
+        return ImportResult.failed(
+          '$error. Your data is safe in ${_pre.path} and will be restored '
+          'when the app restarts.',
+        );
+      }
     }
+    await reopen();
+    return error == null ? const ImportResult.ok() : ImportResult.failed(error);
   }
 
   Future<void> _writeTemp(File f) async {
@@ -179,7 +193,9 @@ class BackupService {
     ];
     final settings = (j['settings'] as Map).cast<String, Object?>();
 
-    final t = MizanDatabase.forTesting(NativeDatabase(_tmp));
+    // The temp file is intentionally a second, distinct database.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final t = MizanDatabase.at(NativeDatabase(_tmp));
     try {
       await t.transaction(() async {
         await t.batch((b) {
