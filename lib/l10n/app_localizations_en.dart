@@ -21,8 +21,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# reminders',
-      one: '# reminder',
+      other: '$count reminders',
+      one: '$count reminder',
     );
     return '$_temp0';
   }
@@ -70,8 +70,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# left today',
-      one: '# left today',
+      other: '$count left today',
+      one: '$count left today',
       zero: 'Nothing left today',
     );
     return '$_temp0';
@@ -97,8 +97,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '# days since Ramadan',
-      one: '# day since Ramadan',
+      other: '$n days since Ramadan',
+      one: '$n day since Ramadan',
     );
     return '$_temp0';
   }
@@ -108,8 +108,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '# days this month',
-      one: '# day this month',
+      other: '$n days this month',
+      one: '$n day this month',
     );
     return '$_temp0';
   }

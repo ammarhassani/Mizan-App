@@ -1,3 +1,4 @@
+// Callers apply formatDigits to every interpolated number, per the user's digit setting.
 const _arabicZero = 0x0660;
 
 /// Maps 0-9 <-> ٠-٩ (Arabic-Indic). Other characters are unchanged.

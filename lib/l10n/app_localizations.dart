@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// Title of the grouped digest notification.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{# reminder} other{# reminders}}'**
+  /// **'{count, plural, one{{count} reminder} other{{count} reminders}}'**
   String digestTitle(int count);
 
   /// End of the Now queue; the list always ends.
@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// How many items remain on today's list.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Nothing left today} one{# left today} other{# left today}}'**
+  /// **'{count, plural, =0{Nothing left today} one{{count} left today} other{{count} left today}}'**
   String todaysListLeft(int count);
 
   /// Informational fact: a ladder rung was completed.
@@ -215,13 +215,13 @@ abstract class AppLocalizations {
   /// Informational fact: count since Ramadan.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, one{# day since Ramadan} other{# days since Ramadan}}'**
+  /// **'{n, plural, one{{n} day since Ramadan} other{{n} days since Ramadan}}'**
   String factCountSinceRamadan(int n);
 
   /// Informational fact: count this month.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, one{# day this month} other{# days this month}}'**
+  /// **'{n, plural, one{{n} day this month} other{{n} days this month}}'**
   String factCountSinceMonth(int n);
 }
 

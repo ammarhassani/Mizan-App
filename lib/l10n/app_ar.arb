@@ -4,7 +4,7 @@
   "@reminderGeneric": {"description": "Lock-screen text for critical intake; generic unless the user opts in.", "x-review": "native-arabic"},
   "reminderNamed": "تذكير: {name}",
   "@reminderNamed": {"description": "Opt-in reminder text naming the item.", "x-review": "native-arabic"},
-  "digestTitle": "{count, plural, zero{لا تذكيرات} one{تذكير واحد} two{تذكيران} few{# تذكيرات} many{# تذكيرًا} other{# تذكير}}",
+  "digestTitle": "{count, plural, zero{لا تذكيرات} one{تذكير واحد} two{تذكيران} few{{count} تذكيرات} many{{count} تذكيرًا} other{{count} تذكير}}",
   "@digestTitle": {"description": "Title of the grouped digest notification.", "x-review": "native-arabic"},
   "endCardUntil": "هذا كل شيء حتى {prayer} في {time}.",
   "@endCardUntil": {"description": "End of the Now queue; the list always ends.", "x-review": "native-arabic"},
@@ -30,7 +30,7 @@
   "@skipped": {"description": "Intake state: skipped.", "x-review": "native-arabic"},
   "notSure": "لست متأكدًا",
   "@notSure": {"description": "Intake state: user is unsure.", "x-review": "native-arabic"},
-  "todaysListLeft": "{count, plural, zero{لا شيء متبقٍّ اليوم} one{متبقٍّ واحد اليوم} two{متبقّيان اليوم} few{# متبقية اليوم} many{# متبقيًا اليوم} other{# متبقٍّ اليوم}}",
+  "todaysListLeft": "{count, plural, zero{لا شيء متبقٍّ اليوم} one{متبقٍّ واحد اليوم} two{متبقّيان اليوم} few{{count} متبقية اليوم} many{{count} متبقيًا اليوم} other{{count} متبقٍّ اليوم}}",
   "@todaysListLeft": {"description": "How many items remain on today's list.", "x-review": "native-arabic"},
   "factRungDone": "تم: {rung}",
   "@factRungDone": {"description": "Informational fact: a ladder rung was completed.", "x-review": "native-arabic"},
@@ -38,8 +38,8 @@
   "@factStepReached": {"description": "Informational fact: position in a path.", "x-review": "native-arabic"},
   "factBestRun": "أطول تتابع: {run}",
   "@factBestRun": {"description": "Informational fact: longest run of days.", "x-review": "native-arabic"},
-  "factCountSinceRamadan": "{n, plural, zero{لا أيام منذ رمضان} one{يوم واحد منذ رمضان} two{يومان منذ رمضان} few{# أيام منذ رمضان} many{# يومًا منذ رمضان} other{# يوم منذ رمضان}}",
+  "factCountSinceRamadan": "{n, plural, zero{لا أيام منذ رمضان} one{يوم واحد منذ رمضان} two{يومان منذ رمضان} few{{n} أيام منذ رمضان} many{{n} يومًا منذ رمضان} other{{n} يوم منذ رمضان}}",
   "@factCountSinceRamadan": {"description": "Informational fact: count since Ramadan.", "x-review": "native-arabic"},
-  "factCountSinceMonth": "{n, plural, zero{لا أيام هذا الشهر} one{يوم واحد هذا الشهر} two{يومان هذا الشهر} few{# أيام هذا الشهر} many{# يومًا هذا الشهر} other{# يوم هذا الشهر}}",
+  "factCountSinceMonth": "{n, plural, zero{لا أيام هذا الشهر} one{يوم واحد هذا الشهر} two{يومان هذا الشهر} few{{n} أيام هذا الشهر} many{{n} يومًا هذا الشهر} other{{n} يوم هذا الشهر}}",
   "@factCountSinceMonth": {"description": "Informational fact: count this month.", "x-review": "native-arabic"}
 }

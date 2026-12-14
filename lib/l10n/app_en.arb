@@ -4,7 +4,7 @@
   "@reminderGeneric": {"description": "Lock-screen text for critical intake; generic unless the user opts in."},
   "reminderNamed": "Reminder: {name}",
   "@reminderNamed": {"description": "Opt-in reminder text naming the item.", "placeholders": {"name": {"type": "String"}}},
-  "digestTitle": "{count, plural, one{# reminder} other{# reminders}}",
+  "digestTitle": "{count, plural, one{{count} reminder} other{{count} reminders}}",
   "@digestTitle": {"description": "Title of the grouped digest notification.", "placeholders": {"count": {"type": "int"}}},
   "endCardUntil": "That is all until {prayer} at {time}.",
   "@endCardUntil": {"description": "End of the Now queue; the list always ends.", "placeholders": {"prayer": {"type": "String"}, "time": {"type": "String"}}},
@@ -30,7 +30,7 @@
   "@skipped": {"description": "Intake state: skipped."},
   "notSure": "Not sure",
   "@notSure": {"description": "Intake state: user is unsure."},
-  "todaysListLeft": "{count, plural, =0{Nothing left today} one{# left today} other{# left today}}",
+  "todaysListLeft": "{count, plural, =0{Nothing left today} one{{count} left today} other{{count} left today}}",
   "@todaysListLeft": {"description": "How many items remain on today's list.", "placeholders": {"count": {"type": "int"}}},
   "factRungDone": "{rung} done",
   "@factRungDone": {"description": "Informational fact: a ladder rung was completed.", "placeholders": {"rung": {"type": "String"}}},
@@ -38,8 +38,8 @@
   "@factStepReached": {"description": "Informational fact: position in a path.", "placeholders": {"step": {"type": "int"}, "of": {"type": "int"}}},
   "factBestRun": "Longest run: {run}",
   "@factBestRun": {"description": "Informational fact: longest run of days.", "placeholders": {"run": {"type": "int"}}},
-  "factCountSinceRamadan": "{n, plural, one{# day since Ramadan} other{# days since Ramadan}}",
+  "factCountSinceRamadan": "{n, plural, one{{n} day since Ramadan} other{{n} days since Ramadan}}",
   "@factCountSinceRamadan": {"description": "Informational fact: count since Ramadan.", "placeholders": {"n": {"type": "int"}}},
-  "factCountSinceMonth": "{n, plural, one{# day this month} other{# days this month}}",
+  "factCountSinceMonth": "{n, plural, one{{n} day this month} other{{n} days this month}}",
   "@factCountSinceMonth": {"description": "Informational fact: count this month.", "placeholders": {"n": {"type": "int"}}}
 }
