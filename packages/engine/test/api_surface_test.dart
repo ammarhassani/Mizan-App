@@ -1,0 +1,42 @@
+import 'package:mizan_engine/mizan_engine.dart';
+import 'package:test/test.dart';
+
+// Compile-level check: everything plans 02-03 consume comes from the barrel.
+void main() {
+  test('public surface is exported', () {
+    final refs = <Object>[
+      CivilDate.new,
+      HijriDate.new,
+      hijriOf,
+      GeoLocation.new,
+      initEngineTimeZones,
+      PrayerSettings.defaults,
+      CalcMethod.values,
+      computePrayerDay,
+      DayClock.new,
+      Item.new,
+      ItemHistory.new,
+      ItemRevision.new,
+      LogEvent.new,
+      EventKind.values,
+      ItemRef.item,
+      EffectiveEvents.new,
+      expandOccurrences,
+      axiomDayFor,
+      statePeriodsFrom,
+      consistencyFor,
+      PathDef.new,
+      PathEnrollment.new,
+      pathProgress,
+      SeasonPack.new,
+      seasonCardsFor,
+      DayContext.new,
+      buildNowQueue,
+      NowQueue.new,
+      rewardFactFor,
+      planNotifications,
+      NotificationPrefs.new,
+    ];
+    expect(refs, everyElement(isNotNull));
+  });
+}
