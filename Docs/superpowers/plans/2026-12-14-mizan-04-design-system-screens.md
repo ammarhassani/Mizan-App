@@ -126,7 +126,7 @@ Engine additions (Task 1) go in `packages/engine/lib/src/{now,model,schedule,ins
   - **`moved`:** a `moved` event `{'start':'18:00'}` on a habit's 07:00 occurrence makes `expandOccurrences` return start 18:00 that day only. The next day is unchanged.
   - **`makeUps`:** for a `night`-tagged habit whose previous Mizan day is not credited and not covered, the list holds it between Fajr and Dhuhr only. A `madeUp` with `targetMizanDay` clears it.
   - **`dayReview`:** at 22:00 it lists completed prayers, items and seasons as `done`. An unanswered habit whose window has ended is `open`. Excused-hidden prayers appear in neither list.
-  - **Digest names:** a digest's `args['names']` is a JSON list of up to 3 item names, in queue order.
+  - **Digest names:** a digest's `args['names']` is a JSON list of up to 3 item names, in queue order. It **never** includes a critical intake item, even when that item opts into showing its name on the lock screen (red line 4). A test with a critical anytime intake on Today's list asserts that its name is absent.
   - **Muhasabah reminder:** with `muhasabahReminder: true`, one passive notification with `templateId: 'muhasabah'` falls at Isha start + 45 min. Calm mode drops it.
 - [ ] **Step 2: Run** `cd packages/engine && dart test`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement.**
