@@ -177,6 +177,7 @@ void main() {
         const CivilDate(2026, 12, 31),
         e,
         clock: clock,
+        all: {'appt': one(appt), 'plain': one(plain), 'moved': moved},
       ),
       const TaskStats(2, 1, 1),
     );
@@ -209,8 +210,40 @@ void main() {
         const CivilDate(2026, 12, 31),
         EffectiveEvents(const []),
         clock: clock,
+        all: {'m': h},
       ),
       const TaskStats(0, 0, 1),
+    );
+  });
+
+  test('a task after an axiom end counts as kept on a work day', () {
+    final work = one(
+      base(
+        'work',
+        ItemKind.axiom,
+        timings: const [WindowTiming(ClockRef(7, 0), ClockRef(16, 0))],
+      ).copyWith(repeat: const WeekdaysRepeat({1, 2, 3, 4})),
+    );
+    final gym = one(
+      base(
+        'gym',
+        ItemKind.task,
+        timings: const [AfterEventTiming(AxiomEndAnchor('work'))],
+      ).copyWith(repeat: const OnceRepeat(CivilDate(2026, 12, 14))),
+    );
+    final e = EffectiveEvents([
+      ev('g', const ItemRef.item('gym'), EventKind.done, t(14, 18)),
+    ]);
+    expect(
+      taskStats(
+        [gym],
+        const CivilDate(2026, 12, 1),
+        const CivilDate(2026, 12, 31),
+        e,
+        clock: clock,
+        all: {'work': work, 'gym': gym},
+      ).appointmentsKept,
+      1,
     );
   });
 

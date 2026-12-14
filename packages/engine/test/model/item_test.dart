@@ -27,6 +27,21 @@ Item base({
 );
 
 void main() {
+  test('same-day revisions: the last given wins (stable sort)', () {
+    const day = CivilDate(2026, 3, 1);
+    final revs = [
+      for (var i = 0; i < 100; i++)
+        ItemRevision(day, base().copyWith(name: 'r$i')),
+    ];
+    final h = ItemHistory('a', revs);
+    expect(h.at(day)!.name, 'r99');
+    expect(h.latest.name, 'r99');
+    expect(
+      [for (final r in h.revisions) r.item.name],
+      [for (var i = 0; i < 100; i++) 'r$i'],
+    );
+  });
+
   const anchors = <AnchorRef>[
     PrayerStartAnchor(PrayerId.fajr),
     PrayerEndAnchor(PrayerId.isha),

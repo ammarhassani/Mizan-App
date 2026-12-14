@@ -115,16 +115,17 @@ final class TaskStats {
 bool _timed(Item i) => !i.timings.every((t) => t is AnytimeTiming);
 
 /// Tasks done in [from]..[to], timed ones done on their due day, and timed
-/// tasks whose timing was later edited. [clock] decides what is due.
+/// tasks whose timing was later edited. [clock] decides what is due; [all] is
+/// the full item map (axioms included) that anchors resolve against.
 TaskStats taskStats(
   Iterable<ItemHistory> tasks,
   CivilDate from,
   CivilDate to,
   EffectiveEvents e, {
   required DayClock clock,
+  required Map<String, ItemHistory> all,
 }) {
   bool inRange(CivilDate d) => d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
-  final all = {for (final t in tasks) t.id: t};
   var done = 0, kept = 0, moved = 0;
   for (final h in tasks) {
     for (final ev in e.forRef(ItemRef.item(h.id))) {

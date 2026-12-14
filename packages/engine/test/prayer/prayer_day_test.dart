@@ -200,6 +200,67 @@ void main() {
     }
   });
 
+  void expectOrdered(CivilDate day, GeoLocation loc, PrayerSettings ps) {
+    final p = computePrayerDay(day, loc, ps);
+    final seq = [
+      p.start[PrayerId.fajr]!,
+      p.sunrise,
+      p.start[PrayerId.dhuhr]!,
+      p.start[PrayerId.asr]!,
+      p.start[PrayerId.maghrib]!,
+      p.start[PrayerId.isha]!,
+      p.nextFajr,
+    ];
+    for (var i = 1; i < seq.length; i++) {
+      expect(seq[i - 1].isBefore(seq[i]), isTrue, reason: '$day $loc $seq');
+    }
+  }
+
+  void sweep(GeoLocation loc, CivilDate from, CivilDate to, HighLatRule rule) {
+    final ps = PrayerSettings.defaults(
+      method: CalcMethod.muslimWorldLeague,
+    ).copyWith(highLat: rule);
+    for (var d = from; d.compareTo(to) <= 0; d = d.addDays(1)) {
+      expectOrdered(d, loc, ps);
+    }
+  }
+
+  group('far-north cities never throw', () {
+    const from = CivilDate(2026, 11, 1), to = CivilDate(2027, 1, 31);
+    test('Tromso', () {
+      sweep(
+        const GeoLocation(69.6492, 18.9553, 'Europe/Oslo'),
+        from,
+        to,
+        HighLatRule.recommended,
+      );
+    });
+    test('Murmansk', () {
+      sweep(
+        const GeoLocation(68.9585, 33.0827, 'Europe/Moscow'),
+        from,
+        to,
+        HighLatRule.recommended,
+      );
+    });
+    test('Longyearbyen', () {
+      sweep(
+        const GeoLocation(78.2232, 15.6267, 'Arctic/Longyearbyen'),
+        from,
+        to,
+        HighLatRule.recommended,
+      );
+    });
+    test('Reykjavik, middle of the night, summer', () {
+      sweep(
+        const GeoLocation(64.1466, -21.9426, 'Atlantic/Reykjavik'),
+        const CivilDate(2027, 5, 1),
+        const CivilDate(2027, 8, 31),
+        HighLatRule.middleOfTheNight,
+      );
+    });
+  });
+
   test('suggestedMethod', () {
     expect(suggestedMethod('SA'), CalcMethod.ummAlQura);
     expect(suggestedMethod('XX'), CalcMethod.muslimWorldLeague);

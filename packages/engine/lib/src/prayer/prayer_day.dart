@@ -116,8 +116,14 @@ adhan.CalculationParameters _params(PrayerSettings s, adhan.Coordinates c) {
   return p;
 }
 
-PrayerDay computePrayerDay(CivilDate date, GeoLocation loc, PrayerSettings s) {
-  final coords = adhan.Coordinates(loc.lat, loc.lng);
+/// Times for [date], or null when they are not strictly ordered.
+PrayerDay? _tryDay(
+  CivilDate date,
+  double lat,
+  GeoLocation loc,
+  PrayerSettings s,
+) {
+  final coords = adhan.Coordinates(lat, loc.lng);
   final zone = loc.zone;
   adhan.PrayerTimes times(CivilDate d) => adhan.PrayerTimes(
     coordinates: coords,
@@ -138,9 +144,7 @@ PrayerDay computePrayerDay(CivilDate date, GeoLocation loc, PrayerSettings s) {
   final nextFajr = conv(next.fajr);
   final seq = [fajr, sunrise, dhuhr, asr, maghrib, isha, nextFajr];
   for (var i = 1; i < seq.length; i++) {
-    if (!seq[i - 1].isBefore(seq[i])) {
-      throw StateError('Unordered prayer times on ${date.toIso()}: $seq');
-    }
+    if (!seq[i - 1].isBefore(seq[i])) return null;
   }
   return PrayerDay(
     date: date,
@@ -155,4 +159,25 @@ PrayerDay computePrayerDay(CivilDate date, GeoLocation loc, PrayerSettings s) {
     nextFajr: nextFajr,
     settings: s,
   );
+}
+
+/// Prayer times for [date]. Near the poles the sun can barely rise and the
+/// computed times come out unordered; then the latitude is stepped 1 degree
+/// toward +-65 (same longitude, date, zone and settings) until they order,
+/// like aqrabBalad but by nearest latitude. If 65 is reached and still
+/// unordered, keep stepping toward 0. Deterministic; the throw is unreachable
+/// in practice.
+PrayerDay computePrayerDay(CivilDate date, GeoLocation loc, PrayerSettings s) {
+  final sign = loc.lat < 0 ? -1.0 : 1.0;
+  final a = loc.lat.abs();
+  final toward65 = a > 65 ? -1 : 1;
+  final lats = <double>[
+    for (var x = a; toward65 > 0 ? x < 65 : x > 65; x += toward65) x,
+    for (var x = 65.0; x >= 0; x--) x,
+  ];
+  for (final x in lats) {
+    final day = _tryDay(date, sign * x, loc, s);
+    if (day != null) return day;
+  }
+  throw StateError('Unordered prayer times on ${date.toIso()} at ${loc.lat}');
 }

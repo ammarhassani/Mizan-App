@@ -258,14 +258,20 @@ final class ItemRevision {
   const ItemRevision(this.effectiveFrom, this.item);
 }
 
+// Stable: same-day edits keep their given order, so the later one wins.
+List<ItemRevision> _stableByDate(List<ItemRevision> r) {
+  final l = r.toList();
+  mergeSort(l, compare: (a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
+  return l;
+}
+
 /// Every version of one item, so past days are judged by the rules of their day.
 final class ItemHistory {
   final String id;
   final List<ItemRevision> revisions;
 
   ItemHistory(this.id, List<ItemRevision> revisions)
-    : revisions = (revisions.toList()
-        ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom))) {
+    : revisions = _stableByDate(revisions) {
     if (revisions.isEmpty) throw ArgumentError('revisions must not be empty');
   }
 
