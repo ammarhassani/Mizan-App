@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../clay/edges.dart';
+import '../clay/edges.dart' show ShurafatEdge;
 import '../clay/slab.dart';
 import '../tokens.dart';
 import 'card_shell.dart';
@@ -52,25 +52,31 @@ class CriticalCard extends StatelessWidget {
 }
 
 /// A dose due while a prayer is open, written beneath the opening on a
-/// recessed panel, in parts the prayer lays out: [head] (its name) and
-/// [foot] (its answers) always show; each of [lines] (the question, last
-/// taken) shows whole if there is room. The prayer is the one accent:
-/// these slabs are plain, Taken still first.
-({Widget head, List<Widget> lines, Widget foot}) beneath(CardIn input) {
+/// recessed [panel] (one piece, so no seams), in parts the prayer lays out
+/// on it: [head] (its name) and [foot] (its answers) always show; each of
+/// [lines] (the question, last taken) shows whole if there is room. The
+/// prayer is the one accent: these slabs are plain, Taken still first.
+({Widget panel, Widget head, List<Widget> lines, Widget foot}) beneath(
+  CardIn input,
+) {
   final d = _Dose(input), look = input.look, s = input.s, t = look.t;
   final side = t.space(4);
-  Widget line(String v) => ColoredBox(
-    color: look.shade,
-    child: Padding(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: side),
-      child: look.text(v, t.secondary),
-    ),
+  const edge = 8.0;
+  Widget line(String v) => Padding(
+    padding: EdgeInsetsDirectional.symmetric(horizontal: side),
+    child: look.text(v, t.secondary),
   );
   return (
-    head: Recess(
-      look.shade,
+    panel: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ShurafatEdge(look.shade, height: edge),
+        Expanded(child: ColoredBox(color: look.shade)),
+      ],
+    ),
+    head: Padding(
       key: beneathKey,
-      padding: EdgeInsetsDirectional.fromSTEB(side, t.space(1), side, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(side, edge + t.space(1), side, 0),
       child: Row(
         children: [
           look.mark(MizanKind.intake, size: 20),
@@ -92,21 +98,18 @@ class CriticalCard extends StatelessWidget {
       if (d.question ?? d.line case final q?) line(q),
       if (d.last case final last?) line(last),
     ],
-    foot: ColoredBox(
-      color: look.shade,
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          side,
-          t.space(1),
-          side,
-          t.space(3),
-        ),
-        child: even([
-          look.slab(s.taken, d.taken, small: true, fit: true),
-          look.slab(d.no, d.skipped, small: true, fit: true),
-          look.slab(s.notSure, d.notSure, small: true, fit: true),
-        ], look.gap(2)),
+    foot: Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        side,
+        t.space(1),
+        side,
+        t.space(3),
       ),
+      child: even([
+        look.slab(s.taken, d.taken, small: true, fit: true),
+        look.slab(d.no, d.skipped, small: true, fit: true),
+        look.slab(s.notSure, d.notSure, small: true, fit: true),
+      ], look.gap(2)),
     ),
   );
 }

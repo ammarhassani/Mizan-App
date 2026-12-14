@@ -176,6 +176,7 @@ class _PrayerCardState extends State<PrayerCard>
               ),
             ),
             for (final (i, d) in doses.indexed) ...[
+              LayoutId(id: (_Part.panel, i), child: d.panel),
               LayoutId(id: (_Part.head, i), child: d.head),
               for (final (j, l) in d.lines.indexed)
                 LayoutId(id: (_Part.line, i, j), child: l),
@@ -188,7 +189,7 @@ class _PrayerCardState extends State<PrayerCard>
   }
 }
 
-enum _Part { opening, note, prayed, head, line, foot }
+enum _Part { opening, note, prayed, panel, head, line, foot }
 
 /// Top to bottom: the opening, its note (Open until, 2 rak'ahs), Prayed,
 /// then each dose beneath (its name, its lines, its answers).
@@ -262,6 +263,7 @@ class _Stacked extends MultiChildLayoutDelegate {
     y += prayed;
     for (final (i, n) in lines.indexed) {
       y += half;
+      final top = y;
       positionChild((_Part.head, i), Offset(0, y));
       y += heads[i];
       for (var j = 0; j < n; j++) {
@@ -269,6 +271,12 @@ class _Stacked extends MultiChildLayoutDelegate {
       }
       positionChild((_Part.foot, i), Offset(0, y));
       y += feet[i];
+      // One panel behind the dose's parts, painted first.
+      layoutChild((
+        _Part.panel,
+        i,
+      ), BoxConstraints.tightFor(width: size.width, height: y - top));
+      positionChild((_Part.panel, i), Offset(0, top));
     }
   }
 
