@@ -1,11 +1,15 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/data/db/database.dart';
 
 void main() {
+  // Intentional: the on-disk tests open a second MizanDatabase (reopen) while
+  // the per-test in-memory one is open; they use different executors.
+  setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   late MizanDatabase db;
   setUp(() => db = MizanDatabase.forTesting(NativeDatabase.memory()));
   tearDown(() => db.close());

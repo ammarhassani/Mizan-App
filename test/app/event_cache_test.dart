@@ -126,8 +126,6 @@ void main() {
     final cache = EventCache(log);
     await cache.refresh();
     sw.stop();
-    // ignore: avoid_print
-    print('50k events into cache: ${sw.elapsedMilliseconds} ms');
     expect(cache.events.events.length, 50000);
     expect(sw.elapsedMilliseconds, lessThan(1000));
   });

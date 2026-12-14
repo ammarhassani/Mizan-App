@@ -227,8 +227,6 @@ void main() {
         const CivilDate(2026, 1, 12),
       );
       sw.stop();
-      // ignore: avoid_print
-      print('range 3 days: ${sw.elapsedMilliseconds} ms, ${got.length} rows');
       expect(got.length, 3 * 1440);
       expect(sw.elapsedMilliseconds, lessThan(200));
     });
