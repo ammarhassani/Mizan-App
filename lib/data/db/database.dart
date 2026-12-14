@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 part 'database.g.dart';
 
 /// Item definitions, one row per revision; `json` is the engine's Item.toJson.
+@DataClassName("ItemRevisionRow")
 class ItemRevisions extends Table {
   TextColumn get itemId => text()();
   IntColumn get revision => integer()();
@@ -23,6 +24,7 @@ class ItemRevisions extends Table {
 @TableIndex(name: 'events_day', columns: {#mizanDay})
 @TableIndex(name: 'events_ref_day', columns: {#refKey, #mizanDay})
 @TableIndex(name: 'events_occurrence', columns: {#occurrenceKey})
+@DataClassName("EventRow")
 class Events extends Table {
   TextColumn get id => text()();
   IntColumn get occurredAtUtc => integer()();
@@ -39,6 +41,7 @@ class Events extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName("PathEnrollmentRow")
 class PathEnrollments extends Table {
   TextColumn get itemId => text()();
   TextColumn get pathId => text()();
@@ -50,6 +53,7 @@ class PathEnrollments extends Table {
   Set<Column> get primaryKey => {itemId};
 }
 
+@DataClassName("SettingRow")
 class SettingsKv extends Table {
   TextColumn get key => text()();
   TextColumn get json => text()();

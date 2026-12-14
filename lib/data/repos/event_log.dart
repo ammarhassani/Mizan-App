@@ -26,7 +26,7 @@ class EventLog {
     payload: jsonEncode(e.payload),
   );
 
-  LogEvent _event(Event r) => LogEvent(
+  LogEvent _event(EventRow r) => LogEvent(
     id: r.id,
     occurredAtUtc: DateTime.fromMicrosecondsSinceEpoch(
       r.occurredAtUtc,

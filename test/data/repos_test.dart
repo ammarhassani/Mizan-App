@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mizan/data/db/database.dart' hide PathEnrollment, ItemRevision;
+import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/enrollment_repository.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/data/repos/item_repository.dart';

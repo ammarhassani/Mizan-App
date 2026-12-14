@@ -1,6 +1,6 @@
 import 'package:mizan_engine/mizan_engine.dart';
 
-import '../db/database.dart' hide PathEnrollment;
+import '../db/database.dart';
 
 class EnrollmentRepository {
   final MizanDatabase _db;

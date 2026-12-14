@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
-import '../db/database.dart' hide ItemRevision;
+import '../db/database.dart';
 
 /// Item definitions as append-only revisions (spec §7.3).
 class ItemRepository {

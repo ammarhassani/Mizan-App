@@ -4,7 +4,7 @@ part of 'database.dart';
 
 // ignore_for_file: type=lint
 class $ItemRevisionsTable extends ItemRevisions
-    with TableInfo<$ItemRevisionsTable, ItemRevision> {
+    with TableInfo<$ItemRevisionsTable, ItemRevisionRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -75,7 +75,7 @@ class $ItemRevisionsTable extends ItemRevisions
   static const String $name = 'item_revisions';
   @override
   VerificationContext validateIntegrity(
-    Insertable<ItemRevision> instance, {
+    Insertable<ItemRevisionRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -132,9 +132,9 @@ class $ItemRevisionsTable extends ItemRevisions
   @override
   Set<GeneratedColumn> get $primaryKey => {itemId, revision};
   @override
-  ItemRevision map(Map<String, dynamic> data, {String? tablePrefix}) {
+  ItemRevisionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ItemRevision(
+    return ItemRevisionRow(
       itemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}item_id'],
@@ -164,13 +164,13 @@ class $ItemRevisionsTable extends ItemRevisions
   }
 }
 
-class ItemRevision extends DataClass implements Insertable<ItemRevision> {
+class ItemRevisionRow extends DataClass implements Insertable<ItemRevisionRow> {
   final String itemId;
   final int revision;
   final String effectiveFrom;
   final String json;
   final int createdAtUtc;
-  const ItemRevision({
+  const ItemRevisionRow({
     required this.itemId,
     required this.revision,
     required this.effectiveFrom,
@@ -198,12 +198,12 @@ class ItemRevision extends DataClass implements Insertable<ItemRevision> {
     );
   }
 
-  factory ItemRevision.fromJson(
+  factory ItemRevisionRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ItemRevision(
+    return ItemRevisionRow(
       itemId: serializer.fromJson<String>(json['itemId']),
       revision: serializer.fromJson<int>(json['revision']),
       effectiveFrom: serializer.fromJson<String>(json['effectiveFrom']),
@@ -223,21 +223,21 @@ class ItemRevision extends DataClass implements Insertable<ItemRevision> {
     };
   }
 
-  ItemRevision copyWith({
+  ItemRevisionRow copyWith({
     String? itemId,
     int? revision,
     String? effectiveFrom,
     String? json,
     int? createdAtUtc,
-  }) => ItemRevision(
+  }) => ItemRevisionRow(
     itemId: itemId ?? this.itemId,
     revision: revision ?? this.revision,
     effectiveFrom: effectiveFrom ?? this.effectiveFrom,
     json: json ?? this.json,
     createdAtUtc: createdAtUtc ?? this.createdAtUtc,
   );
-  ItemRevision copyWithCompanion(ItemRevisionsCompanion data) {
-    return ItemRevision(
+  ItemRevisionRow copyWithCompanion(ItemRevisionsCompanion data) {
+    return ItemRevisionRow(
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       revision: data.revision.present ? data.revision.value : this.revision,
       effectiveFrom: data.effectiveFrom.present
@@ -252,7 +252,7 @@ class ItemRevision extends DataClass implements Insertable<ItemRevision> {
 
   @override
   String toString() {
-    return (StringBuffer('ItemRevision(')
+    return (StringBuffer('ItemRevisionRow(')
           ..write('itemId: $itemId, ')
           ..write('revision: $revision, ')
           ..write('effectiveFrom: $effectiveFrom, ')
@@ -268,7 +268,7 @@ class ItemRevision extends DataClass implements Insertable<ItemRevision> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is ItemRevision &&
+      (other is ItemRevisionRow &&
           other.itemId == this.itemId &&
           other.revision == this.revision &&
           other.effectiveFrom == this.effectiveFrom &&
@@ -276,7 +276,7 @@ class ItemRevision extends DataClass implements Insertable<ItemRevision> {
           other.createdAtUtc == this.createdAtUtc);
 }
 
-class ItemRevisionsCompanion extends UpdateCompanion<ItemRevision> {
+class ItemRevisionsCompanion extends UpdateCompanion<ItemRevisionRow> {
   final Value<String> itemId;
   final Value<int> revision;
   final Value<String> effectiveFrom;
@@ -303,7 +303,7 @@ class ItemRevisionsCompanion extends UpdateCompanion<ItemRevision> {
        effectiveFrom = Value(effectiveFrom),
        json = Value(json),
        createdAtUtc = Value(createdAtUtc);
-  static Insertable<ItemRevision> custom({
+  static Insertable<ItemRevisionRow> custom({
     Expression<String>? itemId,
     Expression<int>? revision,
     Expression<String>? effectiveFrom,
@@ -377,7 +377,7 @@ class ItemRevisionsCompanion extends UpdateCompanion<ItemRevision> {
   }
 }
 
-class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
+class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -500,7 +500,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
   static const String $name = 'events';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Event> instance, {
+    Insertable<EventRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -590,9 +590,9 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Event map(Map<String, dynamic> data, {String? tablePrefix}) {
+  EventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Event(
+    return EventRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -642,7 +642,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
   }
 }
 
-class Event extends DataClass implements Insertable<Event> {
+class EventRow extends DataClass implements Insertable<EventRow> {
   final String id;
   final int occurredAtUtc;
   final String mizanDay;
@@ -653,7 +653,7 @@ class Event extends DataClass implements Insertable<Event> {
   final String kind;
   final double? amount;
   final String payload;
-  const Event({
+  const EventRow({
     required this.id,
     required this.occurredAtUtc,
     required this.mizanDay,
@@ -704,12 +704,12 @@ class Event extends DataClass implements Insertable<Event> {
     );
   }
 
-  factory Event.fromJson(
+  factory EventRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Event(
+    return EventRow(
       id: serializer.fromJson<String>(json['id']),
       occurredAtUtc: serializer.fromJson<int>(json['occurredAtUtc']),
       mizanDay: serializer.fromJson<String>(json['mizanDay']),
@@ -739,7 +739,7 @@ class Event extends DataClass implements Insertable<Event> {
     };
   }
 
-  Event copyWith({
+  EventRow copyWith({
     String? id,
     int? occurredAtUtc,
     String? mizanDay,
@@ -750,7 +750,7 @@ class Event extends DataClass implements Insertable<Event> {
     String? kind,
     Value<double?> amount = const Value.absent(),
     String? payload,
-  }) => Event(
+  }) => EventRow(
     id: id ?? this.id,
     occurredAtUtc: occurredAtUtc ?? this.occurredAtUtc,
     mizanDay: mizanDay ?? this.mizanDay,
@@ -764,8 +764,8 @@ class Event extends DataClass implements Insertable<Event> {
     amount: amount.present ? amount.value : this.amount,
     payload: payload ?? this.payload,
   );
-  Event copyWithCompanion(EventsCompanion data) {
-    return Event(
+  EventRow copyWithCompanion(EventsCompanion data) {
+    return EventRow(
       id: data.id.present ? data.id.value : this.id,
       occurredAtUtc: data.occurredAtUtc.present
           ? data.occurredAtUtc.value
@@ -785,7 +785,7 @@ class Event extends DataClass implements Insertable<Event> {
 
   @override
   String toString() {
-    return (StringBuffer('Event(')
+    return (StringBuffer('EventRow(')
           ..write('id: $id, ')
           ..write('occurredAtUtc: $occurredAtUtc, ')
           ..write('mizanDay: $mizanDay, ')
@@ -816,7 +816,7 @@ class Event extends DataClass implements Insertable<Event> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Event &&
+      (other is EventRow &&
           other.id == this.id &&
           other.occurredAtUtc == this.occurredAtUtc &&
           other.mizanDay == this.mizanDay &&
@@ -829,7 +829,7 @@ class Event extends DataClass implements Insertable<Event> {
           other.payload == this.payload);
 }
 
-class EventsCompanion extends UpdateCompanion<Event> {
+class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<String> id;
   final Value<int> occurredAtUtc;
   final Value<String> mizanDay;
@@ -874,7 +874,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
        refKey = Value(refKey),
        kind = Value(kind),
        payload = Value(payload);
-  static Insertable<Event> custom({
+  static Insertable<EventRow> custom({
     Expression<String>? id,
     Expression<int>? occurredAtUtc,
     Expression<String>? mizanDay,
@@ -989,7 +989,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
 }
 
 class $PathEnrollmentsTable extends PathEnrollments
-    with TableInfo<$PathEnrollmentsTable, PathEnrollment> {
+    with TableInfo<$PathEnrollmentsTable, PathEnrollmentRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1058,7 +1058,7 @@ class $PathEnrollmentsTable extends PathEnrollments
   static const String $name = 'path_enrollments';
   @override
   VerificationContext validateIntegrity(
-    Insertable<PathEnrollment> instance, {
+    Insertable<PathEnrollmentRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1112,9 +1112,9 @@ class $PathEnrollmentsTable extends PathEnrollments
   @override
   Set<GeneratedColumn> get $primaryKey => {itemId};
   @override
-  PathEnrollment map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PathEnrollmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PathEnrollment(
+    return PathEnrollmentRow(
       itemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}item_id'],
@@ -1144,13 +1144,14 @@ class $PathEnrollmentsTable extends PathEnrollments
   }
 }
 
-class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
+class PathEnrollmentRow extends DataClass
+    implements Insertable<PathEnrollmentRow> {
   final String itemId;
   final String pathId;
   final int contentVersion;
   final double floor;
   final String startedOn;
-  const PathEnrollment({
+  const PathEnrollmentRow({
     required this.itemId,
     required this.pathId,
     required this.contentVersion,
@@ -1178,12 +1179,12 @@ class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
     );
   }
 
-  factory PathEnrollment.fromJson(
+  factory PathEnrollmentRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PathEnrollment(
+    return PathEnrollmentRow(
       itemId: serializer.fromJson<String>(json['itemId']),
       pathId: serializer.fromJson<String>(json['pathId']),
       contentVersion: serializer.fromJson<int>(json['contentVersion']),
@@ -1203,21 +1204,21 @@ class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
     };
   }
 
-  PathEnrollment copyWith({
+  PathEnrollmentRow copyWith({
     String? itemId,
     String? pathId,
     int? contentVersion,
     double? floor,
     String? startedOn,
-  }) => PathEnrollment(
+  }) => PathEnrollmentRow(
     itemId: itemId ?? this.itemId,
     pathId: pathId ?? this.pathId,
     contentVersion: contentVersion ?? this.contentVersion,
     floor: floor ?? this.floor,
     startedOn: startedOn ?? this.startedOn,
   );
-  PathEnrollment copyWithCompanion(PathEnrollmentsCompanion data) {
-    return PathEnrollment(
+  PathEnrollmentRow copyWithCompanion(PathEnrollmentsCompanion data) {
+    return PathEnrollmentRow(
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       pathId: data.pathId.present ? data.pathId.value : this.pathId,
       contentVersion: data.contentVersion.present
@@ -1230,7 +1231,7 @@ class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
 
   @override
   String toString() {
-    return (StringBuffer('PathEnrollment(')
+    return (StringBuffer('PathEnrollmentRow(')
           ..write('itemId: $itemId, ')
           ..write('pathId: $pathId, ')
           ..write('contentVersion: $contentVersion, ')
@@ -1246,7 +1247,7 @@ class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is PathEnrollment &&
+      (other is PathEnrollmentRow &&
           other.itemId == this.itemId &&
           other.pathId == this.pathId &&
           other.contentVersion == this.contentVersion &&
@@ -1254,7 +1255,7 @@ class PathEnrollment extends DataClass implements Insertable<PathEnrollment> {
           other.startedOn == this.startedOn);
 }
 
-class PathEnrollmentsCompanion extends UpdateCompanion<PathEnrollment> {
+class PathEnrollmentsCompanion extends UpdateCompanion<PathEnrollmentRow> {
   final Value<String> itemId;
   final Value<String> pathId;
   final Value<int> contentVersion;
@@ -1281,7 +1282,7 @@ class PathEnrollmentsCompanion extends UpdateCompanion<PathEnrollment> {
        contentVersion = Value(contentVersion),
        floor = Value(floor),
        startedOn = Value(startedOn);
-  static Insertable<PathEnrollment> custom({
+  static Insertable<PathEnrollmentRow> custom({
     Expression<String>? itemId,
     Expression<String>? pathId,
     Expression<int>? contentVersion,
@@ -1356,7 +1357,7 @@ class PathEnrollmentsCompanion extends UpdateCompanion<PathEnrollment> {
 }
 
 class $SettingsKvTable extends SettingsKv
-    with TableInfo<$SettingsKvTable, SettingsKvData> {
+    with TableInfo<$SettingsKvTable, SettingRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1388,7 +1389,7 @@ class $SettingsKvTable extends SettingsKv
   static const String $name = 'settings_kv';
   @override
   VerificationContext validateIntegrity(
-    Insertable<SettingsKvData> instance, {
+    Insertable<SettingRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1415,9 +1416,9 @@ class $SettingsKvTable extends SettingsKv
   @override
   Set<GeneratedColumn> get $primaryKey => {key};
   @override
-  SettingsKvData map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SettingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SettingsKvData(
+    return SettingRow(
       key: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}key'],
@@ -1435,10 +1436,10 @@ class $SettingsKvTable extends SettingsKv
   }
 }
 
-class SettingsKvData extends DataClass implements Insertable<SettingsKvData> {
+class SettingRow extends DataClass implements Insertable<SettingRow> {
   final String key;
   final String json;
-  const SettingsKvData({required this.key, required this.json});
+  const SettingRow({required this.key, required this.json});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1451,12 +1452,12 @@ class SettingsKvData extends DataClass implements Insertable<SettingsKvData> {
     return SettingsKvCompanion(key: Value(key), json: Value(json));
   }
 
-  factory SettingsKvData.fromJson(
+  factory SettingRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SettingsKvData(
+    return SettingRow(
       key: serializer.fromJson<String>(json['key']),
       json: serializer.fromJson<String>(json['json']),
     );
@@ -1470,10 +1471,10 @@ class SettingsKvData extends DataClass implements Insertable<SettingsKvData> {
     };
   }
 
-  SettingsKvData copyWith({String? key, String? json}) =>
-      SettingsKvData(key: key ?? this.key, json: json ?? this.json);
-  SettingsKvData copyWithCompanion(SettingsKvCompanion data) {
-    return SettingsKvData(
+  SettingRow copyWith({String? key, String? json}) =>
+      SettingRow(key: key ?? this.key, json: json ?? this.json);
+  SettingRow copyWithCompanion(SettingsKvCompanion data) {
+    return SettingRow(
       key: data.key.present ? data.key.value : this.key,
       json: data.json.present ? data.json.value : this.json,
     );
@@ -1481,7 +1482,7 @@ class SettingsKvData extends DataClass implements Insertable<SettingsKvData> {
 
   @override
   String toString() {
-    return (StringBuffer('SettingsKvData(')
+    return (StringBuffer('SettingRow(')
           ..write('key: $key, ')
           ..write('json: $json')
           ..write(')'))
@@ -1493,12 +1494,10 @@ class SettingsKvData extends DataClass implements Insertable<SettingsKvData> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SettingsKvData &&
-          other.key == this.key &&
-          other.json == this.json);
+      (other is SettingRow && other.key == this.key && other.json == this.json);
 }
 
-class SettingsKvCompanion extends UpdateCompanion<SettingsKvData> {
+class SettingsKvCompanion extends UpdateCompanion<SettingRow> {
   final Value<String> key;
   final Value<String> json;
   final Value<int> rowid;
@@ -1513,7 +1512,7 @@ class SettingsKvCompanion extends UpdateCompanion<SettingsKvData> {
     this.rowid = const Value.absent(),
   }) : key = Value(key),
        json = Value(json);
-  static Insertable<SettingsKvData> custom({
+  static Insertable<SettingRow> custom({
     Expression<String>? key,
     Expression<String>? json,
     Expression<int>? rowid,
@@ -1722,17 +1721,21 @@ class $$ItemRevisionsTableTableManager
         RootTableManager<
           _$MizanDatabase,
           $ItemRevisionsTable,
-          ItemRevision,
+          ItemRevisionRow,
           $$ItemRevisionsTableFilterComposer,
           $$ItemRevisionsTableOrderingComposer,
           $$ItemRevisionsTableAnnotationComposer,
           $$ItemRevisionsTableCreateCompanionBuilder,
           $$ItemRevisionsTableUpdateCompanionBuilder,
           (
-            ItemRevision,
-            BaseReferences<_$MizanDatabase, $ItemRevisionsTable, ItemRevision>,
+            ItemRevisionRow,
+            BaseReferences<
+              _$MizanDatabase,
+              $ItemRevisionsTable,
+              ItemRevisionRow
+            >,
           ),
-          ItemRevision,
+          ItemRevisionRow,
           PrefetchHooks Function()
         > {
   $$ItemRevisionsTableTableManager(
@@ -1792,17 +1795,17 @@ typedef $$ItemRevisionsTableProcessedTableManager =
     ProcessedTableManager<
       _$MizanDatabase,
       $ItemRevisionsTable,
-      ItemRevision,
+      ItemRevisionRow,
       $$ItemRevisionsTableFilterComposer,
       $$ItemRevisionsTableOrderingComposer,
       $$ItemRevisionsTableAnnotationComposer,
       $$ItemRevisionsTableCreateCompanionBuilder,
       $$ItemRevisionsTableUpdateCompanionBuilder,
       (
-        ItemRevision,
-        BaseReferences<_$MizanDatabase, $ItemRevisionsTable, ItemRevision>,
+        ItemRevisionRow,
+        BaseReferences<_$MizanDatabase, $ItemRevisionsTable, ItemRevisionRow>,
       ),
-      ItemRevision,
+      ItemRevisionRow,
       PrefetchHooks Function()
     >;
 typedef $$EventsTableCreateCompanionBuilder =
@@ -2003,14 +2006,14 @@ class $$EventsTableTableManager
         RootTableManager<
           _$MizanDatabase,
           $EventsTable,
-          Event,
+          EventRow,
           $$EventsTableFilterComposer,
           $$EventsTableOrderingComposer,
           $$EventsTableAnnotationComposer,
           $$EventsTableCreateCompanionBuilder,
           $$EventsTableUpdateCompanionBuilder,
-          (Event, BaseReferences<_$MizanDatabase, $EventsTable, Event>),
-          Event,
+          (EventRow, BaseReferences<_$MizanDatabase, $EventsTable, EventRow>),
+          EventRow,
           PrefetchHooks Function()
         > {
   $$EventsTableTableManager(_$MizanDatabase db, $EventsTable table)
@@ -2088,14 +2091,14 @@ typedef $$EventsTableProcessedTableManager =
     ProcessedTableManager<
       _$MizanDatabase,
       $EventsTable,
-      Event,
+      EventRow,
       $$EventsTableFilterComposer,
       $$EventsTableOrderingComposer,
       $$EventsTableAnnotationComposer,
       $$EventsTableCreateCompanionBuilder,
       $$EventsTableUpdateCompanionBuilder,
-      (Event, BaseReferences<_$MizanDatabase, $EventsTable, Event>),
-      Event,
+      (EventRow, BaseReferences<_$MizanDatabase, $EventsTable, EventRow>),
+      EventRow,
       PrefetchHooks Function()
     >;
 typedef $$PathEnrollmentsTableCreateCompanionBuilder =
@@ -2219,21 +2222,21 @@ class $$PathEnrollmentsTableTableManager
         RootTableManager<
           _$MizanDatabase,
           $PathEnrollmentsTable,
-          PathEnrollment,
+          PathEnrollmentRow,
           $$PathEnrollmentsTableFilterComposer,
           $$PathEnrollmentsTableOrderingComposer,
           $$PathEnrollmentsTableAnnotationComposer,
           $$PathEnrollmentsTableCreateCompanionBuilder,
           $$PathEnrollmentsTableUpdateCompanionBuilder,
           (
-            PathEnrollment,
+            PathEnrollmentRow,
             BaseReferences<
               _$MizanDatabase,
               $PathEnrollmentsTable,
-              PathEnrollment
+              PathEnrollmentRow
             >,
           ),
-          PathEnrollment,
+          PathEnrollmentRow,
           PrefetchHooks Function()
         > {
   $$PathEnrollmentsTableTableManager(
@@ -2293,17 +2296,21 @@ typedef $$PathEnrollmentsTableProcessedTableManager =
     ProcessedTableManager<
       _$MizanDatabase,
       $PathEnrollmentsTable,
-      PathEnrollment,
+      PathEnrollmentRow,
       $$PathEnrollmentsTableFilterComposer,
       $$PathEnrollmentsTableOrderingComposer,
       $$PathEnrollmentsTableAnnotationComposer,
       $$PathEnrollmentsTableCreateCompanionBuilder,
       $$PathEnrollmentsTableUpdateCompanionBuilder,
       (
-        PathEnrollment,
-        BaseReferences<_$MizanDatabase, $PathEnrollmentsTable, PathEnrollment>,
+        PathEnrollmentRow,
+        BaseReferences<
+          _$MizanDatabase,
+          $PathEnrollmentsTable,
+          PathEnrollmentRow
+        >,
       ),
-      PathEnrollment,
+      PathEnrollmentRow,
       PrefetchHooks Function()
     >;
 typedef $$SettingsKvTableCreateCompanionBuilder =
@@ -2380,17 +2387,17 @@ class $$SettingsKvTableTableManager
         RootTableManager<
           _$MizanDatabase,
           $SettingsKvTable,
-          SettingsKvData,
+          SettingRow,
           $$SettingsKvTableFilterComposer,
           $$SettingsKvTableOrderingComposer,
           $$SettingsKvTableAnnotationComposer,
           $$SettingsKvTableCreateCompanionBuilder,
           $$SettingsKvTableUpdateCompanionBuilder,
           (
-            SettingsKvData,
-            BaseReferences<_$MizanDatabase, $SettingsKvTable, SettingsKvData>,
+            SettingRow,
+            BaseReferences<_$MizanDatabase, $SettingsKvTable, SettingRow>,
           ),
-          SettingsKvData,
+          SettingRow,
           PrefetchHooks Function()
         > {
   $$SettingsKvTableTableManager(_$MizanDatabase db, $SettingsKvTable table)
@@ -2432,17 +2439,17 @@ typedef $$SettingsKvTableProcessedTableManager =
     ProcessedTableManager<
       _$MizanDatabase,
       $SettingsKvTable,
-      SettingsKvData,
+      SettingRow,
       $$SettingsKvTableFilterComposer,
       $$SettingsKvTableOrderingComposer,
       $$SettingsKvTableAnnotationComposer,
       $$SettingsKvTableCreateCompanionBuilder,
       $$SettingsKvTableUpdateCompanionBuilder,
       (
-        SettingsKvData,
-        BaseReferences<_$MizanDatabase, $SettingsKvTable, SettingsKvData>,
+        SettingRow,
+        BaseReferences<_$MizanDatabase, $SettingsKvTable, SettingRow>,
       ),
-      SettingsKvData,
+      SettingRow,
       PrefetchHooks Function()
     >;
 
