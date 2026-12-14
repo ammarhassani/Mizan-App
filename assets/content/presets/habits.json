@@ -1,0 +1,15 @@
+{
+  "presets": [
+    {
+      "id": "quran_wird",
+      "title": { "en": "Quran wird", "ar": "ورد القرآن" },
+      "habitClass": "worshipVoluntary",
+      "unit": "pages",
+      "floors": [1, 2, 10],
+      "suggestedAnchor": { "type": "prayerEnd", "prayer": "fajr" },
+      "pathId": "quran_wird",
+      "tags": ["quran"],
+      "x-review": ["scholar", "native-arabic"]
+    }
+  ]
+}

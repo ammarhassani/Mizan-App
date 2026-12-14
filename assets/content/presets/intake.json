@@ -1,0 +1,15 @@
+{
+  "presets": [
+    {
+      "id": "water",
+      "title": { "en": "Water", "ar": "الماء" },
+      "amountType": "measure",
+      "unit": "ml",
+      "target": 2000,
+      "quickAdds": [250, 500],
+      "critical": false,
+      "tags": [],
+      "x-review": ["native-arabic"]
+    }
+  ]
+}

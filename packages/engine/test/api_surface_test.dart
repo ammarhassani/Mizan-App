@@ -26,6 +26,8 @@ void main() {
       statePeriodsFrom,
       consistencyFor,
       PathDef.new,
+      PresetPack.fromJson,
+      CopyPack.fromJson,
       PathEnrollment.new,
       pathProgress,
       SeasonPack.new,

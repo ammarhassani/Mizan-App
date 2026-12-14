@@ -3,14 +3,21 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
-/// Bundled season cards and path definitions.
+/// Bundled season cards, path definitions, presets and copy.
 class ContentBundle {
   final SeasonPack seasons;
   final Map<String, PathDef> paths;
-  const ContentBundle({required this.seasons, required this.paths});
+  final PresetPack presets;
+  final CopyPack copy;
+  const ContentBundle({
+    required this.seasons,
+    required this.paths,
+    this.presets = const PresetPack(),
+    this.copy = const CopyPack(),
+  });
 
   /// Reads every JSON under `assets/content/seasons/` (each an array of
-  /// cards) and `assets/content/paths/` (one path each).
+  /// cards), `assets/content/paths/` (one path each), `presets/` and `copy/`.
   static Future<ContentBundle> load(AssetBundle bundle) async {
     final assets = (await AssetManifest.loadFromAssetBundle(
       bundle,
@@ -25,12 +32,31 @@ class ContentBundle {
       for (final j in await read('assets/content/paths/'))
         PathDef.fromJson((j as Map).cast()),
     ];
+    Future<Map<String, Object?>> file(String path) async =>
+        (jsonDecode(await bundle.loadString('assets/content/$path.json'))
+                as Map)
+            .cast();
+
+    final presets = await Future.wait([
+      for (final n in ['intake', 'habits', 'tasks']) file('presets/$n'),
+    ]);
+    final copy = await Future.wait([
+      for (final n in ['notifications', 'facts', 'paths', 'seasons'])
+        file('copy/$n'),
+    ]);
     return ContentBundle(
       seasons: SeasonPack.fromJsonList([
         for (final l in seasons)
           for (final j in l as List) (j as Map).cast<String, Object?>(),
       ]),
       paths: {for (final p in paths) p.id: p},
+      presets: PresetPack.fromJson(presets[0], presets[1], presets[2]),
+      copy: CopyPack.fromJson({
+        'notifications': copy[0],
+        'facts': copy[1],
+        'paths': copy[2],
+        'seasons': copy[3],
+      }),
     );
   }
 }

@@ -81,6 +81,8 @@ flutter:
   assets:
     - assets/content/seasons/
     - assets/content/paths/
+    - assets/content/presets/
+    - assets/content/copy/
     - assets/cities/
 
   # An image asset can refer to one or more resolution-specific "variants", see

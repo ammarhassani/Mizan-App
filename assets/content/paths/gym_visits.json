@@ -1,4 +1,5 @@
 {
+  "x-review": ["native-arabic"],
   "id": "gym_visits",
   "version": 1,
   "habitClass": "life",

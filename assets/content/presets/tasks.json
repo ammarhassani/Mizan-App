@@ -1,0 +1,12 @@
+{
+  "presets": [
+    {
+      "id": "doctor_appointment",
+      "title": { "en": "Doctor appointment", "ar": "موعد الطبيب" },
+      "timed": true,
+      "durationMinutes": 60,
+      "reminderLeadMinutes": 120,
+      "x-review": ["native-arabic"]
+    }
+  ]
+}

@@ -24,5 +24,10 @@ void main() {
       for (final j in json('assets/content/paths')) (j as Map)['id'],
     });
     expect(b.paths.values.every((p) => p.validate().isEmpty), isTrue);
+    expect(b.presets.validate(), isEmpty);
+    expect(b.presets.intake, isNotEmpty);
+    expect(b.presets.habits, isNotEmpty);
+    expect(b.presets.tasks, isNotEmpty);
+    expect(b.copy.validate(), isEmpty);
   });
 }

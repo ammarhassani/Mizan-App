@@ -123,4 +123,139 @@ void main() {
       }
     }
   });
+
+  group('content validator', () {
+    const root = '../../assets/content';
+    final shame = RegExp(
+      r"\b(late|overdue|missed out|don't break|at risk)\b|متأخر|فاتك|لا تقطع|تأخرت|خسرت",
+      caseSensitive: false,
+    );
+    final arabic = RegExp('[\u0600-\u06FF]');
+    final allowedUrl = RegExp(
+      r'https://(old\.)?(binbaz\.org\.sa|binothaimeen\.net|alifta\.gov\.sa)/',
+    );
+    final ledger = [
+      for (final l in File(
+        '../../Docs/fiqh/content-sources.md',
+      ).readAsLinesSync())
+        if (l.startsWith('|'))
+          (ref: l.split('|')[1].trim(), ok: allowedUrl.hasMatch(l)),
+    ];
+
+    Object? read(File f) => jsonDecode(f.readAsStringSync());
+    List<File> files(String dir) => Directory('$root/$dir')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.json'))
+        .toList();
+
+    void checkText(Map t, String where) {
+      for (final k in ['en', 'ar']) {
+        expect(t[k], isA<String>(), reason: '$where: $t');
+        expect((t[k] as String).trim(), isNotEmpty, reason: '$where: $t');
+      }
+      expect(arabic.hasMatch(t['ar'] as String), isTrue, reason: '$where: $t');
+      for (final v in t.values) {
+        expect(shame.hasMatch(v as String), isFalse, reason: '$where: $v');
+      }
+    }
+
+    /// Every `title`/`body` and every `{en, ar}` map, anywhere in [n].
+    void walk(Object? n, String where) {
+      if (n is Map) {
+        for (final k in ['title', 'body']) {
+          if (n.containsKey(k)) expect(n[k], isMap, reason: '$where $k');
+        }
+        if (n.containsKey('en') || n.containsKey('ar')) checkText(n, where);
+        for (final v in n.values) {
+          walk(v, where);
+        }
+      } else if (n is List) {
+        for (final v in n) {
+          walk(v, where);
+        }
+      }
+    }
+
+    void checkReview(Map m, bool worship, String where) {
+      final r = m['x-review'];
+      expect(r, isA<List>(), reason: '$where needs an x-review list');
+      expect(r, contains('native-arabic'), reason: where);
+      if (worship) expect(r, contains('scholar'), reason: where);
+    }
+
+    void checkRefs(Map m, String where) {
+      for (final r in (m['references'] as List? ?? const [])) {
+        expect(
+          ledger.any((l) => l.ref == r && l.ok),
+          isTrue,
+          reason:
+              '$where: "$r" has no allowed-scholar row in content-sources.md',
+        );
+      }
+    }
+
+    test('paths', () {
+      for (final f in files('paths')) {
+        final m = read(f) as Map;
+        walk(m, f.path);
+        final worship = m['habitClass'] == 'worshipVoluntary';
+        checkReview(m, worship, f.path);
+        if (worship) checkRefs(m, f.path);
+      }
+    });
+
+    test('seasons: every card is worship content', () {
+      for (final f in files('seasons')) {
+        for (final c in (read(f) as List).cast<Map>()) {
+          walk(c, '${f.path} ${c['id']}');
+          checkReview(c, true, '${f.path} ${c['id']}');
+          checkRefs(c, '${f.path} ${c['id']}');
+        }
+      }
+    });
+
+    test('presets', () {
+      for (final f in files('presets')) {
+        final m = read(f) as Map;
+        walk(m, f.path);
+        for (final p in (m['presets'] as List).cast<Map>()) {
+          final tags = ((p['tags'] as List?) ?? const []).cast<String>();
+          final worship = tags.any(const {'prayer', 'fast', 'quran'}.contains);
+          checkReview(p, worship, '${f.path} ${p['id']}');
+          if (worship) checkRefs(p, '${f.path} ${p['id']}');
+        }
+      }
+    });
+
+    test('copy', () {
+      for (final f in files('copy')) {
+        final m = read(f) as Map;
+        walk(m, f.path);
+        checkReview(m, false, f.path);
+      }
+    });
+
+    test('preset and copy files parse and validate', () {
+      Map<String, Object?> j(String p) =>
+          (read(File('$root/$p.json')) as Map).cast();
+      final presets = PresetPack.fromJson(
+        j('presets/intake'),
+        j('presets/habits'),
+        j('presets/tasks'),
+      );
+      expect(presets.validate(), isEmpty);
+      final copy = CopyPack.fromJson({
+        for (final n in ['notifications', 'facts', 'paths', 'seasons'])
+          n: j('copy/$n'),
+      });
+      expect(copy.validate(), isEmpty);
+    });
+
+    test('the shame list catches its words', () {
+      for (final s in ['You are late', 'Overdue', "Don't break it", 'متأخر']) {
+        expect(shame.hasMatch(s), isTrue, reason: s);
+      }
+    });
+  });
 }
