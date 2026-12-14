@@ -235,6 +235,7 @@ class KnobsPanel extends StatelessWidget {
               s.knobLocale,
               choice(
                 'locale',
+                // Endonyms: each language names itself, so these are not translated.
                 [(Lang.en, 'English'), (Lang.ar, 'العربية')],
                 st.lang,
                 st.setLang,

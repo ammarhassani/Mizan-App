@@ -250,10 +250,115 @@ void main() {
     expect(seen, hasLength(2 * SkyPeriod.values.length));
   });
 
+  testWidgets('density moves the card content: airy is looser than compact', (
+    tester,
+  ) async {
+    final st = await pumpApp(tester);
+    double inset() => tester
+        .widget<Padding>(
+          find
+              .descendant(
+                of: find.byType(CardShell),
+                matching: find.byType(Padding),
+              )
+              .first,
+        )
+        .padding
+        .resolve(TextDirection.ltr)
+        .top;
+    st.setKnobs(density: Density.compact);
+    await tester.pumpAndSettle();
+    final compact = inset();
+    st.setKnobs(density: Density.airy);
+    await tester.pumpAndSettle();
+    expect(inset(), greaterThan(compact + 10));
+  });
+
+  testWidgets('motion speed scales durations and running animations', (
+    tester,
+  ) async {
+    final slow = PrototypeSettings()..setKnobs(motionSpeed: .5);
+    final fast = PrototypeSettings()..setKnobs(motionSpeed: 1.5);
+    expect(slow.tokens.standard, const Duration(milliseconds: 560));
+    expect(fast.tokens.standard, const Duration(milliseconds: 187));
+    late BuildContext ctx;
+    Future<double> progress(MizanTokens t) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (c) {
+              ctx = c;
+              return TweenAnimationBuilder<double>(
+                key: UniqueKey(),
+                tween: Tween(begin: 0, end: 1),
+                duration: t.motion(c, t.standard),
+                builder: (_, v, _) => Text('$v'),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      final v = double.parse(tester.widget<Text>(find.byType(Text)).data!);
+      await tester.pumpAndSettle();
+      return v;
+    }
+
+    final s = await progress(slow.tokens), f = await progress(fast.tokens);
+    expect(f, greaterThan(s * 2));
+    expect(slow.tokens.motion(ctx, slow.tokens.quick).inMilliseconds, 320);
+  });
+
+  testWidgets('sky intensity 0 is the neutral background, 1 the sky', (
+    tester,
+  ) async {
+    final st = await pumpApp(
+      tester,
+      PrototypeSettings()..themeMode = ThemeMode.light,
+    );
+    List<Color> colors() =>
+        ((tester
+                            .widgetList<AnimatedContainer>(
+                              find.byType(AnimatedContainer),
+                            )
+                            .firstWhere((c) => c.decoration is BoxDecoration)
+                            .decoration!
+                        as BoxDecoration)
+                    .gradient!
+                as LinearGradient)
+            .colors;
+    st.setKnobs(skyIntensity: 1);
+    await tester.pumpAndSettle();
+    final full = colors();
+    st.setKnobs(skyIntensity: 0);
+    await tester.pumpAndSettle();
+    final flat = colors();
+    final bg = st.tokens.palette(Brightness.light).background;
+    expect(flat, [bg, bg]);
+    expect(full, isNot(flat));
+  });
+
+  testWidgets('digits knob renders the time in the chosen script', (
+    tester,
+  ) async {
+    final st = await pumpApp(tester);
+    expect(find.text('12:00'), findsOneWidget);
+    st.setDigits(true);
+    await tester.pumpAndSettle();
+    expect(find.text('١٢:٠٠'), findsOneWidget);
+    expect(find.text('12:00'), findsNothing);
+  });
+
   testWidgets('Export dialog shows valid JSON; Copy fills the clipboard', (
     tester,
   ) async {
     String? copied;
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
