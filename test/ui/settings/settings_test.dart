@@ -1,16 +1,21 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/notification_scheduler.dart';
 import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/services/location_service.dart';
 import 'package:mizan/ui/axioms/axiom_list.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan/ui/onboarding/location_picker.dart';
 import 'package:mizan/ui/review/muhasabah_screen.dart';
 import 'package:mizan/ui/settings/notification_settings.dart';
+import 'package:mizan/ui/settings/location_screen.dart';
 import 'package:mizan/ui/settings/prayer_settings.dart';
 import 'package:mizan/ui/settings/settings_screen.dart';
 import 'package:mizan/ui/wall.dart' show BackMark;
@@ -19,6 +24,7 @@ import 'package:mizan_engine/mizan_engine.dart';
 import '../../fakes.dart';
 import '../axioms/axiom_test.dart' show open, press, show, testAxiom;
 import '../now/now_screen_test.dart' hide main;
+import '../onboarding/onboarding_test.dart' show FakeGeo;
 import '../state/state_screen_test.dart' show sunk, words;
 
 const notificationsOff = "Notifications are off in your phone's settings.";
@@ -49,6 +55,7 @@ Future<void> pumpSettings(
   bool granted = true,
   bool exact = true,
   List<Item>? items,
+  List<Override> extra = const [],
 }) async {
   replans = 0;
   alerts = FakePlatform()
@@ -62,6 +69,7 @@ Future<void> pumpSettings(
     scale: scale,
     size: size,
     extra: [
+      ...extra,
       notificationPlatformProvider.overrideWithValue(alerts),
       notificationSchedulerProvider.overrideWith(
         (ref) => Replans(
@@ -403,6 +411,51 @@ void main() {
       await press(tester, find.text('Settings'));
       await press(tester, find.byKey(commitmentsRowKey));
       expect(find.byType(AxiomList), findsOneWidget);
+    });
+
+    testAxiom('Location: the onboarding place picker; a city saved moves '
+        'the prayer times and re-plans the notifications', (tester) async {
+      final places = LocationService(
+        FakeGeo(GeoPermission.granted),
+        () async => riyadh.tzName,
+        rootBundle,
+      );
+      await tester.runAsync(() => places.search('warm')); // read once
+      await pumpSettings(
+        tester,
+        extra: [locationServiceProvider.overrideWithValue(places)],
+      );
+      await open(tester, const SettingsScreen());
+      await press(tester, find.byKey(locationRowKey));
+      expect(find.byType(LocationPicker), findsOneWidget);
+      // Save with nothing chosen: asked for a place, nothing written.
+      await press(tester, find.byKey(locationSaveKey));
+      expect(find.text('Choose a city or use your location.'), findsOneWidget);
+      await show(tester, find.byKey(citySearchKey));
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(citySearchKey),
+          matching: find.byType(EditableText),
+        ),
+        'Jeddah',
+      );
+      await settle(tester);
+      await press(tester, find.text('Jeddah, SA').first);
+      final before = replans;
+      await press(tester, find.byKey(locationSaveKey));
+      expect(find.byType(LocationPicker), findsNothing);
+      final s = SettingsRepository(db);
+      final loc = (await tester.runAsync(s.location))!;
+      expect(loc.lat, closeTo(21.5, .2));
+      expect(await tester.runAsync(s.cityLabel), 'Jeddah');
+      expect(replans, greaterThan(before));
+
+      // The phone's location again: it follows the phone, no city label.
+      await press(tester, find.byKey(locationRowKey));
+      await press(tester, find.byKey(useLocationKey));
+      await press(tester, find.byKey(locationSaveKey));
+      expect(await tester.runAsync(s.cityLabel), isNull);
+      expect((await tester.runAsync(s.location))!.lat, riyadh.lat);
     });
 
     testAxiom('Settings opens prayer settings and notifications', (

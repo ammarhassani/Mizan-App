@@ -2749,6 +2749,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep it'**
   String get keepIt;
+
+  /// Settings row: where prayer times are worked out; opens the same place picker as onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get settingsLocation;
 }
 
 class _AppLocalizationsDelegate

@@ -2131,4 +2131,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get keepIt => 'أبقِه';
+
+  @override
+  String get settingsLocation => 'الموقع';
 }

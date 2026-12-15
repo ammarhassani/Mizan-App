@@ -883,5 +883,7 @@
   "stopFromToday": "أوقفه من اليوم",
   "@stopFromToday": {"description": "Confirms stopping an item from today.", "x-review": "native-arabic"},
   "keepIt": "أبقِه",
-  "@keepIt": {"description": "Cancels stopping an item.", "x-review": "native-arabic"}
+  "@keepIt": {"description": "Cancels stopping an item.", "x-review": "native-arabic"},
+  "settingsLocation": "الموقع",
+  "@settingsLocation": {"description": "Settings row: where prayer times are worked out; opens the same place picker as onboarding.", "x-review": "native-arabic"}
 }

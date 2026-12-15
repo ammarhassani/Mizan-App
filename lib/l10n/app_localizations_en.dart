@@ -1986,4 +1986,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepIt => 'Keep it';
+
+  @override
+  String get settingsLocation => 'Location';
 }

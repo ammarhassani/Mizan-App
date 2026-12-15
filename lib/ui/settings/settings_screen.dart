@@ -14,11 +14,13 @@ import '../../design/tokens.dart';
 import '../axioms/axiom_list.dart';
 import '../wall.dart';
 import 'data_screen.dart';
+import 'location_screen.dart';
 import 'notification_settings.dart';
 import 'prayer_settings.dart';
 
 const reviewPrayerKey = ValueKey('settings-review');
 const prayerRowKey = ValueKey('settings-prayer');
+const locationRowKey = ValueKey('settings-location');
 const notificationsRowKey = ValueKey('settings-notifications');
 const commitmentsRowKey = ValueKey('settings-commitments');
 const dataRowKey = ValueKey('settings-data');
@@ -75,9 +77,10 @@ Future<void> editPrefs(
   (s) async => s.saveNotificationPrefs(f(await s.notificationPrefs())),
 );
 
-/// Settings (spec §6.17): where prayer settings, notifications and the
-/// commitments live, and the app's own: the Hijri date, language, digits,
-/// theme, haptics, Calm mode and the gentle questions.
+/// Settings (spec §6.17): where prayer settings, the location,
+/// notifications and the commitments live, and the app's own: the Hijri
+/// date, language, digits, theme, haptics, Calm mode and the gentle
+/// questions.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -126,6 +129,12 @@ class SettingsScreen extends ConsumerWidget {
           l.settingsPrayer,
           () => go((_) => const PrayerSettingsScreen()),
           key: prayerRowKey,
+        ),
+        look.row(
+          Glyph.tent,
+          l.settingsLocation,
+          () => go((_) => const LocationScreen()),
+          key: locationRowKey,
         ),
         look.row(
           Glyph.pennant,

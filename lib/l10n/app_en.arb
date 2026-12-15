@@ -883,5 +883,7 @@
   "stopFromToday": "Stop from today",
   "@stopFromToday": {"description": "Confirms stopping an item from today."},
   "keepIt": "Keep it",
-  "@keepIt": {"description": "Cancels stopping an item."}
+  "@keepIt": {"description": "Cancels stopping an item."},
+  "settingsLocation": "Location",
+  "@settingsLocation": {"description": "Settings row: where prayer times are worked out; opens the same place picker as onboarding."}
 }

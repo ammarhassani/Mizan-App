@@ -11,18 +11,18 @@ import '../../data/repos/settings_repository.dart';
 import '../../design/look.dart';
 import '../../design/route.dart';
 import '../../design/tokens.dart';
-import '../../services/location_service.dart';
 import '../axioms/axiom_list.dart' show addCommitmentKey, showAxiomEditor;
 import '../editor/item_editor.dart' show needsAlerts, showItemEditor;
 import '../habits/enroll_screen.dart';
 import '../habits/habit_library.dart' show addOwnHabit, ownHabitKey, pathKey;
 import '../habits/habit_screen.dart' show pathOf, planWords;
 import '../wall.dart';
+import 'location_picker.dart';
+
+export 'location_picker.dart'
+    show citySearchKey, openSettingsKey, useLocationKey;
 
 const onboardingNextKey = ValueKey('onboardingNext');
-const useLocationKey = ValueKey('useLocation');
-const openSettingsKey = ValueKey('openSettings');
-const citySearchKey = ValueKey('citySearch');
 ValueKey<String> planKey(String id) => ValueKey('plan-$id');
 
 enum _Page {
@@ -58,19 +58,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   // The place: the phone's or a city, saved on Next.
   (GeoLocation, String?)? _where;
   String? _country; // the place's, for the suggested method
-  LocationResult? _gps;
-  City? _city;
-  var _locating = false, _needPlace = false;
-  var _query = '';
-  List<City> _found = const [];
+  var _needPlace = false;
 
   CalcMethod? _method;
   Set<PrayerId> _kept = const {};
 
   CalcMethod get _suggested =>
       ref.read(locationServiceProvider).suggestedMethodFor(_country ?? '');
-
-  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
 
   void _go(_Page p) => setState(() {
     _page = p;
@@ -126,42 +120,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     }
   }
 
-  Future<void> _useLocation() async {
-    if (_locating) return;
-    setState(() {
-      _locating = true;
-      _needPlace = false;
-    });
-    final svc = ref.read(locationServiceProvider);
-    final r = await svc.fromDevice();
-    final near = r is Located ? await svc.nearest(r.location) : null;
-    if (!mounted) return;
-    setState(() {
-      _locating = false;
-      _gps = r;
-      if (r is Located) {
-        // Follows the phone: no city label.
-        _where = (r.location, null);
-        _city = null;
-        _country = near?.countryCode;
-        _method = null;
-      }
-    });
-  }
-
-  Future<void> _search(String q) async {
-    _query = q;
-    final found = await ref.read(locationServiceProvider).search(q, limit: 8);
-    if (mounted && q == _query) setState(() => _found = found);
-  }
-
-  String _name(City c) => _arabic ? c.arabicName ?? c.name : c.name;
-
-  void _pick(City c) => setState(() {
-    _where = (GeoLocation(c.lat, c.lng, c.tzName), _name(c));
-    _city = c;
-    _gps = null;
-    _country = c.countryCode;
+  void _picked(PickedPlace p) => setState(() {
+    _where = (p.where, p.label);
+    _country = p.country;
     _method = null;
     _needPlace = false;
   });
@@ -182,14 +143,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     );
 
     final suggested = _suggested;
-    final gpsLine = _locating
-        ? l.locating
-        : switch (_gps) {
-            Located() => l.locationFound,
-            Denied() || DeniedForever() => l.locationDenied,
-            Unavailable() => l.locationUnavailable,
-            null => null,
-          };
 
     final (String title, List<Widget> body, String go) = switch (_page) {
       _Page.language => (
@@ -206,33 +159,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       _Page.location => (
         l.onboardingLocationTitle,
         [
-          hint(l.onboardingLocationHint),
-          look.gap(5),
-          look.slab(
-            l.useMyLocation,
-            _useLocation,
-            key: useLocationKey,
-            sunk: _gps is Located,
-          ),
-          if (gpsLine != null) ...[look.gap(2), hint(gpsLine)],
-          if (_gps is DeniedForever && !_locating)
-            look.link(
-              l.openSettings,
-              () => ref.read(locationServiceProvider).openSettings(),
-              key: openSettingsKey,
-            ),
-          look.gap(5),
-          look.field(l.searchCity, _query, _search, key: citySearchKey),
-          look.gap(3),
-          if (_query.trim().isNotEmpty && _found.isEmpty) hint(l.noCityFound),
-          look.choices(
-            [
-              for (final c in _found)
-                (c, context.joinList([_name(c), c.countryCode])),
-            ],
-            (c) => c == _city,
-            _pick,
-          ),
+          LocationPicker(onPicked: _picked),
           if (_needPlace) ...[look.gap(3), look.text(l.chooseLocation, t.body)],
         ],
         l.next,
