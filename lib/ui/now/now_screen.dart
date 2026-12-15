@@ -424,62 +424,94 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                     onMenu: () => _push((_) => const MenuScreen()),
                   ),
                   look.gap(4),
+                  // Below the status line the wall is one column: the head
+                  // card fills what the lines under the band leave; when
+                  // it outgrows that, the wall scrolls as one, the card
+                  // first and the lines after it (REVIEW 13).
                   Expanded(
-                    child: AnimatedSwitcher(
-                      key: headKey,
-                      // Reduce motion: a plain crossfade.
-                      duration: reduce ? t.quick : t.standard,
-                      layoutBuilder: (current, previous) => Stack(
-                        fit: StackFit.expand,
-                        children: [...previous, ?current],
+                    child: LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: AnimatedSwitcher(
+                                    key: headKey,
+                                    // Reduce motion: a plain crossfade.
+                                    duration: reduce ? t.quick : t.standard,
+                                    layoutBuilder: (current, previous) => Stack(
+                                      fit: StackFit.expand,
+                                      children: [...previous, ?current],
+                                    ),
+                                    transitionBuilder: (child, a) => reduce
+                                        ? FadeTransition(
+                                            opacity: a,
+                                            child: child,
+                                          )
+                                        : _WriteIn(a, rtl: rtl, child: child),
+                                    child: KeyedSubtree(
+                                      key: ValueKey(top),
+                                      child: build(),
+                                    ),
+                                  ),
+                                ),
+                                // Last night's night wird, after the current card (Muslim
+                                // 747): a quiet line, never a card of its own.
+                                for (final m in q.makeUps)
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: look.link(
+                                      l.makeUpLastNight(
+                                        ctx.items[m.ref.id]!.latest.name,
+                                      ),
+                                      () {
+                                        final day = m.missedDay.toIso();
+                                        if (_offered.add('${m.ref.key}|$day')) {
+                                          _write(
+                                            m.ref,
+                                            null,
+                                            EventKind.madeUp,
+                                            payload: {'targetMizanDay': day},
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                look.gap(4),
+                                SaduBand(look.muted),
+                                look.gap(2),
+                                // The end card says it all already (REVIEW 3).
+                                if (!end) line(nextKey, then),
+                                if (more >= 2)
+                                  line(
+                                    momentumKey,
+                                    l.moreBefore(
+                                      more,
+                                      context.n(more),
+                                      context.prayerName(q.nextPrayer),
+                                    ),
+                                  ),
+                                if (open > 0)
+                                  line(
+                                    listLineKey,
+                                    l.listLeft(context.n(open)),
+                                  ),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: look.link(
+                                    l.seeWholeDay,
+                                    _soon,
+                                    key: end ? primaryKey : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                      transitionBuilder: (child, a) => reduce
-                          ? FadeTransition(opacity: a, child: child)
-                          : _WriteIn(a, rtl: rtl, child: child),
-                      child: KeyedSubtree(key: ValueKey(top), child: build()),
-                    ),
-                  ),
-                  // Last night's night wird, after the current card (Muslim
-                  // 747): a quiet line, never a card of its own.
-                  for (final m in q.makeUps)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: look.link(
-                        l.makeUpLastNight(ctx.items[m.ref.id]!.latest.name),
-                        () {
-                          final day = m.missedDay.toIso();
-                          if (_offered.add('${m.ref.key}|$day')) {
-                            _write(
-                              m.ref,
-                              null,
-                              EventKind.madeUp,
-                              payload: {'targetMizanDay': day},
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                  look.gap(4),
-                  SaduBand(look.muted),
-                  look.gap(2),
-                  // The end card says it all already (REVIEW 3).
-                  if (!end) line(nextKey, then),
-                  if (more >= 2)
-                    line(
-                      momentumKey,
-                      l.moreBefore(
-                        more,
-                        context.n(more),
-                        context.prayerName(q.nextPrayer),
-                      ),
-                    ),
-                  if (open > 0) line(listLineKey, l.listLeft(context.n(open))),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: look.link(
-                      l.seeWholeDay,
-                      _soon,
-                      key: end ? primaryKey : null,
                     ),
                   ),
                 ],

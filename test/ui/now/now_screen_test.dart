@@ -192,6 +192,23 @@ ContentBundle get noSeasons => ContentBundle(
 late MizanDatabase db;
 late FakeClock fake;
 
+final _en = RegExp(
+  r'\b(late|overdue|missed|streak|lose|lost|points?|xp|score)\b',
+  caseSensitive: false,
+);
+// Whole Arabic words (no letter on either side), with the clitics و ف
+// ب ل and ال: late, lateness, missed, streak, points. Diacritics are
+// dropped first, so تأخّر is تأخر.
+final _ar = RegExp(
+  '(?<![ء-ي])(?:[وفبل])?(?:ال)?'
+  '(متأخر[ةا]?|تأخر|تأخير|فات(?:ت|ك|تك)?|فائتة?|سلسلة|سلسلت(?:ك|ي|ه|ها)?|نقاط|نقطة)'
+  '(?![ء-ي])',
+);
+String _plain(String s) => s.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
+
+/// A lateness, guilt, loss or score word, in English or Arabic.
+bool badCopy(String s) => _en.hasMatch(s) || _ar.hasMatch(_plain(s));
+
 /// Slabs filled with the accent, light theme.
 Finder accentSlabs() => find.byWidgetPredicate(
   (w) => w is Slab && w.fill == MizanTokens.defaults().light.accent,
@@ -1493,20 +1510,7 @@ void main() {
 
   test('no lateness, guilt, loss or score word in any string of either '
       'language, and no middle dot', () {
-    final en = RegExp(
-      r'\b(late|overdue|missed|streak|lose|lost|points?|xp|score)\b',
-      caseSensitive: false,
-    );
-    // Whole Arabic words (no letter on either side), with the clitics و ف
-    // ب ل and ال: late, lateness, missed, streak, points. Diacritics are
-    // dropped first, so تأخّر is تأخر.
-    final ar = RegExp(
-      '(?<![ء-ي])(?:[وفبل])?(?:ال)?'
-      '(متأخر[ةا]?|تأخر|تأخير|فات(?:ت|ك|تك)?|فائتة?|سلسلة|سلسلت(?:ك|ي|ه|ها)?|نقاط|نقطة)'
-      '(?![ء-ي])',
-    );
-    String plain(String s) => s.replaceAll(RegExp('[\u064B-\u0652\u0670]'), '');
-    bool bad(String s) => en.hasMatch(s) || ar.hasMatch(plain(s));
+    const bad = badCopy;
     for (final s in [
       'You are late',
       'Streak lost',
@@ -1537,10 +1541,6 @@ void main() {
   testNow('copy scan: no lateness, guilt or score words, no middle dot', (
     tester,
   ) async {
-    final bad = RegExp(
-      r'\b(late|overdue|missed|streak|points?)\b',
-      caseSensitive: false,
-    );
     Item preset(String id, double floor) =>
         content.presets.toItem(id, id: id, startDate: from, floor: floor);
     LogEvent state(String type, [Map<String, Object?> more = const {}]) => ev(
@@ -1593,7 +1593,7 @@ void main() {
         );
         for (final t in tester.widgetList<Text>(find.byType(Text))) {
           final s = t.data ?? t.textSpan?.toPlainText() ?? '';
-          expect(bad.hasMatch(s), isFalse, reason: s);
+          expect(badCopy(s), isFalse, reason: s);
           expect(s, isNot(contains('·')));
         }
       }
@@ -1771,5 +1771,76 @@ void main() {
       expect(await logged(tester), hasLength(before));
       expect(find.byType(PrayerOpening), findsOneWidget);
     });
+  });
+
+  group('the lines under the band yield before the card (round 2)', () {
+    /// [f] is hit-testable and wholly on screen, with nothing scrolled.
+    void onScreenNow(WidgetTester tester, Finder f, {String? why}) {
+      expect(f.hitTestable(), findsOneWidget, reason: why);
+      final r = tester.getRect(f.hitTestable());
+      final s = tester.view.physicalSize;
+      expect(
+        Rect.fromLTWH(0, 0, s.width, s.height).intersect(r),
+        r,
+        reason: why,
+      );
+    }
+
+    testNow('ar 375x812 1x, Isha with both doses: both answered on screen '
+        'without a scroll, and the prayer still takes its swipe', (
+      tester,
+    ) async {
+      await pump(tester, at(20, 5), lang: 'ar');
+      final taken = find.text('أخذتها');
+      expect(taken, findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        onScreenNow(tester, taken.at(i), why: 'dose $i');
+      }
+      onScreenNow(tester, find.byKey(primaryKey));
+      await fling(tester, find.byKey(cardKey));
+      final e = await last(tester);
+      expect((e.kind, e.ref), (EventKind.done, prayer(PrayerId.isha)));
+    });
+
+    for (final (name, events) in [
+      ('a dose beneath', seed),
+      ('alone', () => [...seed(), took('metformin', 0, at(8, 1))]),
+    ]) {
+      testNow('ar 360x640 2x, Dhuhr at work, $name: Prayed on screen '
+          'without a scroll; Then and the list come after it', (tester) async {
+        await pump(
+          tester,
+          at(12, 0),
+          events: events(),
+          lang: 'ar',
+          arabicDigits: true,
+          scale: 2,
+          size: const Size(360, 640),
+          padding: const FakeViewPadding(top: 24),
+        );
+        expect(find.text('Work حتى ١٦:٠٠'), findsOneWidget); // the banner
+        onScreenNow(tester, find.byKey(primaryKey));
+        final prayed = tester.getRect(find.byKey(primaryKey));
+        for (final k in [nextKey, listLineKey]) {
+          expect(
+            tester.getRect(find.byKey(k)).top,
+            greaterThanOrEqualTo(prayed.bottom),
+            reason: '$k',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (name, now) in [('active', (8, 5)), ('passive', (10, 30))]) {
+      testNow('en 375x812 3x, the $name dose card scrolls rather than '
+          'overflow (REVIEW 13)', (tester) async {
+        await pump(tester, at(now.$1, now.$2), scale: 3);
+        expect(tester.takeException(), isNull);
+        await expectOnScreen(tester);
+        await tap(tester, find.byKey(primaryKey));
+        expect((await last(tester)).kind, EventKind.taken);
+      });
+    }
   });
 }

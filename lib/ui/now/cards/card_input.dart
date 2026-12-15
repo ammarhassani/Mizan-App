@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -118,9 +119,9 @@ String cardTitle(
   _ => ctx.items[c.ref.id]!.latest.name,
 };
 
-/// Where every item but prayer is written: its body (which scrolls only
-/// when it must, at very large text) and right under it the actions, which
-/// never leave the screen. No frame: the wall is the page.
+/// Where every item but prayer is written: its body and right under it the
+/// actions. No frame: the wall is the page, and the wall scrolls when the
+/// words outgrow it (REVIEW 13).
 class CardShell extends StatelessWidget {
   const CardShell({super.key, required this.body, required this.footer});
   final Widget body, footer;
@@ -129,7 +130,7 @@ class CardShell extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Flexible(child: SingleChildScrollView(child: body)),
+      Flexible(child: body),
       Look.of(context).gap(5),
       footer,
     ],
@@ -195,6 +196,9 @@ typedef Lift = Widget Function(Widget part, {Key? key});
 /// [builder] wraps each part that lifts in `lift`: those parts take the
 /// drag and move together, and anything left unwrapped (the dose beneath a
 /// prayer) neither starts a swipe nor moves with one.
+///
+/// An item taller than the wall's view takes no swipe: there a drag
+/// scrolls, so scrolling never logs it. Asked at each touch, never stale.
 class Swipe extends StatefulWidget {
   const Swipe({
     super.key,
@@ -202,7 +206,6 @@ class Swipe extends StatefulWidget {
     required this.onDone,
     required this.builder,
     this.fly = true,
-    this.enabled = true,
   });
 
   /// Called as the item commits; false keeps it (another action won).
@@ -211,21 +214,28 @@ class Swipe extends StatefulWidget {
   final Widget Function(BuildContext context, Lift lift) builder;
   final bool fly;
 
-  /// Off, the parts take no drag (a card that scrolls: a drag scrolls).
-  final bool enabled;
-
   @override
   State<Swipe> createState() => _SwipeState();
 }
 
 class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
   late final _dy = AnimationController.unbounded(vsync: this);
-  var _raw = 0.0, _h = 1.0, _flying = false;
+  var _raw = 0.0, _flying = false;
 
   @override
   void dispose() {
     _dy.dispose();
     super.dispose();
+  }
+
+  double get _h => context.size?.height ?? 1;
+
+  /// Wholly inside the view of the scroll it sits in (or in none).
+  bool _fits() {
+    final view = context.findAncestorStateOfType<ScrollableState>()?.position;
+    return view == null ||
+        !view.hasViewportDimension ||
+        _h <= view.viewportDimension + .5;
   }
 
   void _end(DragEndDetails d) {
@@ -263,24 +273,26 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
 
   Widget _lift(Widget part, {Key? key}) => IgnorePointer(
     ignoring: _flying,
-    child: GestureDetector(
+    child: RawGestureDetector(
       key: key,
       behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: !widget.enabled
-          ? null
-          : (_) {
+      gestures: {
+        _Lifting: GestureRecognizerFactoryWithHandlers<_Lifting>(
+          () => _Lifting(_fits),
+          (r) => r
+            ..onStart = (_) {
               _dy.stop();
               _raw = _dy.value;
-            },
-      onVerticalDragUpdate: !widget.enabled
-          ? null
-          : (d) {
+            }
+            ..onUpdate = (d) {
               _raw += d.delta.dy;
               // A prayer gives a little and no more: the wall holds it.
               final up = widget.fly ? _raw : _raw / 3;
               _dy.value = _raw < 0 ? up : _raw / 4;
-            },
-      onVerticalDragEnd: !widget.enabled ? null : _end,
+            }
+            ..onEnd = _end,
+        ),
+      },
       child: AnimatedBuilder(
         animation: _dy,
         child: part,
@@ -291,10 +303,15 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
   );
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      _h = box.maxHeight;
-      return widget.builder(context, _lift);
-    },
-  );
+  Widget build(BuildContext context) => widget.builder(context, _lift);
+}
+
+/// A vertical drag that takes a touch only while [allowed] says so.
+class _Lifting extends VerticalDragGestureRecognizer {
+  _Lifting(this.allowed);
+  final bool Function() allowed;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      allowed() && super.isPointerAllowed(event);
 }

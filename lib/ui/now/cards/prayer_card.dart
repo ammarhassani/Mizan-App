@@ -50,23 +50,11 @@ class _PrayerCardState extends State<PrayerCard>
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
   );
-  final _scroll = ScrollController();
-
-  /// The card is taller than its room and scrolls: then a drag scrolls, and
-  /// only the Prayed slab logs the prayer.
-  var _scrolls = false;
 
   @override
   void dispose() {
     _close.dispose();
-    _scroll.dispose();
     super.dispose();
-  }
-
-  void _measure() {
-    if (!mounted || !_scroll.hasClients) return;
-    final s = _scroll.position.maxScrollExtent > 0;
-    if (s != _scrolls) setState(() => _scrolls = s);
   }
 
   /// The one orchestrated moment: the sky brightens for a beat, plaster
@@ -189,61 +177,45 @@ class _PrayerCardState extends State<PrayerCard>
       ),
     );
     final gap = t.space(4), half = SizedBox(height: gap / 2);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Never below its floor: the name at the size the opening's width
-        // allows. Past that the card scrolls rather than shrink (REVIEW 13).
-        final floor = _floor(
-          arabic,
-          nameStyle,
-          MediaQuery.textScalerOf(context),
-          look.arabic ? box.maxWidth : (box.maxWidth - gap) * 3 / 5,
-        );
-        return Swipe(
-          claim: claim,
-          fly: false,
-          enabled: !_scrolls,
-          onDone: _prayed,
-          builder: (context, lift) => SingleChildScrollView(
-            controller: _scroll,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Spare room goes to the opening, up to [_maxOpening].
-                    Flexible(
-                      child: _Floor(
-                        floor,
-                        math.max(floor, _maxOpening),
-                        child: lift(row, key: cardKey),
-                      ),
-                    ),
-                    SizedBox(height: gap),
-                    if (note != null) ...[lift(note), half],
-                    lift(
-                      widget.combine == null
-                          ? prayed
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [prayed, widget.combine!],
-                            ),
-                    ),
-                    // Outside the swipe: a dose is never logged by it.
-                    for (final d in widget.beneath) ...[
-                      half,
-                      beneath(context, d),
-                    ],
-                  ],
-                ),
+    final scaler = MediaQuery.textScalerOf(context);
+    // The wall scrolls when the card outgrows it (REVIEW 13): the card
+    // takes its own height then, and every part below the opening shows.
+    return Swipe(
+      claim: claim,
+      fly: false,
+      onDone: _prayed,
+      builder: (context, lift) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Spare room goes to the opening, up to [_maxOpening]; it never
+          // goes below its floor: the name as large as the opening's width
+          // lets it be.
+          Flexible(
+            child: _Floor(
+              (width) => _floor(
+                arabic,
+                nameStyle,
+                scaler,
+                look.arabic ? width : (width - gap) * 3 / 5,
               ),
+              child: lift(row, key: cardKey),
             ),
           ),
-        );
-      },
+          SizedBox(height: gap),
+          if (note != null) ...[lift(note), half],
+          lift(
+            widget.combine == null
+                ? prayed
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [prayed, widget.combine!],
+                  ),
+          ),
+          // Outside the swipe: a dose is never logged by it.
+          for (final d in widget.beneath) ...[half, beneath(context, d)],
+        ],
+      ),
     );
   }
 }
@@ -266,34 +238,54 @@ double _floor(String name, TextStyle style, TextScaler scaler, double width) {
   return h.ceilToDouble();
 }
 
-/// Holds the opening between [min] and [max]; to an intrinsic-height
-/// measure it is [min] tall, so the opening (which lays its name out by
-/// its size) is never asked.
+/// Holds the opening at its [floor] (for the width it is given) or more,
+/// up to [_maxOpening]. To an intrinsic-height measure it is its floor, so
+/// the opening (which lays its name out by its size) is never asked.
 class _Floor extends SingleChildRenderObjectWidget {
-  const _Floor(this.min, this.max, {super.child});
-  final double min, max;
-
-  BoxConstraints get _c => BoxConstraints(minHeight: min, maxHeight: max);
+  const _Floor(this.floor, {super.child});
+  final double Function(double width) floor;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFloor(_c);
+  RenderObject createRenderObject(BuildContext context) => _RenderFloor(floor);
 
   @override
   void updateRenderObject(BuildContext context, _RenderFloor r) =>
-      r.additionalConstraints = _c;
+      r.floor = floor;
 }
 
-class _RenderFloor extends RenderConstrainedBox {
-  _RenderFloor(BoxConstraints c) : super(additionalConstraints: c);
+class _RenderFloor extends RenderProxyBox {
+  _RenderFloor(this._floor);
+  double Function(double width) _floor;
+  set floor(double Function(double width) f) {
+    _floor = f;
+    markNeedsLayout();
+  }
 
   @override
-  double computeMinIntrinsicHeight(double width) =>
-      additionalConstraints.minHeight;
+  double computeMinIntrinsicHeight(double width) => _floor(width);
   @override
-  double computeMaxIntrinsicHeight(double width) =>
-      additionalConstraints.minHeight;
+  double computeMaxIntrinsicHeight(double width) => _floor(width);
   @override
   double computeMinIntrinsicWidth(double height) => 0;
   @override
   double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  void performLayout() {
+    final c = constraints;
+    final low = math.max(_floor(c.maxWidth), c.minHeight);
+    final high = c.maxHeight.isFinite
+        ? math.max(low, math.min(_maxOpening, c.maxHeight))
+        : math.max(low, _maxOpening);
+    child!.layout(
+      BoxConstraints(
+        minWidth: c.minWidth,
+        maxWidth: c.maxWidth,
+        minHeight: low,
+        maxHeight: high,
+      ),
+      parentUsesSize: true,
+    );
+    size = c.constrain(child!.size);
+  }
 }
