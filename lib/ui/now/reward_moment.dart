@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../app/day_context_loader.dart';
 import '../../app/l10n_ext.dart';
@@ -16,82 +17,91 @@ const momentKey = ValueKey('moment');
 /// back) and one true [fact]; with neither, a carved tick (spec §6.10).
 typedef Moment = ({String? head, String? fact});
 
-/// What a moment answers. A partial amount is a step toward the target,
-/// not a completion: it gets the haptic only.
+/// What a moment answers. An amount is a step toward the target: only the
+/// one that reaches it is a completion (R15).
 const _completions = {
   EventKind.done,
   EventKind.acknowledged,
   EventKind.taken,
   EventKind.madeUp,
 };
+const _amounts = {EventKind.partial, EventKind.amountAdded};
 
-/// What credits a habit's day, for the gap before welcome back.
-const _credits = {
-  EventKind.done,
-  EventKind.partial,
-  EventKind.amountAdded,
-  EventKind.madeUp,
-};
+/// Season cards that inform rather than ask for worship: a plain tick
+/// (R14). The engine's own fresh-start card has no definition.
+// ponytail: by id; a flag in the season content once there are more.
+const _informational = {'new_moon', 'monthly_recap', 'fresh_start'};
 
 /// One haptic per outcome type, the same for every item: any completion,
 /// or anything else (a skip, a snooze, an answer, a pick).
 void haptic(EventKind kind) =>
-    _completions.contains(kind) ||
-        kind == EventKind.partial ||
-        kind == EventKind.amountAdded
+    _completions.contains(kind) || _amounts.contains(kind)
     ? HapticFeedback.mediumImpact()
     : HapticFeedback.selectionClick();
 
-/// The moment for [batch], one action's events (already logged), or null
-/// for none. Worship (a worship habit, a season card): "Alhamdulillah" and
-/// one true fact; a life habit: the fact, or a tick; intake, tasks and
-/// prayers: a tick. A habit's first completion after a gap of a day or more
-/// is welcomed back, never with a count of the gap (§6.9, layer 4). Facts
-/// are habits' only (red line 3), and a ticked list row is its own tick.
+/// The moment for [batch], one action's events (already logged) at [now],
+/// or null for none. Worship (a worship habit, a season card asking for
+/// worship): "Alhamdulillah" and one true fact; a life habit: the fact, or
+/// a tick; intake, tasks, prayers and informational season cards: a tick.
+/// A quick-add that brings an item to its target is its completion (R15).
+/// A habit's first completion after a gap is welcomed back, never with a
+/// count of the gap (§6.9, layer 4). Facts are habits' only (red line 3),
+/// and a list row ticked or answered by a tap is its own tick.
 Moment? momentFor(
   BuildContext context,
   List<LogEvent> batch, {
+  required tz.TZDateTime now,
   required DayContext ctx,
   required ContentBundle content,
   required Map<String, PathEnrollment> enrolled,
   bool inList = false,
 }) {
-  final done = [
-    for (final e in batch)
-      if (_completions.contains(e.kind)) e,
-  ];
-  if (done.isEmpty) return null;
   final l = context.l10n, day = ctx.mizanDay;
   final ids = {for (final e in batch) e.id};
   // The view may not have the batch yet: the engine wants it in the log.
-  final after = DayContext(
+  final before = EffectiveEvents([
+    for (final e in ctx.events.events)
+      if (!ids.contains(e.id)) e,
+  ]);
+  DayContext on(EffectiveEvents events) => DayContext(
     clock: ctx.clock,
     mizanDay: day,
     items: ctx.items,
-    events: EffectiveEvents([
-      ...ctx.events.events.where((e) => !ids.contains(e.id)),
-      ...batch,
-    ]),
+    events: events,
     seasons: ctx.seasons,
   );
+  final after = on(EffectiveEvents([...before.events, ...batch]));
+  // Today's list entries done on [c]: what the batch brought to done.
+  Set<String> doneOn(DayContext c) {
+    final l = buildNowQueue(now, c).todaysList;
+    return {
+      for (final e in [...l.intake, ...l.habits, ...l.tasks])
+        if (e.done) e.occurrenceKey,
+    };
+  }
+
+  final reached = batch.any((e) => _amounts.contains(e.kind))
+      ? doneOn(after).difference(doneOn(on(before)))
+      : const <String>{};
+  final done = [
+    for (final e in batch)
+      if (_completions.contains(e.kind) || reached.contains(e.occurrenceKey)) e,
+  ];
+  if (done.isEmpty) return null;
   var worship = false, habit = false, back = false;
   String? fact;
   for (final e in done) {
-    if (e.ref.type == RefType.season) worship = true; // REVIEW 9
+    if (e.ref.type == RefType.season &&
+        e.kind != EventKind.acknowledged &&
+        !_informational.contains(e.ref.id)) {
+      worship = true; // REVIEW 9
+    }
     final h = e.ref.type == RefType.item ? ctx.items[e.ref.id] : null;
     final item = h?.at(day);
     if (h == null || item?.kind != ItemKind.habit) continue;
     habit = true;
     worship |= item!.habitClass == HabitClass.worshipVoluntary;
-    // Last credited before yesterday: a gap of a day or more.
-    final last = ctx.events
-        .forRef(e.ref)
-        .where((x) => !ids.contains(x.id) && _credits.contains(x.kind))
-        .fold<CivilDate?>(
-          null,
-          (a, x) => a == null || x.mizanDay.compareTo(a) > 0 ? x.mizanDay : a,
-        );
-    back |= last != null && last.compareTo(day.addDays(-1)) < 0;
+    back |= _gap(h, ctx, before);
     final en = enrolled[h.id], path = content.paths[en?.pathId];
     fact ??= factWords(
       context,
@@ -100,13 +110,54 @@ Moment? momentFor(
       content.copy.facts,
     );
   }
-  if (inList && !habit) return null;
+  if (inList && !habit && reached.isEmpty) return null;
   final head = back
       ? (worship ? l.welcomeBackWorship : l.welcomeBackLife)
       : worship
       ? l.alhamdulillah
       : null;
   return (head: head, fact: fact);
+}
+
+/// [h] was due on a day after its last credit and before today, and not
+/// credited then (R13): its first credit after that is welcomed back. Not
+/// once already credited today. An "n a week" or "n a month" habit is due
+/// every day until its count is met, so for it only a period that closed
+/// short is a gap, never a rest day.
+// ponytail: walks day by day from the last credit, stopping at the first
+// missed due day; one isDueOn per day (per period end for "n a week").
+bool _gap(ItemHistory h, DayContext ctx, EffectiveEvents before) {
+  final day = ctx.mizanDay, clock = ctx.clock;
+  final credited = creditedDays(h, before, clock);
+  if (credited.contains(day)) return false;
+  CivilDate? last;
+  for (final d in credited) {
+    if (d.compareTo(day) < 0 && (last == null || d.compareTo(last) > 0)) {
+      last = d;
+    }
+  }
+  if (last == null) return false;
+  final ws = clock.settings.weekStart;
+  for (var d = last.addDays(1); d.compareTo(day) < 0; d = d.addDays(1)) {
+    final next = d.addDays(1);
+    if (h.at(d)?.repeat case TimesPerRepeat(:final period)
+        when period == RepeatPeriod.week
+            ? weekStartOf(next, ws) != next
+            : next.day != 1) {
+      continue; // not a period's last day
+    }
+    if (isDueOn(
+      h,
+      d,
+      clock: clock,
+      events: before,
+      all: ctx.items,
+      weekStart: ws,
+    )) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// [f] in the words of plan 05's fact copy: `{rung}` is the rung's title on

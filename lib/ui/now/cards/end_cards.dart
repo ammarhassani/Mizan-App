@@ -42,7 +42,9 @@ class EndCard extends StatelessWidget {
 }
 
 /// "Is Mizan helping you or pressuring you?" (§6.17): two plain slabs, the
-/// answer ('helps' or 'pressures') kept on the device.
+/// answer ('helps' or 'pressures') kept on the device, and "Not now"
+/// ('later'), which sets it aside as long as an answer does. Stats count
+/// only the answers.
 class WellbeingQuestion extends StatelessWidget {
   const WellbeingQuestion({super.key, required this.onAnswer});
   final ValueChanged<String> onAnswer;
@@ -59,6 +61,8 @@ class WellbeingQuestion extends StatelessWidget {
           look.slab(l.wellbeingHelps, () => onAnswer('helps')),
           look.slab(l.wellbeingPressures, () => onAnswer('pressures')),
         ], look.gap(2)),
+        look.gap(2),
+        narrow(look.slab(l.notNow, () => onAnswer('later'))),
       ],
     );
   }

@@ -181,7 +181,7 @@
   "showLess": "اعرض أقل",
   "@showLess": {"description": "Today's list action: back to what is left.", "x-review": "native-arabic"},
   "notNow": "ليس الآن",
-  "@notNow": {"description": "Today's list link: set the list aside until the next item, with no penalty.", "x-review": "native-arabic"},
+  "@notNow": {"description": "Sets something aside for now, with no penalty: Today's list until the next item, the wellbeing question for 28 days.", "x-review": "native-arabic"},
   "addTaskToday": "أضف مهمة لليوم",
   "@addTaskToday": {"description": "Today's list link: offers the open tasks to pick for today.", "x-review": "native-arabic"},
   "threeForToday": "ثلاث مهام لليوم",

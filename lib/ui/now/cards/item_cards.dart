@@ -131,6 +131,9 @@ class AfterPrayerCard extends StatelessWidget {
   }
 }
 
+/// The kind's mark on a row, in dp.
+const rowMark = 18.0;
+
 /// A row with the kind's mark, the name, a [detail] under it ("1.25 of 3
 /// L"), and a carved box for the tick; the tick cut into it once done.
 /// Without [onTap] it is not ticked by a tap: no box, the tick once done.
@@ -147,7 +150,7 @@ Widget tickRow(
     padding: EdgeInsetsDirectional.symmetric(vertical: look.t.space(2)),
     child: Row(
       children: [
-        look.mark(kind, size: 18),
+        look.mark(kind, size: rowMark),
         look.gap(3),
         Expanded(
           child: Column(

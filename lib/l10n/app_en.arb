@@ -181,7 +181,7 @@
   "showLess": "Show less",
   "@showLess": {"description": "Today's list action: back to what is left."},
   "notNow": "Not now",
-  "@notNow": {"description": "Today's list link: set the list aside until the next item, with no penalty."},
+  "@notNow": {"description": "Sets something aside for now, with no penalty: Today's list until the next item, the wellbeing question for 28 days."},
   "addTaskToday": "Add a task for today",
   "@addTaskToday": {"description": "Today's list link: offers the open tasks to pick for today."},
   "threeForToday": "Three for today",

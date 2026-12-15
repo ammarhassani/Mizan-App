@@ -638,7 +638,7 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get showLess;
 
-  /// Today's list link: set the list aside until the next item, with no penalty.
+  /// Sets something aside for now, with no penalty: Today's list until the next item, the wellbeing question for 28 days.
   ///
   /// In en, this message translates to:
   /// **'Not now'**

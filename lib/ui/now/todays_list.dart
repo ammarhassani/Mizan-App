@@ -14,25 +14,12 @@ const addTaskKey = ValueKey('addTask');
 
 /// Logs [kind] for [ref]: [key] is its occurrence, null for a pick.
 typedef ListLog =
-    void Function(ItemRef ref, String? key, EventKind kind, {double? amount});
-
-/// [e]'s answer if it is a critical dose answered Skipped or Not sure
-/// today: settled, shown with its answer. The engine counts only Taken.
-EventKind? doseAnswer(TodayEntry e, DayContext ctx) =>
-    ctx.items[e.ref.id]?.at(ctx.mizanDay)?.critical ?? false
-    ? ctx.events
-          .forOccurrence(e.occurrenceKey)
-          .map((x) => x.kind)
-          .where((k) => k == EventKind.doseSkipped || k == EventKind.notSure)
-          .lastOrNull
-    : null;
-
-/// What is still left on [list]: not done, and no dose answered.
-int leftOn(TodaysList list, DayContext ctx) => [
-  ...list.intake,
-  ...list.habits,
-  ...list.tasks,
-].where((e) => !e.done && doseAnswer(e, ctx) == null).length;
+    Future<void> Function(
+      ItemRef ref,
+      String? key,
+      EventKind kind, {
+      double? amount,
+    });
 
 /// Every anytime item due today, the last card before the end: "2 of 6
 /// left" over what is left by name; open, Intake / Habits / Tasks on a
@@ -62,14 +49,20 @@ class TodaysListPanel extends StatefulWidget {
 class _TodaysListPanelState extends State<TodaysListPanel> {
   var _adding = false;
 
-  /// Rows already answered from here: one answer per row.
+  /// Rows answered from here: one answer per row, until a write fails.
   final _sent = <String>{};
 
   DayContext get _ctx => widget.ctx;
   Item _item(TodayEntry e) => _ctx.items[e.ref.id]!.at(_ctx.mizanDay)!;
 
-  void _once(TodayEntry e, EventKind kind) {
-    if (_sent.add(e.occurrenceKey)) widget.log(e.ref, e.occurrenceKey, kind);
+  Future<void> _once(TodayEntry e, EventKind kind) async {
+    if (!_sent.add(e.occurrenceKey)) return;
+    try {
+      await widget.log(e.ref, e.occurrenceKey, kind);
+    } catch (err) {
+      debugPrint('Mizan: logging $kind failed: $err');
+      _sent.remove(e.occurrenceKey); // the row can answer again
+    }
   }
 
   @override
@@ -94,7 +87,7 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
             display: true,
           ),
           look.text(
-            l.listLeftOf(context.n(leftOn(list, _ctx)), context.n(all.length)),
+            l.listLeftOf(context.n(list.openCount), context.n(all.length)),
             t.body,
             color: look.muted,
           ),
@@ -126,7 +119,7 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
                   : [
                       for (final (_, kind, entries) in sections)
                         for (final e in entries)
-                          if (!e.done && doseAnswer(e, _ctx) == null)
+                          if (!e.done && e.answer == null)
                             tickRow(look, kind, _item(e).name, false, null),
                     ],
             ),
@@ -154,7 +147,9 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
     final item = _item(e), l = context.l10n, t = look.t;
     final target = e.target;
     if (item.critical) {
-      final answer = doseAnswer(e, _ctx);
+      // An answer is final here, as on the dose card: Skipped or Not sure
+      // never offers Taken again, so a dose is never logged twice.
+      final answer = e.answer;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -214,7 +209,7 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
           Padding(
             // Under the name, past the mark.
             padding: EdgeInsetsDirectional.only(
-              start: 18 + t.space(3),
+              start: rowMark + t.space(3),
               bottom: t.space(2),
             ),
             child: Wrap(
@@ -244,24 +239,30 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
   /// [kTaskPicksPerDay]; past that, a quiet "Three for today".
   Widget _adder(Look look) {
     final l = context.l10n, day = _ctx.mizanDay, t = look.t;
+    // An untimed live task, as the engine counts picks.
+    bool untimed(ItemHistory? h) => switch (h?.at(day)) {
+      final i? =>
+        i.kind == ItemKind.task &&
+            i.timings.firstOrNull is AnytimeTiming &&
+            isLiveOn(h!, day),
+      null => false,
+    };
     final picked = <String>{};
     for (final e in _ctx.events.onDay(day)) {
       if (e.kind == EventKind.taskPicked) picked.add(e.ref.id);
       if (e.kind == EventKind.taskUnpicked) picked.remove(e.ref.id);
     }
+    picked.retainWhere((id) => untimed(_ctx.items[id]));
     final listed = {for (final e in widget.list.tasks) e.ref.id};
     final open = [
       for (final h in _ctx.items.values)
-        if (h.at(day) case final i?
-            when i.kind == ItemKind.task &&
-                i.timings.firstOrNull is AnytimeTiming &&
-                isLiveOn(h, day) &&
-                !picked.contains(h.id) &&
-                !listed.contains(h.id) &&
-                !_ctx.events
-                    .forRef(ItemRef.item(h.id))
-                    .any((e) => e.kind == EventKind.done))
-          i,
+        if (untimed(h) &&
+            !picked.contains(h.id) &&
+            !listed.contains(h.id) &&
+            !_ctx.events
+                .forRef(ItemRef.item(h.id))
+                .any((e) => e.kind == EventKind.done))
+          h.at(day)!,
     ]..sort((a, b) => a.name.compareTo(b.name));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

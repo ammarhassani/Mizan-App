@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/now_controller.dart';
+import 'package:mizan/app/providers.dart';
+import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/design/clay/edges.dart';
 import 'package:mizan/design/clay/marks.dart';
 import 'package:mizan/design/clay/slab.dart';
@@ -43,6 +46,36 @@ List<LogEvent> listDay() => [
   ])
     ev(at(h, m), item(id), EventKind.done, key: key(item(id))),
 ];
+
+Finder inMoment(Finder f) =>
+    find.descendant(of: find.byKey(momentKey), matching: f);
+
+/// Writes that fail once, then work.
+class FlakyLog extends LogActions {
+  FlakyLog(super.log, super.clock, super.day);
+  var fail = true;
+
+  @override
+  Future<LogEvent> log(
+    EventKind kind, {
+    required ItemRef ref,
+    String? occurrenceKey,
+    double? amount,
+    Map<String, Object?> payload = const {},
+  }) {
+    if (fail) {
+      fail = false;
+      throw StateError('disk full');
+    }
+    return super.log(
+      kind,
+      ref: ref,
+      occurrenceKey: occurrenceKey,
+      amount: amount,
+      payload: payload,
+    );
+  }
+}
 
 Finder inList(Finder f) =>
     find.descendant(of: find.byType(Recess), matching: f);
@@ -172,6 +205,85 @@ void main() {
     });
   });
 
+  group('a quick-add that reaches the target is a completion (R15)', () {
+    testNow('water: a tick; short of the target, no moment', (tester) async {
+      for (final (l, moment) in [(1.25, false), (2.75, true)]) {
+        await pump(
+          tester,
+          at(8, 5),
+          items: listItems(),
+          events: [
+            ...listDay(),
+            ev(
+              at(7, 40),
+              item('water'),
+              EventKind.amountAdded,
+              key: key(item('water')),
+              amount: l,
+            ),
+          ],
+        );
+        await tap(tester, find.text('Open the list'));
+        await tester.tap(find.text('+250 ml'));
+        await land(tester);
+        expect(
+          inMoment(ticks()),
+          moment ? findsOneWidget : findsNothing,
+          reason: '$l L',
+        );
+        expect(find.byKey(momentKey), moment ? findsOneWidget : findsNothing);
+        await settle(tester);
+      }
+    });
+
+    testNow('an amount habit: Alhamdulillah and its fact', (tester) async {
+      final pages =
+          makeItem(
+            'pages',
+            'Quran pages',
+            ItemKind.habit,
+            anytimeDay,
+            habitClass: HabitClass.worshipVoluntary,
+          ).copyWith(
+            amountType: AmountType.measure,
+            unit: 'pages',
+            target: 10,
+            quickAdds: const [2, 5],
+          );
+      await pump(
+        tester,
+        at(8, 5),
+        items: [...listItems(), pages],
+        events: [
+          ...listDay(),
+          ev(
+            at(7, 50),
+            item('pages'),
+            EventKind.amountAdded,
+            key: key(item('pages')),
+            amount: 8,
+          ),
+        ],
+      );
+      await tap(tester, find.text('Open the list'));
+      expect(inList(find.text('8 of 10 pages')), findsOneWidget);
+      await tester.tap(find.text('+2 pages'));
+      await land(tester);
+      expect(inMoment(find.text('Alhamdulillah')), findsOneWidget);
+      expect(
+        inMoment(
+          find.text(
+            content.copy.facts['countSinceMonth']!['en']!.replaceAll(
+              '{n}',
+              '1',
+            ),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('an anytime critical intake', () {
     testNow('shows Taken / Skipped / Not sure, never a one-tap tick; '
         'Taken ticks it, with no reward', (tester) async {
@@ -230,6 +342,31 @@ void main() {
     }
   });
 
+  testNow('a write that fails leaves the row to answer again', (tester) async {
+    await pump(
+      tester,
+      at(8, 5),
+      items: listItems(iron: true),
+      events: listDay(),
+      extra: [
+        logActionsProvider.overrideWith(
+          (ref) async => FlakyLog(
+            EventLog(ref.watch(databaseProvider)),
+            ref.watch(clockProvider),
+            await ref.watch(dayClockProvider.future),
+          ),
+        ),
+      ],
+    );
+    await tap(tester, find.text('Open the list'));
+    final before = (await logged(tester)).length;
+    await tap(tester, find.widgetWithText(Slab, 'Taken'));
+    expect(await logged(tester), hasLength(before)); // it failed
+    await tap(tester, find.widgetWithText(Slab, 'Taken'));
+    final e = await last(tester);
+    expect((e.kind, e.ref), (EventKind.taken, item('iron')));
+  });
+
   group('adding a task', () {
     testNow('"Add a task for today" offers the open tasks and logs '
         'taskPicked', (tester) async {
@@ -248,6 +385,36 @@ void main() {
       expect(find.text('3 of 7 left'), findsOneWidget);
       expect(inList(find.text('Buy a gift')), findsOneWidget); // its row
       expect(find.text('Wash the car'), findsNothing); // the offer closed
+    });
+
+    testNow('a timed task picked does not count toward three', (tester) async {
+      await pump(
+        tester,
+        at(8, 5),
+        items: listItems(),
+        events: [
+          ...listDay(),
+          ev(at(6, 2), item('gift'), EventKind.taskPicked),
+          ev(at(6, 3), item('doctor'), EventKind.taskPicked), // timed
+        ],
+      );
+      await tap(tester, find.text('Open the list'));
+      await tap(tester, find.text('Add a task for today'));
+      expect(find.text('Three for today'), findsOneWidget);
+
+      await pump(
+        tester,
+        at(8, 5),
+        items: listItems(),
+        events: [
+          ...listDay(),
+          ev(at(6, 3), item('doctor'), EventKind.taskPicked),
+        ],
+      );
+      await tap(tester, find.text('Open the list'));
+      await tap(tester, find.text('Add a task for today'));
+      expect(find.text('Three for today'), findsNothing);
+      expect(inList(find.text('Buy a gift')), findsOneWidget);
     });
 
     testNow('a fourth pick is refused with a quiet "Three for today", '

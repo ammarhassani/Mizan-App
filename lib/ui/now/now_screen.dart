@@ -132,6 +132,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
     final m = momentFor(
       context,
       batch,
+      now: v.now,
       ctx: v.ctx,
       content: content,
       enrolled: ref.read(enrollmentsProvider).value ?? const {},
@@ -389,11 +390,15 @@ class _NowScreenState extends ConsumerState<NowScreen>
     ref.watch(hapticsProvider);
     final calm = ref.watch(notificationPrefsProvider).value?.calmMode ?? false;
     final q = v.queue, ctx = v.ctx, now = v.now;
-    final left = leftOn(q.todaysList, ctx);
-    // On, and none answered in the last 28 days.
+    final left = q.todaysList.openCount;
+    // On, the first event 14 days old or more (never a new user), and none
+    // answered or set aside in the last 28 days (R16).
+    final first = ctx.events.events.firstOrNull;
     final ask =
         (ref.watch(wellbeingCheckProvider).value ?? false) &&
         !_answered &&
+        first != null &&
+        first.mizanDay.daysUntil(ctx.mizanDay) >= 14 &&
         !ctx.events.events.any(
           (e) =>
               e.kind == EventKind.wellbeingCheck &&

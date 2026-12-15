@@ -32,6 +32,18 @@ List<LogEvent> quranUntil(int last) => [
     if (e.ref != item('quran') || e.mizanDay.day <= last) e,
 ];
 
+/// A user since [start] (by default 30 November, 14 days before 14
+/// December); Isha prayed last night, so no welcome back stands before the
+/// end card.
+List<LogEvent> fortnight([CivilDate start = const CivilDate(2026, 11, 30)]) => [
+  prayed(
+    PrayerId.fajr,
+    at(5, 10, y: start.year, mo: start.month, d: start.day),
+    on: start,
+  ),
+  prayed(PrayerId.isha, at(19, 0, d: 13), on: const CivilDate(2026, 12, 13)),
+];
+
 Finder inMoment(Finder f) =>
     find.descendant(of: find.byKey(momentKey), matching: f);
 
@@ -195,6 +207,42 @@ void main() {
       expect(inMoment(find.byType(Text)), findsNothing);
     });
 
+    testNow('informational season cards get a tick; a worship one '
+        'Alhamdulillah (R14)', (tester) async {
+      final first = at(12, 0, y: 2027, mo: 1, d: 9); // 1 Sha'ban 1448
+      await pump(
+        tester,
+        first,
+        items: const [],
+        events: [
+          prayed(
+            PrayerId.dhuhr,
+            at(11, 55, y: 2027, mo: 1, d: 9),
+            on: clock.mizanDayOf(first),
+          ),
+        ],
+      );
+      expect(find.text('A new month begins'), findsOneWidget);
+      await act(tester, find.widgetWithText(Slab, 'Done'));
+      expect(inMoment(tick()), findsOneWidget);
+      expect(find.text('Alhamdulillah'), findsNothing);
+      await settle(tester);
+
+      // Monday after Fajr: Fast Monday.
+      await pump(
+        tester,
+        at(5, 30),
+        events: [...seed(), prayed(PrayerId.fajr, at(5, 10))],
+      );
+      await act(tester, find.byKey(primaryKey));
+      // The seed's 06:00 pick sorts after a 05:30 log: look for it.
+      expect(
+        (await logged(tester)).map((e) => e.ref),
+        contains(const ItemRef.season('fast_monday')),
+      );
+      expect(inMoment(find.text('Alhamdulillah')), findsOneWidget);
+    });
+
     group('welcome back: the warmest moment, no count of the gap', () {
       testNow('worship: "Welcome back. Alhamdulillah."', (tester) async {
         await pump(
@@ -221,11 +269,12 @@ void main() {
           at(16, 5),
           events: gymNext([
             ...seed(),
+            // Wednesday; Thursday, a workday, it was due and not done.
             ev(
-              at(17, 0, d: 10),
+              at(17, 0, d: 9),
               item('gym'),
               EventKind.done,
-              key: key(item('gym'), 0, const CivilDate(2026, 12, 10)),
+              key: key(item('gym'), 0, const CivilDate(2026, 12, 9)),
             ),
           ]),
           bundle: noSeasons,
@@ -233,6 +282,61 @@ void main() {
         await act(tester, find.widgetWithText(Slab, 'Done'));
         expect(inMoment(find.text('Welcome back.')), findsOneWidget);
         expect(find.text('Alhamdulillah'), findsNothing);
+      });
+
+      testNow('a gap is a due day missed: a rest day of "3 a week" is none '
+          '(R13)', (tester) async {
+        List<Item> quranBy(RepeatRule r) => [
+          for (final i in fixture())
+            i.id == 'quran' ? i.copyWith(repeat: r) : i,
+        ];
+        List<LogEvent> readOn(List<int> days) => afternoon([
+          for (final e in seed())
+            if (e.ref != item('quran')) e,
+          for (final d in days)
+            ev(
+              at(15, 0, d: d),
+              item('quran'),
+              EventKind.done,
+              key: key(item('quran'), 0, CivilDate(2026, 12, d)),
+            ),
+        ]);
+        const thrice = TimesPerRepeat(3, RepeatPeriod.week);
+        for (final (name, repeat, days, back) in [
+          (
+            '3 a week, last week kept, resting since',
+            thrice,
+            [8, 9, 10],
+            false,
+          ),
+          ('3 a week, last week left short', thrice, [10], true),
+          (
+            'daily, not read since Thursday',
+            const DailyRepeat(),
+            [8, 9, 10],
+            true,
+          ),
+        ]) {
+          await pump(
+            tester,
+            at(16, 5),
+            items: quranBy(repeat),
+            events: readOn(days),
+            bundle: noSeasons,
+          );
+          await act(tester, find.widgetWithText(Slab, 'Done'));
+          expect(
+            inMoment(find.text('Welcome back. Alhamdulillah.')),
+            back ? findsOneWidget : findsNothing,
+            reason: name,
+          );
+          expect(
+            inMoment(find.text('Alhamdulillah')),
+            back ? findsNothing : findsOneWidget,
+            reason: name,
+          );
+          await settle(tester);
+        }
       });
 
       testNow('done yesterday is no gap', (tester) async {
@@ -339,12 +443,13 @@ void main() {
       for (final (label, answer) in [
         ('Helping me', 'helps'),
         ('Pressuring me', 'pressures'),
+        ('Not now', 'later'), // gates it as an answer does (R16)
       ]) {
         await pump(
           tester,
           at(8, 5),
           items: const [],
-          events: const [],
+          events: fortnight(),
           bundle: noSeasons,
         );
         expect(find.text('Done until Dhuhr, 11:48'), findsOneWidget);
@@ -361,10 +466,17 @@ void main() {
       }
     });
 
-    testNow('never again within 28 days', (tester) async {
+    testNow('never again within 28 days, answered or "Not now"', (
+      tester,
+    ) async {
       // Answered on 14 December; Isha prayed the night before each check,
       // so no welcome back stands before the end card.
-      for (final (d, shown) in [(10, false), (11, true)]) {
+      for (final (answer, d, shown) in [
+        ('helps', 10, false),
+        ('helps', 11, true),
+        ('later', 10, false),
+        ('later', 11, true),
+      ]) {
         await pump(
           tester,
           at(8, 5, y: 2027, mo: 1, d: d), // 27, then 28 days on
@@ -374,7 +486,7 @@ void main() {
               at(9, 0),
               const ItemRef.none(),
               EventKind.wellbeingCheck,
-              payload: {'answer': 'helps'},
+              payload: {'answer': answer},
             ),
             prayed(
               PrayerId.isha,
@@ -385,8 +497,27 @@ void main() {
           bundle: noSeasons,
         );
         expect(find.textContaining('Done until Dhuhr'), findsOneWidget);
-        expect(find.text(question), shown ? findsOneWidget : findsNothing);
+        expect(
+          find.text(question),
+          shown ? findsOneWidget : findsNothing,
+          reason: '$answer, $d January',
+        );
       }
+    });
+
+    testNow('not for a new user: the first event 14 days old (R16)', (
+      tester,
+    ) async {
+      // Since 1 December: 13 days.
+      await pump(
+        tester,
+        at(8, 5),
+        items: const [],
+        events: fortnight(const CivilDate(2026, 12, 1)),
+        bundle: noSeasons,
+      );
+      expect(find.text('Done until Dhuhr, 11:48'), findsOneWidget);
+      expect(find.text(question), findsNothing);
     });
 
     testNow('only if the setting is on', (tester) async {
@@ -394,7 +525,7 @@ void main() {
         tester,
         at(8, 5),
         items: const [],
-        events: const [],
+        events: fortnight(),
         bundle: noSeasons,
       );
       await setting(tester, (s) => s.saveWellbeingCheck(false));
@@ -407,7 +538,7 @@ void main() {
         tester,
         at(12, 0),
         items: const [],
-        events: const [],
+        events: fortnight(),
         bundle: noSeasons,
       );
       expect(find.text('Dhuhr'), findsOneWidget);
@@ -422,7 +553,7 @@ void main() {
       for (final (now, items, events, done) in [
         (at(16, 5), null, afternoon(quranUntil(11)), true),
         (at(16, 5), null, gymNext(), true),
-        (at(8, 5), const <Item>[], const <LogEvent>[], false),
+        (at(8, 5), const <Item>[], fortnight(), false), // the question
       ]) {
         await pump(
           tester,
