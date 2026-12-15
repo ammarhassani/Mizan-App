@@ -256,6 +256,7 @@ void main() {
       expect(await s.languageCode(), isNull);
       expect(await s.arabicDigits(), isFalse);
       expect(await s.onboardingDone(), isFalse);
+      expect(await s.keptPrayers(), PrayerId.values.toSet());
       expect(
         (await s.notificationPrefs()).toJson(),
         NotificationPrefs.defaults().toJson(),
@@ -299,6 +300,8 @@ void main() {
       expect(await s.arabicDigits(), isTrue);
       await s.setOnboardingDone();
       expect(await s.onboardingDone(), isTrue);
+      await s.saveKeptPrayers({PrayerId.isha, PrayerId.fajr});
+      expect(await s.keptPrayers(), {PrayerId.fajr, PrayerId.isha});
     });
   });
 
@@ -348,6 +351,7 @@ void main() {
       await put('languageCode', '7');
       await put('arabicDigits', '"yes"');
       await put('onboardingDone', 'not json');
+      await put('keptPrayers', '["fajr", "noon"]');
       final s = SettingsRepository(db);
       expect(await s.prayerSettings(), isNull);
       expect(await s.location(), isNull);
@@ -358,6 +362,7 @@ void main() {
       expect(await s.languageCode(), isNull);
       expect(await s.arabicDigits(), isFalse);
       expect(await s.onboardingDone(), isFalse);
+      expect(await s.keptPrayers(), PrayerId.values.toSet());
     });
   });
 

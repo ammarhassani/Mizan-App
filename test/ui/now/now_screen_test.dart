@@ -23,6 +23,7 @@ import 'package:mizan/design/clay/slab.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/day/day_screen.dart';
+import 'package:mizan/ui/editor/item_editor.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -1502,14 +1503,14 @@ void main() {
     expect(find.text('New day. Bismillah.'), findsNothing);
   });
 
-  testNow('the menu mark opens the menu; "+" opens its stub; See the whole '
-      'day opens the day view', (tester) async {
+  testNow('the menu mark opens the menu; "+" opens the editor; See the '
+      'whole day opens the day view', (tester) async {
     await pump(tester, at(8, 5));
     await tap(tester, find.byKey(menuKey));
     expect(find.byType(MenuScreen), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('Back'));
     await tap(tester, find.byKey(addKey));
-    expect(find.byType(ComingSoon), findsOneWidget); // Task 7 (R2)
+    expect(find.byType(ItemEditor), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('Back'));
     await tap(tester, find.text('See the whole day'));
     expect(find.byType(DayScreen), findsOneWidget);

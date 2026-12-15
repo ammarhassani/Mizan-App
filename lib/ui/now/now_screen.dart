@@ -12,6 +12,7 @@ import '../../design/look.dart';
 import '../../design/route.dart';
 import '../../design/tokens.dart';
 import '../day/day_screen.dart';
+import '../editor/item_editor.dart';
 import '../wall.dart';
 import '../menu_screen.dart';
 import 'cards/card_input.dart';
@@ -151,10 +152,6 @@ class _NowScreenState extends ConsumerState<NowScreen>
 
   void _push(WidgetBuilder screen) =>
       Navigator.push(context, ClayRoute<void>(context, builder: screen));
-
-  // ponytail: R2 stub; Task 7 (the editor's kind picker) swaps in its
-  // screen.
-  void _soon() => _push((_) => const ComingSoon());
 
   @override
   void initState() {
@@ -556,7 +553,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
                     now: now,
                     banner: q.banner,
                     ctx: ctx,
-                    onAdd: _soon,
+                    onAdd: () => showItemEditor(context),
                     onMenu: () => _push((_) => const MenuScreen()),
                   ),
                   look.gap(4),

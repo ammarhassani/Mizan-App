@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'clay/field.dart';
 import 'clay/marks.dart';
 import 'clay/slab.dart';
+import 'clay/wheel.dart';
 import 'sky.dart';
 import 'tokens.dart';
 
@@ -141,6 +143,7 @@ class Look {
     bool small = false,
     bool fit = false,
     bool? sunk,
+    bool toggle = false,
   }) {
     final words = Text(
       label,
@@ -166,6 +169,7 @@ class Look {
       radius: t.radius,
       minHeight: small ? 44 : 52,
       sunk: sunk,
+      toggle: toggle,
       padding: EdgeInsetsDirectional.symmetric(
         horizontal: t.space(small ? 1 : 4),
         vertical: t.space(2),
@@ -174,6 +178,98 @@ class Look {
       child: fit ? FittedBox(fit: BoxFit.scaleDown, child: words) : words,
     );
   }
+
+  /// Carved choices: each of [options] a slab, the [chosen] ones sunk.
+  /// [keyOf] keys each slab by its value.
+  Widget choices<T>(
+    List<(T, String)> options,
+    bool Function(T) chosen,
+    ValueChanged<T> onPick, {
+    Key Function(T)? keyOf,
+  }) => Wrap(
+    spacing: t.space(2),
+    runSpacing: t.space(2),
+    children: [
+      for (final (v, label) in options)
+        slab(
+          label,
+          () => onPick(v),
+          key: keyOf?.call(v),
+          small: true,
+          sunk: chosen(v),
+        ),
+    ],
+  );
+
+  /// A switch: [label] on a slab, sunk while [on].
+  Widget toggle(String label, bool on, VoidCallback onTap, {Key? key}) =>
+      slab(label, onTap, key: key, small: true, sunk: on, toggle: true);
+
+  /// A recess to type into, [label] above it.
+  Widget field(
+    String label,
+    String initial,
+    ValueChanged<String> onChanged, {
+    Key? key,
+    bool number = false,
+  }) => ClayField(
+    key: key,
+    label: label,
+    initial: initial,
+    onChanged: onChanged,
+    number: number,
+    style: style(t.body, initial),
+    labelStyle: style(t.secondary, label, color: muted),
+    // On the shade only ink reads (MizanPalette.ink).
+    fill: shade,
+    edge: muted,
+    focus: focus,
+    radius: t.radius,
+  );
+
+  /// A wheel of [count] values named [name], [label] writing each.
+  Widget wheel({
+    required int count,
+    required int value,
+    required String Function(int) label,
+    required ValueChanged<int> onChanged,
+    required String name,
+    Key? key,
+  }) => ClayWheel(
+    key: key,
+    count: count,
+    value: value,
+    label: label,
+    onChanged: onChanged,
+    name: name,
+    style: style(t.body, label(value), weight: FontWeight.w600),
+    recess: shade,
+    edge: muted,
+    radius: t.radius,
+  );
+
+  /// A clock time on two wheels, [digits] writing each number.
+  Widget clock(
+    int hour,
+    int minute,
+    void Function(int hour, int minute) onChanged, {
+    required String hourName,
+    required String minuteName,
+    required String Function(String) digits,
+    Key? key,
+  }) => ClockWheels(
+    key: key,
+    hour: hour,
+    minute: minute,
+    onChanged: onChanged,
+    hourName: hourName,
+    minuteName: minuteName,
+    digits: digits,
+    style: style(t.body, '00', weight: FontWeight.w600),
+    recess: shade,
+    edge: muted,
+    radius: t.radius,
+  );
 
   /// A quiet link: underlined words, a full-height touch target.
   Widget link(String label, VoidCallback onTap, {Key? key, TypeStep? step}) =>

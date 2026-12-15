@@ -92,6 +92,18 @@ class SettingsRepository {
       ? _put('themeMode', mode)
       : throw ArgumentError.value(mode, 'mode');
 
+  /// The prayers the user already keeps (onboarding): the only "After
+  /// [prayer]" anchors suggested for a habit (spec §6.7). Default: all five.
+  Future<Set<PrayerId>> keptPrayers() => _read(
+    'keptPrayers',
+    PrayerId.values.toSet(),
+    (j) => {for (final n in j as List) PrayerId.values.byName(n as String)},
+  );
+  Future<void> saveKeptPrayers(Set<PrayerId> p) => _put('keptPrayers', [
+    for (final x in PrayerId.values)
+      if (p.contains(x)) x.name,
+  ]);
+
   Future<bool> haptics() => _read('haptics', true, (j) => j as bool);
   Future<void> saveHaptics(bool v) => _put('haptics', v);
 

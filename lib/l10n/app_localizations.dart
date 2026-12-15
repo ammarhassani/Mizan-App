@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// A unit's name for count of it; a unit the user typed shows as written.
   ///
   /// In en, this message translates to:
-  /// **'{unit, select, pages{{count, plural, =1{page} other{pages}}} verses{{count, plural, =1{verse} other{verses}}} rakahs{{count, plural, =1{rak\'ah} other{rak\'ahs}}} sessions{{count, plural, =1{session} other{sessions}}} prayers{{count, plural, =1{prayer} other{prayers}}} fasts{{count, plural, =1{fast} other{fasts}}} visits{{count, plural, =1{visit} other{visits}}} steps{{count, plural, =1{step} other{steps}}} nights{{count, plural, =1{night} other{nights}}} meals{{count, plural, =1{meal} other{meals}}} L{{count, plural, =1{L} other{L}}} ml{ml} mg{mg} other{{unit}}}'**
+  /// **'{unit, select, pages{{count, plural, =1{page} other{pages}}} verses{{count, plural, =1{verse} other{verses}}} rakahs{{count, plural, =1{rak\'ah} other{rak\'ahs}}} sessions{{count, plural, =1{session} other{sessions}}} prayers{{count, plural, =1{prayer} other{prayers}}} fasts{{count, plural, =1{fast} other{fasts}}} visits{{count, plural, =1{visit} other{visits}}} steps{{count, plural, =1{step} other{steps}}} nights{{count, plural, =1{night} other{nights}}} meals{{count, plural, =1{meal} other{meals}}} L{{count, plural, =1{L} other{L}}} ml{ml} mg{mg} g{g} IU{IU} mcg{mcg} tablet{{count, plural, =1{tablet} other{tablets}}} capsule{{count, plural, =1{capsule} other{capsules}}} sachet{{count, plural, =1{sachet} other{sachets}}} pill{{count, plural, =1{pill} other{pills}}} drop{{count, plural, =1{drop} other{drops}}} puff{{count, plural, =1{puff} other{puffs}}} injection{{count, plural, =1{injection} other{injections}}} other{{unit}}}'**
   String unitName(num count, String unit);
 
   /// The khatma card once the user chose to keep their own floor this Ramadan.
@@ -805,6 +805,606 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This item has a later change scheduled'**
   String get laterChange;
+
+  /// Item editor, first step: choose a kind.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you adding?'**
+  String get editorKindTitle;
+
+  /// Item editor: the intake kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Intake: medicine, supplements, water'**
+  String get kindIntake;
+
+  /// Item editor: the habit kind.
+  ///
+  /// In en, this message translates to:
+  /// **'A habit I am growing'**
+  String get kindHabit;
+
+  /// Item editor: the task kind.
+  ///
+  /// In en, this message translates to:
+  /// **'A task to get done'**
+  String get kindTask;
+
+  /// Item editor: the name step.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it called?'**
+  String get editorNameTitle;
+
+  /// Item editor: label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// Item editor: above the presets.
+  ///
+  /// In en, this message translates to:
+  /// **'Or start from one of these'**
+  String get orPickOne;
+
+  /// Item editor: the name is empty. Quiet, never an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name'**
+  String get nameNeeded;
+
+  /// Item editor: on to the next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// Item editor: the owner's question, spec 6.1.2.
+  ///
+  /// In en, this message translates to:
+  /// **'Does this have a time?'**
+  String get hasTimeTitle;
+
+  /// Item editor: it has a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it has a time'**
+  String get hasTimeYes;
+
+  /// Item editor: anytime.
+  ///
+  /// In en, this message translates to:
+  /// **'No, any time'**
+  String get hasTimeNo;
+
+  /// Item editor: the anytime period step.
+  ///
+  /// In en, this message translates to:
+  /// **'When is it due?'**
+  String get anytimeTitle;
+
+  /// Anytime, due today.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time today'**
+  String get periodDay;
+
+  /// Anytime, due this week.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time this week'**
+  String get periodWeek;
+
+  /// Anytime, due this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time this month'**
+  String get periodMonth;
+
+  /// Item editor: the timing step.
+  ///
+  /// In en, this message translates to:
+  /// **'When?'**
+  String get timingTitle;
+
+  /// Item editor: one of several times in a day; n as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Time {n}'**
+  String timingNumber(String n);
+
+  /// Timing: a fixed time.
+  ///
+  /// In en, this message translates to:
+  /// **'At a time'**
+  String get modeFixed;
+
+  /// Timing: a window.
+  ///
+  /// In en, this message translates to:
+  /// **'Between two times'**
+  String get modeWindow;
+
+  /// Timing: after an anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'After an event'**
+  String get modeAfter;
+
+  /// A time given on the clock.
+  ///
+  /// In en, this message translates to:
+  /// **'A clock time'**
+  String get refClock;
+
+  /// A time given from an anchor (a prayer, sunrise, a commitment).
+  ///
+  /// In en, this message translates to:
+  /// **'Around an event'**
+  String get refEvent;
+
+  /// A window: its start.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get windowFrom;
+
+  /// A window: its end.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get windowUntil;
+
+  /// The hour wheel, to screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get hourName;
+
+  /// The minute wheel, to screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Minute'**
+  String get minuteName;
+
+  /// The offset from an anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'How long before or after'**
+  String get offsetName;
+
+  /// No offset from the anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'At the time'**
+  String get offsetNone;
+
+  /// Minutes before an anchor or an appointment; count picks the form, minutes is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{minutes} min before}}'**
+  String offsetBefore(int count, String minutes);
+
+  /// Minutes after an anchor; count picks the form, minutes is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{minutes} min after}}'**
+  String offsetAfter(int count, String minutes);
+
+  /// A fixed time: its length.
+  ///
+  /// In en, this message translates to:
+  /// **'How long it lasts'**
+  String get durationName;
+
+  /// A fixed time with no length.
+  ///
+  /// In en, this message translates to:
+  /// **'No set length'**
+  String get durationNone;
+
+  /// A length in minutes; count picks the form, minutes is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{minutes} min}}'**
+  String minutesLong(int count, String minutes);
+
+  /// After an event: add its deadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time to be done by'**
+  String get endTimeAdd;
+
+  /// After an event: its deadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Done by'**
+  String get endTimeLabel;
+
+  /// After an event: remove its deadline.
+  ///
+  /// In en, this message translates to:
+  /// **'No time to be done by'**
+  String get endTimeNone;
+
+  /// Another time in the same day (a dose at 08:00 and 20:00).
+  ///
+  /// In en, this message translates to:
+  /// **'Add another time'**
+  String get addTiming;
+
+  /// Removes one of several times.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this time'**
+  String get removeTiming;
+
+  /// An anchor: a prayer's window ends.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} ends'**
+  String anchorPrayerEnds(String prayer);
+
+  /// An anchor, after an event: sunrise.
+  ///
+  /// In en, this message translates to:
+  /// **'After sunrise'**
+  String get afterSunrise;
+
+  /// An anchor: a commitment starts.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} starts'**
+  String anchorStarts(String name);
+
+  /// An anchor: a commitment ends.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ends'**
+  String anchorEnds(String name);
+
+  /// An anchor: another item is logged done.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is done'**
+  String anchorDone(String name);
+
+  /// A voluntary-worship habit timed in a disliked time (Bukhari 586, Muslim 831). A note; saving is never blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is one in which voluntary prayer is disliked'**
+  String get dislikedNote;
+
+  /// The nearest allowed time, offered.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {time} instead'**
+  String useTimeInstead(String time);
+
+  /// Item editor: the repeat step.
+  ///
+  /// In en, this message translates to:
+  /// **'How often?'**
+  String get repeatTitle;
+
+  /// Repeat: once.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get repeatOnce;
+
+  /// Repeat: daily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get repeatDaily;
+
+  /// Repeat: chosen weekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'On chosen days'**
+  String get repeatWeekdays;
+
+  /// Repeat: X times per week or month.
+  ///
+  /// In en, this message translates to:
+  /// **'A number of times'**
+  String get repeatTimesPer;
+
+  /// Repeat: every N days.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few days'**
+  String get repeatEveryN;
+
+  /// Repeat: a Gregorian day of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly, on a date'**
+  String get repeatMonthly;
+
+  /// Repeat: a Hijri day of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly, on a Hijri date'**
+  String get repeatHijri;
+
+  /// Repeat: linked to another item.
+  ///
+  /// In en, this message translates to:
+  /// **'On days another item happens'**
+  String get repeatLinked;
+
+  /// How many times; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{n} time} other{{n} times}}'**
+  String timesCount(int count, String n);
+
+  /// Times per week.
+  ///
+  /// In en, this message translates to:
+  /// **'A week'**
+  String get perWeek;
+
+  /// Times per month.
+  ///
+  /// In en, this message translates to:
+  /// **'A month'**
+  String get perMonth;
+
+  /// Every N days; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {n} days}}'**
+  String everyNDays(int count, String n);
+
+  /// A day of the month; day as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String dayOfMonth(String day);
+
+  /// Linked repeat: the other item.
+  ///
+  /// In en, this message translates to:
+  /// **'Which item?'**
+  String get whichItem;
+
+  /// The start date.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get startsOn;
+
+  /// A one-off: its day.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get onDay;
+
+  /// No end date.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get endNone;
+
+  /// An end date.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on a date'**
+  String get endOn;
+
+  /// Item editor: the last step, its kind fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get detailsTitle;
+
+  /// Amount type: tick.
+  ///
+  /// In en, this message translates to:
+  /// **'Just a tick'**
+  String get amountTick;
+
+  /// Amount type: count.
+  ///
+  /// In en, this message translates to:
+  /// **'A count'**
+  String get amountCount;
+
+  /// Amount type: measure (ml, g, mg).
+  ///
+  /// In en, this message translates to:
+  /// **'An amount'**
+  String get amountMeasure;
+
+  /// The unit field.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get unitLabel;
+
+  /// A preset's unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted in {unit}'**
+  String unitIs(String unit);
+
+  /// Intake: an optional target per day.
+  ///
+  /// In en, this message translates to:
+  /// **'Target a day (optional)'**
+  String get targetLabel;
+
+  /// Intake: quick-add amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick adds, separated by commas'**
+  String get quickAddsLabel;
+
+  /// Intake: the Critical switch (medicine rules).
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get critical;
+
+  /// Under the Critical switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine rules: its own reminder and clear answers'**
+  String get criticalHint;
+
+  /// Critical intake: off by default (red line 4).
+  ///
+  /// In en, this message translates to:
+  /// **'Show the name on the lock screen'**
+  String get lockScreenName;
+
+  /// Habit class.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of habit?'**
+  String get habitClassTitle;
+
+  /// Habit class: worship-voluntary.
+  ///
+  /// In en, this message translates to:
+  /// **'Worship'**
+  String get classWorship;
+
+  /// Habit class: life.
+  ///
+  /// In en, this message translates to:
+  /// **'Life'**
+  String get classLife;
+
+  /// Habit: the floor, the smallest size that counts the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get floorTitle;
+
+  /// Worship habit: a night wird (Muslim 747).
+  ///
+  /// In en, this message translates to:
+  /// **'Night wird'**
+  String get nightWird;
+
+  /// Under the night wird switch.
+  ///
+  /// In en, this message translates to:
+  /// **'It can be made up the next morning, until Dhuhr'**
+  String get nightWirdHint;
+
+  /// Task: notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesLabel;
+
+  /// Task: location text.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get placeLabel;
+
+  /// Task: no deadline.
+  ///
+  /// In en, this message translates to:
+  /// **'No deadline'**
+  String get deadlineNone;
+
+  /// Task: a deadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Done by a date'**
+  String get deadlineOn;
+
+  /// Task: the lead-time reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get reminderTitle;
+
+  /// Task: no reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get reminderNone;
+
+  /// Hours before; count picks the form, hours is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{hours} hour before} other{{hours} hours before}}'**
+  String hoursBefore(int count, String hours);
+
+  /// A day before.
+  ///
+  /// In en, this message translates to:
+  /// **'A day before'**
+  String get dayBefore;
+
+  /// Items allowed during a commitment (spec 6.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Can come up during'**
+  String get allowedDuringTitle;
+
+  /// Turns an intake or a recurring task into a habit, keeping its history.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this a habit'**
+  String get makeHabit;
+
+  /// Notifications were not allowed. One quiet line; the item is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Reminders are off for now; you can turn them on in Settings.'**
+  String get remindersOff;
+
+  /// Validation: no timing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time, or choose any time'**
+  String get errNoTimes;
+
+  /// Validation: measure without unit.
+  ///
+  /// In en, this message translates to:
+  /// **'An amount needs a unit'**
+  String get errUnit;
+
+  /// Validation: target <= 0.
+  ///
+  /// In en, this message translates to:
+  /// **'The target must be more than zero'**
+  String get errTarget;
+
+  /// Validation: no weekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one day'**
+  String get errWeekdays;
+
+  /// Validation: no Hijri day.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Hijri day'**
+  String get errHijriDays;
+
+  /// Validation: once date before start.
+  ///
+  /// In en, this message translates to:
+  /// **'That day is before the start'**
+  String get errOnceDate;
+
+  /// Validation or saving failed for another reason. Quiet.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be saved yet'**
+  String get errCannotSave;
 }
 
 class _AppLocalizationsDelegate

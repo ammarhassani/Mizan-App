@@ -506,7 +506,70 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'لتران',
       one: 'لتر',
     );
-    String _temp11 = intl.Intl.selectLogic(unit, {
+    String _temp11 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قرص',
+      many: 'قرصًا',
+      few: 'أقراص',
+      two: 'قرصان',
+      one: 'قرص',
+    );
+    String _temp12 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كبسولة',
+      many: 'كبسولة',
+      few: 'كبسولات',
+      two: 'كبسولتان',
+      one: 'كبسولة',
+    );
+    String _temp13 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كيس',
+      many: 'كيسًا',
+      few: 'أكياس',
+      two: 'كيسان',
+      one: 'كيس',
+    );
+    String _temp14 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حبة',
+      many: 'حبة',
+      few: 'حبات',
+      two: 'حبتان',
+      one: 'حبة',
+    );
+    String _temp15 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قطرة',
+      many: 'قطرة',
+      few: 'قطرات',
+      two: 'قطرتان',
+      one: 'قطرة',
+    );
+    String _temp16 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بخة',
+      many: 'بخة',
+      few: 'بخات',
+      two: 'بختان',
+      one: 'بخة',
+    );
+    String _temp17 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حقنة',
+      many: 'حقنة',
+      few: 'حقن',
+      two: 'حقنتان',
+      one: 'حقنة',
+    );
+    String _temp18 = intl.Intl.selectLogic(unit, {
       'pages': '$_temp0',
       'verses': '$_temp1',
       'rakahs': '$_temp2',
@@ -520,9 +583,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'L': '$_temp10',
       'ml': 'مل',
       'mg': 'ملغ',
+      'g': 'غ',
+      'IU': 'وحدة دولية',
+      'mcg': 'مكغ',
+      'tablet': '$_temp11',
+      'capsule': '$_temp12',
+      'sachet': '$_temp13',
+      'pill': '$_temp14',
+      'drop': '$_temp15',
+      'puff': '$_temp16',
+      'injection': '$_temp17',
       'other': '$unit',
     });
-    return '$_temp11';
+    return '$_temp18';
   }
 
   @override
@@ -676,4 +749,387 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get laterChange => 'لهذا العنصر تغيير مجدول في يوم لاحق';
+
+  @override
+  String get editorKindTitle => 'ماذا تريد أن تضيف؟';
+
+  @override
+  String get kindIntake => 'ما تتناوله: دواء أو مكمّل أو ماء';
+
+  @override
+  String get kindHabit => 'عادة أبنيها';
+
+  @override
+  String get kindTask => 'مهمة أنجزها';
+
+  @override
+  String get editorNameTitle => 'ما اسمه؟';
+
+  @override
+  String get nameLabel => 'الاسم';
+
+  @override
+  String get orPickOne => 'أو ابدأ بواحد من هذه';
+
+  @override
+  String get nameNeeded => 'اكتب له اسمًا';
+
+  @override
+  String get next => 'التالي';
+
+  @override
+  String get hasTimeTitle => 'هل له وقت محدد؟';
+
+  @override
+  String get hasTimeYes => 'نعم، له وقت';
+
+  @override
+  String get hasTimeNo => 'لا، في أي وقت';
+
+  @override
+  String get anytimeTitle => 'متى يُستحق؟';
+
+  @override
+  String get periodDay => 'في أي وقت من اليوم';
+
+  @override
+  String get periodWeek => 'في أي وقت من الأسبوع';
+
+  @override
+  String get periodMonth => 'في أي وقت من الشهر';
+
+  @override
+  String get timingTitle => 'متى؟';
+
+  @override
+  String timingNumber(String n) {
+    return 'الوقت $n';
+  }
+
+  @override
+  String get modeFixed => 'في وقت محدد';
+
+  @override
+  String get modeWindow => 'بين وقتين';
+
+  @override
+  String get modeAfter => 'بعد حدث';
+
+  @override
+  String get refClock => 'ساعة محددة';
+
+  @override
+  String get refEvent => 'حول حدث';
+
+  @override
+  String get windowFrom => 'من';
+
+  @override
+  String get windowUntil => 'حتى';
+
+  @override
+  String get hourName => 'الساعة';
+
+  @override
+  String get minuteName => 'الدقيقة';
+
+  @override
+  String get offsetName => 'كم قبله أو بعده';
+
+  @override
+  String get offsetNone => 'في وقته';
+
+  @override
+  String offsetBefore(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبله بـ$minutes دقيقة',
+      many: 'قبله بـ$minutes دقيقة',
+      few: 'قبله بـ$minutes دقائق',
+      two: 'قبله بدقيقتين',
+      one: 'قبله بدقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offsetAfter(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بعده بـ$minutes دقيقة',
+      many: 'بعده بـ$minutes دقيقة',
+      few: 'بعده بـ$minutes دقائق',
+      two: 'بعده بدقيقتين',
+      one: 'بعده بدقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get durationName => 'مدته';
+
+  @override
+  String get durationNone => 'بلا مدة محددة';
+
+  @override
+  String minutesLong(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get endTimeAdd => 'أضف وقتًا يُنجز قبله';
+
+  @override
+  String get endTimeLabel => 'يُنجز قبل';
+
+  @override
+  String get endTimeNone => 'بلا وقت ينتهي إليه';
+
+  @override
+  String get addTiming => 'أضف وقتًا آخر';
+
+  @override
+  String get removeTiming => 'احذف هذا الوقت';
+
+  @override
+  String anchorPrayerEnds(String prayer) {
+    return 'انتهاء وقت $prayer';
+  }
+
+  @override
+  String get afterSunrise => 'بعد الشروق';
+
+  @override
+  String anchorStarts(String name) {
+    return 'بداية $name';
+  }
+
+  @override
+  String anchorEnds(String name) {
+    return 'نهاية $name';
+  }
+
+  @override
+  String anchorDone(String name) {
+    return 'إتمام $name';
+  }
+
+  @override
+  String get dislikedNote => 'هذا وقت تُكره فيه صلاة التطوع';
+
+  @override
+  String useTimeInstead(String time) {
+    return 'استخدم $time بدلًا منه';
+  }
+
+  @override
+  String get repeatTitle => 'كم مرة؟';
+
+  @override
+  String get repeatOnce => 'مرة واحدة';
+
+  @override
+  String get repeatDaily => 'كل يوم';
+
+  @override
+  String get repeatWeekdays => 'في أيام أختارها';
+
+  @override
+  String get repeatTimesPer => 'عددًا من المرات';
+
+  @override
+  String get repeatEveryN => 'كل بضعة أيام';
+
+  @override
+  String get repeatMonthly => 'شهريًا في تاريخ';
+
+  @override
+  String get repeatHijri => 'شهريًا في تاريخ هجري';
+
+  @override
+  String get repeatLinked => 'في أيام عنصر آخر';
+
+  @override
+  String timesCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n مرة',
+      many: '$n مرة',
+      few: '$n مرات',
+      two: 'مرتان',
+      one: 'مرة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get perWeek => 'في الأسبوع';
+
+  @override
+  String get perMonth => 'في الشهر';
+
+  @override
+  String everyNDays(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كل $n يوم',
+      many: 'كل $n يومًا',
+      few: 'كل $n أيام',
+      two: 'كل يومين',
+      one: 'كل يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayOfMonth(String day) {
+    return 'اليوم $day';
+  }
+
+  @override
+  String get whichItem => 'أي عنصر؟';
+
+  @override
+  String get startsOn => 'يبدأ';
+
+  @override
+  String get onDay => 'في يوم';
+
+  @override
+  String get endNone => 'بلا تاريخ انتهاء';
+
+  @override
+  String get endOn => 'ينتهي في تاريخ';
+
+  @override
+  String get detailsTitle => 'التفاصيل';
+
+  @override
+  String get amountTick => 'علامة فقط';
+
+  @override
+  String get amountCount => 'عدد';
+
+  @override
+  String get amountMeasure => 'كمية';
+
+  @override
+  String get unitLabel => 'الوحدة';
+
+  @override
+  String unitIs(String unit) {
+    return 'يُحسب بـ$unit';
+  }
+
+  @override
+  String get targetLabel => 'الهدف في اليوم (اختياري)';
+
+  @override
+  String get quickAddsLabel => 'إضافات سريعة، تفصل بينها فواصل';
+
+  @override
+  String get critical => 'حرج';
+
+  @override
+  String get criticalHint => 'قواعد الدواء: تذكير خاص به وإجابات واضحة';
+
+  @override
+  String get lockScreenName => 'أظهر الاسم على شاشة القفل';
+
+  @override
+  String get habitClassTitle => 'ما نوع العادة؟';
+
+  @override
+  String get classWorship => 'عبادة';
+
+  @override
+  String get classLife => 'حياة';
+
+  @override
+  String get floorTitle => 'ابدأ بـ';
+
+  @override
+  String get nightWird => 'ورد ليلي';
+
+  @override
+  String get nightWirdHint => 'يُقضى في الصباح التالي حتى الظهر';
+
+  @override
+  String get notesLabel => 'ملاحظات';
+
+  @override
+  String get placeLabel => 'المكان';
+
+  @override
+  String get deadlineNone => 'بلا موعد نهائي';
+
+  @override
+  String get deadlineOn => 'يُنجز قبل تاريخ';
+
+  @override
+  String get reminderTitle => 'ذكّرني';
+
+  @override
+  String get reminderNone => 'بلا تذكير';
+
+  @override
+  String hoursBefore(int count, String hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبله بـ$hours ساعة',
+      many: 'قبله بـ$hours ساعة',
+      few: 'قبله بـ$hours ساعات',
+      two: 'قبله بساعتين',
+      one: 'قبله بساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dayBefore => 'قبله بيوم';
+
+  @override
+  String get allowedDuringTitle => 'يمكن أن يظهر أثناء';
+
+  @override
+  String get makeHabit => 'اجعله عادة';
+
+  @override
+  String get remindersOff =>
+      'حُفظ. التذكيرات متوقفة الآن، ويمكنك تشغيلها من الإعدادات.';
+
+  @override
+  String get errNoTimes => 'أضف وقتًا، أو اختر في أي وقت';
+
+  @override
+  String get errUnit => 'الكمية تحتاج إلى وحدة';
+
+  @override
+  String get errTarget => 'يجب أن يكون الهدف أكثر من صفر';
+
+  @override
+  String get errWeekdays => 'اختر يومًا واحدًا على الأقل';
+
+  @override
+  String get errHijriDays => 'اختر يومًا هجريًا';
+
+  @override
+  String get errOnceDate => 'هذا اليوم قبل البداية';
+
+  @override
+  String get errCannotSave => 'لا يمكن حفظه بعد';
 }

@@ -11,6 +11,7 @@ class Tap extends StatefulWidget {
     required this.builder,
     this.radius = 4,
     this.selected,
+    this.toggle = false,
   });
   final VoidCallback onTap;
   final Color focus;
@@ -18,6 +19,9 @@ class Tap extends StatefulWidget {
 
   /// For a choice: whether it is the one chosen (told to screen readers).
   final bool? selected;
+
+  /// [selected] is a switch's state, on or off, not one choice of several.
+  final bool toggle;
   final Widget Function(BuildContext context, bool pressed) builder;
 
   @override
@@ -34,8 +38,9 @@ class _TapState extends State<Tap> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    selected: widget.selected,
-    inMutuallyExclusiveGroup: widget.selected != null,
+    selected: widget.toggle ? null : widget.selected,
+    toggled: widget.toggle ? widget.selected : null,
+    inMutuallyExclusiveGroup: !widget.toggle && widget.selected != null,
     child: FocusableActionDetector(
       mouseCursor: SystemMouseCursors.click,
       onShowFocusHighlight: (v) => setState(() => _ring = v),
@@ -83,6 +88,7 @@ class Slab extends StatelessWidget {
       vertical: 10,
     ),
     this.sunk,
+    this.toggle = false,
   });
   final VoidCallback onTap;
   final Widget child;
@@ -93,6 +99,9 @@ class Slab extends StatelessWidget {
   /// Null for an action; true or false for a choice, chosen or not.
   final bool? sunk;
 
+  /// [sunk] is on or off, a switch (see [Tap.toggle]).
+  final bool toggle;
+
   static const _lip = 3.0, _side = 1.5;
 
   @override
@@ -101,6 +110,7 @@ class Slab extends StatelessWidget {
     focus: focus,
     radius: radius,
     selected: sunk,
+    toggle: toggle,
     builder: (context, pressed) {
       final down = pressed || (sunk ?? false);
       final lip = down ? _side : _lip;

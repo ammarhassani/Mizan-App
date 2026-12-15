@@ -443,7 +443,49 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'L',
       one: 'L',
     );
-    String _temp11 = intl.Intl.selectLogic(unit, {
+    String _temp11 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tablets',
+      one: 'tablet',
+    );
+    String _temp12 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'capsules',
+      one: 'capsule',
+    );
+    String _temp13 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sachets',
+      one: 'sachet',
+    );
+    String _temp14 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pills',
+      one: 'pill',
+    );
+    String _temp15 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'drops',
+      one: 'drop',
+    );
+    String _temp16 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'puffs',
+      one: 'puff',
+    );
+    String _temp17 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'injections',
+      one: 'injection',
+    );
+    String _temp18 = intl.Intl.selectLogic(unit, {
       'pages': '$_temp0',
       'verses': '$_temp1',
       'rakahs': '$_temp2',
@@ -457,9 +499,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'L': '$_temp10',
       'ml': 'ml',
       'mg': 'mg',
+      'g': 'g',
+      'IU': 'IU',
+      'mcg': 'mcg',
+      'tablet': '$_temp11',
+      'capsule': '$_temp12',
+      'sachet': '$_temp13',
+      'pill': '$_temp14',
+      'drop': '$_temp15',
+      'puff': '$_temp16',
+      'injection': '$_temp17',
       'other': '$unit',
     });
-    return '$_temp11';
+    return '$_temp18';
   }
 
   @override
@@ -610,4 +662,368 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get laterChange => 'This item has a later change scheduled';
+
+  @override
+  String get editorKindTitle => 'What are you adding?';
+
+  @override
+  String get kindIntake => 'Intake: medicine, supplements, water';
+
+  @override
+  String get kindHabit => 'A habit I am growing';
+
+  @override
+  String get kindTask => 'A task to get done';
+
+  @override
+  String get editorNameTitle => 'What is it called?';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get orPickOne => 'Or start from one of these';
+
+  @override
+  String get nameNeeded => 'Give it a name';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get hasTimeTitle => 'Does this have a time?';
+
+  @override
+  String get hasTimeYes => 'Yes, it has a time';
+
+  @override
+  String get hasTimeNo => 'No, any time';
+
+  @override
+  String get anytimeTitle => 'When is it due?';
+
+  @override
+  String get periodDay => 'Any time today';
+
+  @override
+  String get periodWeek => 'Any time this week';
+
+  @override
+  String get periodMonth => 'Any time this month';
+
+  @override
+  String get timingTitle => 'When?';
+
+  @override
+  String timingNumber(String n) {
+    return 'Time $n';
+  }
+
+  @override
+  String get modeFixed => 'At a time';
+
+  @override
+  String get modeWindow => 'Between two times';
+
+  @override
+  String get modeAfter => 'After an event';
+
+  @override
+  String get refClock => 'A clock time';
+
+  @override
+  String get refEvent => 'Around an event';
+
+  @override
+  String get windowFrom => 'From';
+
+  @override
+  String get windowUntil => 'Until';
+
+  @override
+  String get hourName => 'Hour';
+
+  @override
+  String get minuteName => 'Minute';
+
+  @override
+  String get offsetName => 'How long before or after';
+
+  @override
+  String get offsetNone => 'At the time';
+
+  @override
+  String offsetBefore(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes min before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offsetAfter(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes min after',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get durationName => 'How long it lasts';
+
+  @override
+  String get durationNone => 'No set length';
+
+  @override
+  String minutesLong(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get endTimeAdd => 'Add a time to be done by';
+
+  @override
+  String get endTimeLabel => 'Done by';
+
+  @override
+  String get endTimeNone => 'No time to be done by';
+
+  @override
+  String get addTiming => 'Add another time';
+
+  @override
+  String get removeTiming => 'Remove this time';
+
+  @override
+  String anchorPrayerEnds(String prayer) {
+    return '$prayer ends';
+  }
+
+  @override
+  String get afterSunrise => 'After sunrise';
+
+  @override
+  String anchorStarts(String name) {
+    return '$name starts';
+  }
+
+  @override
+  String anchorEnds(String name) {
+    return '$name ends';
+  }
+
+  @override
+  String anchorDone(String name) {
+    return '$name is done';
+  }
+
+  @override
+  String get dislikedNote =>
+      'This time is one in which voluntary prayer is disliked';
+
+  @override
+  String useTimeInstead(String time) {
+    return 'Use $time instead';
+  }
+
+  @override
+  String get repeatTitle => 'How often?';
+
+  @override
+  String get repeatOnce => 'Once';
+
+  @override
+  String get repeatDaily => 'Every day';
+
+  @override
+  String get repeatWeekdays => 'On chosen days';
+
+  @override
+  String get repeatTimesPer => 'A number of times';
+
+  @override
+  String get repeatEveryN => 'Every few days';
+
+  @override
+  String get repeatMonthly => 'Monthly, on a date';
+
+  @override
+  String get repeatHijri => 'Monthly, on a Hijri date';
+
+  @override
+  String get repeatLinked => 'On days another item happens';
+
+  @override
+  String timesCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n times',
+      one: '$n time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get perWeek => 'A week';
+
+  @override
+  String get perMonth => 'A month';
+
+  @override
+  String everyNDays(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $n days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayOfMonth(String day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get whichItem => 'Which item?';
+
+  @override
+  String get startsOn => 'Starts';
+
+  @override
+  String get onDay => 'On';
+
+  @override
+  String get endNone => 'No end date';
+
+  @override
+  String get endOn => 'Ends on a date';
+
+  @override
+  String get detailsTitle => 'Details';
+
+  @override
+  String get amountTick => 'Just a tick';
+
+  @override
+  String get amountCount => 'A count';
+
+  @override
+  String get amountMeasure => 'An amount';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String unitIs(String unit) {
+    return 'Counted in $unit';
+  }
+
+  @override
+  String get targetLabel => 'Target a day (optional)';
+
+  @override
+  String get quickAddsLabel => 'Quick adds, separated by commas';
+
+  @override
+  String get critical => 'Critical';
+
+  @override
+  String get criticalHint =>
+      'Medicine rules: its own reminder and clear answers';
+
+  @override
+  String get lockScreenName => 'Show the name on the lock screen';
+
+  @override
+  String get habitClassTitle => 'What kind of habit?';
+
+  @override
+  String get classWorship => 'Worship';
+
+  @override
+  String get classLife => 'Life';
+
+  @override
+  String get floorTitle => 'Start with';
+
+  @override
+  String get nightWird => 'Night wird';
+
+  @override
+  String get nightWirdHint => 'It can be made up the next morning, until Dhuhr';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get placeLabel => 'Place';
+
+  @override
+  String get deadlineNone => 'No deadline';
+
+  @override
+  String get deadlineOn => 'Done by a date';
+
+  @override
+  String get reminderTitle => 'Remind me';
+
+  @override
+  String get reminderNone => 'No reminder';
+
+  @override
+  String hoursBefore(int count, String hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$hours hours before',
+      one: '$hours hour before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dayBefore => 'A day before';
+
+  @override
+  String get allowedDuringTitle => 'Can come up during';
+
+  @override
+  String get makeHabit => 'Make this a habit';
+
+  @override
+  String get remindersOff =>
+      'Saved. Reminders are off for now; you can turn them on in Settings.';
+
+  @override
+  String get errNoTimes => 'Add a time, or choose any time';
+
+  @override
+  String get errUnit => 'An amount needs a unit';
+
+  @override
+  String get errTarget => 'The target must be more than zero';
+
+  @override
+  String get errWeekdays => 'Choose at least one day';
+
+  @override
+  String get errHijriDays => 'Choose a Hijri day';
+
+  @override
+  String get errOnceDate => 'That day is before the start';
+
+  @override
+  String get errCannotSave => 'This can\'t be saved yet';
 }
