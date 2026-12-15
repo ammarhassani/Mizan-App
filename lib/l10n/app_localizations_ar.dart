@@ -1790,6 +1790,85 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsMuhasabah => 'تذكير هادئ بعد العشاء لمراجعة اليوم';
 
   @override
+  String get settingsData => 'بياناتك';
+
+  @override
+  String get dataPrivacy =>
+      'كل شيء يبقى على هذا الهاتف. بعد الاستيراد تبقى البيانات السابقة محفوظة حتى تحذف الكل.';
+
+  @override
+  String get dataExportJson => 'تصدير كل شيء (JSON)';
+
+  @override
+  String get dataExportCsv => 'تصدير السجلّ (CSV)';
+
+  @override
+  String get dataExportFailed => 'تعذّر التصدير. لم يُشارَك شيء.';
+
+  @override
+  String get dataImport => 'استيراد نسخة احتياطية';
+
+  @override
+  String get dataImportExplain =>
+      'الاستيراد يستبدل كل ما على هذا الهاتف بالنسخة الاحتياطية التي تختارها.';
+
+  @override
+  String get dataReplace => 'استبدال';
+
+  @override
+  String get dataRestored => 'تمّت الاستعادة';
+
+  @override
+  String get importUnreadable => 'تعذّرت قراءة هذا الملف. لم يتغيّر شيء.';
+
+  @override
+  String get importWrongFormat =>
+      'هذا الملف ليس نسخة احتياطية من ميزان. لم يتغيّر شيء.';
+
+  @override
+  String get importUnsupportedVersion =>
+      'هذه النسخة من إصدار لميزان لا يقرؤه هذا الإصدار. لم يتغيّر شيء.';
+
+  @override
+  String get importInvalidItem =>
+      'تعذّرت قراءة أحد العناصر في هذه النسخة. لم يتغيّر شيء.';
+
+  @override
+  String get importInvalidEvent =>
+      'تعذّرت قراءة أحد قيود السجلّ في هذه النسخة. لم يتغيّر شيء.';
+
+  @override
+  String get importInvalidData =>
+      'تعذّرت قراءة جزء من هذه النسخة أو حفظه. لم يتغيّر شيء.';
+
+  @override
+  String get importSwapFailed =>
+      'تعذّر وضع النسخة في مكانها. بياناتك كما كانت.';
+
+  @override
+  String get importSwapFailedRecoverable =>
+      'تعذّر وضع النسخة في مكانها. بياناتك محفوظة: أغلق ميزان وافتحه من جديد لتعود.';
+
+  @override
+  String get dataDeleteAll => 'حذف الكل';
+
+  @override
+  String get dataDeleteExplain =>
+      'سيُحذف كل ما يحفظه ميزان على هذا الهاتف: عناصرك وسجلّك وإعداداتك، والبيانات المحفوظة من قبل الاستيراد، وأي ملفات مُصدَّرة.';
+
+  @override
+  String get dataContinue => 'متابعة';
+
+  @override
+  String get dataDeleteFinal => 'لا يمكن التراجع عن هذا. سيبدأ ميزان من جديد.';
+
+  @override
+  String get dataDeleteEverything => 'حذف كل شيء';
+
+  @override
+  String get dataDeleteFailed => 'تعذّر حذف كل شيء. حاول مرة أخرى.';
+
+  @override
   String get asrTitle => 'بداية وقت العصر';
 
   @override

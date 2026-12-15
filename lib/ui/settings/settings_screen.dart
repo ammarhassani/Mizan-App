@@ -13,6 +13,7 @@ import '../../design/route.dart';
 import '../../design/tokens.dart';
 import '../axioms/axiom_list.dart';
 import '../wall.dart';
+import 'data_screen.dart';
 import 'notification_settings.dart';
 import 'prayer_settings.dart';
 
@@ -20,6 +21,7 @@ const reviewPrayerKey = ValueKey('settings-review');
 const prayerRowKey = ValueKey('settings-prayer');
 const notificationsRowKey = ValueKey('settings-notifications');
 const commitmentsRowKey = ValueKey('settings-commitments');
+const dataRowKey = ValueKey('settings-data');
 const hapticsKey = ValueKey('settings-haptics');
 const calmKey = ValueKey('settings-calm');
 const wellbeingKey = ValueKey('settings-wellbeing');
@@ -136,6 +138,12 @@ class SettingsScreen extends ConsumerWidget {
           l.menuCommitments,
           () => go((_) => const AxiomList()),
           key: commitmentsRowKey,
+        ),
+        look.row(
+          Glyph.menu,
+          l.settingsData,
+          () => go((_) => const DataScreen()),
+          key: dataRowKey,
         ),
         ...section(
           look,

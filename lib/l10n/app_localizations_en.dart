@@ -1654,6 +1654,88 @@ class AppLocalizationsEn extends AppLocalizations {
       'A quiet reminder after Isha to look back on the day';
 
   @override
+  String get settingsData => 'Your data';
+
+  @override
+  String get dataPrivacy =>
+      'Everything stays on this phone. After an import, the previous data is kept until you delete all.';
+
+  @override
+  String get dataExportJson => 'Export everything (JSON)';
+
+  @override
+  String get dataExportCsv => 'Export history (CSV)';
+
+  @override
+  String get dataExportFailed =>
+      'The export could not be made. Nothing was shared.';
+
+  @override
+  String get dataImport => 'Import a backup';
+
+  @override
+  String get dataImportExplain =>
+      'An import replaces everything on this phone with the backup you choose.';
+
+  @override
+  String get dataReplace => 'Replace';
+
+  @override
+  String get dataRestored => 'Restored';
+
+  @override
+  String get importUnreadable =>
+      'This file could not be read. Nothing was changed.';
+
+  @override
+  String get importWrongFormat =>
+      'This file is not a Mizan backup. Nothing was changed.';
+
+  @override
+  String get importUnsupportedVersion =>
+      'This backup is from a version of Mizan this one cannot read. Nothing was changed.';
+
+  @override
+  String get importInvalidItem =>
+      'An item in this backup could not be read. Nothing was changed.';
+
+  @override
+  String get importInvalidEvent =>
+      'An entry in this backup\'s history could not be read. Nothing was changed.';
+
+  @override
+  String get importInvalidData =>
+      'Part of this backup could not be read or saved. Nothing was changed.';
+
+  @override
+  String get importSwapFailed =>
+      'The backup could not be put in place. Your data is as it was.';
+
+  @override
+  String get importSwapFailedRecoverable =>
+      'The backup could not be put in place. Your data is safe: close Mizan and open it again to get it back.';
+
+  @override
+  String get dataDeleteAll => 'Delete all';
+
+  @override
+  String get dataDeleteExplain =>
+      'This deletes everything Mizan keeps on this phone: your items, history and settings, the data kept from before an import, and any exports.';
+
+  @override
+  String get dataContinue => 'Continue';
+
+  @override
+  String get dataDeleteFinal =>
+      'This cannot be undone. Mizan starts again from the beginning.';
+
+  @override
+  String get dataDeleteEverything => 'Delete everything';
+
+  @override
+  String get dataDeleteFailed => 'Not everything could be deleted. Try again.';
+
+  @override
   String get asrTitle => 'When Asr starts';
 
   @override

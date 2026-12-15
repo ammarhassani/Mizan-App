@@ -2264,6 +2264,144 @@ abstract class AppLocalizations {
   /// **'A quiet reminder after Isha to look back on the day'**
   String get settingsMuhasabah;
 
+  /// Settings row and the data screen's title (spec 6.13, 6.17).
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get settingsData;
+
+  /// Data screen: the privacy line (plan 02 carry). True: an import keeps the replaced database beside the new one until delete all.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything stays on this phone. After an import, the previous data is kept until you delete all.'**
+  String get dataPrivacy;
+
+  /// Data screen action: the full JSON backup, handed to the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Export everything (JSON)'**
+  String get dataExportJson;
+
+  /// Data screen action: the event history as CSV, handed to the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Export history (CSV)'**
+  String get dataExportCsv;
+
+  /// Data screen: an export or the share sheet failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The export could not be made. Nothing was shared.'**
+  String get dataExportFailed;
+
+  /// Data screen action: restore from a Mizan JSON backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a backup'**
+  String get dataImport;
+
+  /// Asked before the file picker opens: an import is a full replace, never a merge.
+  ///
+  /// In en, this message translates to:
+  /// **'An import replaces everything on this phone with the backup you choose.'**
+  String get dataImportExplain;
+
+  /// Confirms the import; the picker opens next.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get dataReplace;
+
+  /// Data screen: the import succeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get dataRestored;
+
+  /// Import error unreadable: not a readable JSON file.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read. Nothing was changed.'**
+  String get importUnreadable;
+
+  /// Import error wrongFormat: JSON, but not a Mizan backup.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Mizan backup. Nothing was changed.'**
+  String get importWrongFormat;
+
+  /// Import error unsupportedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a version of Mizan this one cannot read. Nothing was changed.'**
+  String get importUnsupportedVersion;
+
+  /// Import error invalidItem.
+  ///
+  /// In en, this message translates to:
+  /// **'An item in this backup could not be read. Nothing was changed.'**
+  String get importInvalidItem;
+
+  /// Import error invalidEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'An entry in this backup\'s history could not be read. Nothing was changed.'**
+  String get importInvalidEvent;
+
+  /// Import error invalidData: anything else in the file that does not fit, and any I/O failure (reading the pick, writing the new database).
+  ///
+  /// In en, this message translates to:
+  /// **'Part of this backup could not be read or saved. Nothing was changed.'**
+  String get importInvalidData;
+
+  /// Import error swapFailed: the files could not be swapped; the old data was kept.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be put in place. Your data is as it was.'**
+  String get importSwapFailed;
+
+  /// Import error swapFailedRecoverable: the swap failed half-way; the next launch restores the old data.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be put in place. Your data is safe: close Mizan and open it again to get it back.'**
+  String get importSwapFailedRecoverable;
+
+  /// Data screen action: delete everything; asks twice.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get dataDeleteAll;
+
+  /// Delete all, first ask: what goes.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes everything Mizan keeps on this phone: your items, history and settings, the data kept from before an import, and any exports.'**
+  String get dataDeleteExplain;
+
+  /// Delete all, first ask: on to the second.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get dataContinue;
+
+  /// Delete all, second ask; the app returns to onboarding afterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. Mizan starts again from the beginning.'**
+  String get dataDeleteFinal;
+
+  /// Delete all, second ask: the final action, on a plain slab (never red).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything'**
+  String get dataDeleteEverything;
+
+  /// Delete all failed part-way.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything could be deleted. Try again.'**
+  String get dataDeleteFailed;
+
   /// Prayer settings: the Asr method.
   ///
   /// In en, this message translates to:
