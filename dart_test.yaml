@@ -1,0 +1,5 @@
+# Screenshots for review, not checks: run them with
+#   flutter test --tags golden --run-skipped --update-goldens
+tags:
+  golden:
+    skip: "goldens: flutter test --tags golden --run-skipped"
