@@ -41,8 +41,8 @@ const _answered = {
 };
 
 /// [ctx]'s day as of [now]. [DayReview.done]: each prayer, item and season
-/// card completed that day (`done`, `taken`, `madeUp`, or a habit's credit),
-/// in the order logged. [DayReview.open]: prayers whose whole time ended
+/// card completed that day (`done`, `taken`, `madeUp`; a habit only once
+/// credited, so not a share of its timings), in the order logged. [DayReview.open]: prayers whose whole time ended
 /// unlogged (none when prayers are not logged), then timed items whose
 /// window ended unanswered, by start. Never open: a skipped item, a counted
 /// habit, a graduated or covered one, a season card. A prayer hidden by a
@@ -56,6 +56,12 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   bool credited(ItemHistory h) => creditedOn(h, day, events, clock);
   bool hidden(PrayerId p) =>
       coverageForPrayer(p, day, periods, clock) == Coverage.hidden;
+  // A habit is done once credited for the day (a share of its timings is
+  // not), never on a log alone.
+  bool uncredited(ItemRef r) {
+    final h = r.type == RefType.item ? ctx.items[r.id] : null;
+    return h?.at(day)?.kind == ItemKind.habit && !credited(h!);
+  }
 
   // A prayer log counts for its own day: a make-up logged later for this
   // day's prayer counts here, one logged today for a missed day does not.
@@ -70,6 +76,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
       if (forDay(e) &&
           e.ref.type != RefType.none &&
           _completed.contains(e.kind) &&
+          !uncredited(e.ref) &&
           !(e.ref.type == RefType.prayer &&
               hidden(PrayerId.values.byName(e.ref.id))))
         e.ref,

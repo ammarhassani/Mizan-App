@@ -143,6 +143,52 @@ void main() {
     expect([for (final c in r.open) c.ref.key], ['item:stretch', 'item:walk']);
   });
 
+  test('a habit with two timings: open only until both are done, then '
+      'done only', () {
+    final twice =
+        item(
+          'dhikr',
+          ItemKind.habit,
+          const WindowTiming(ClockRef(7, 0), ClockRef(8, 0)),
+        ).copyWith(
+          timings: const [
+            WindowTiming(ClockRef(7, 0), ClockRef(8, 0)),
+            WindowTiming(ClockRef(16, 0), ClockRef(17, 0)),
+          ],
+        );
+    const ref = ItemRef.item('dhikr');
+    LogEvent did(int i, tz.TZDateTime at) => clock.stamp(
+      id: 'e${n++}',
+      at: at,
+      ref: ref,
+      kind: EventKind.done,
+      occurrenceKey: occurrenceKey(ref, d, i),
+    );
+    DayReview of(List<LogEvent> events) => dayReview(
+      DayContext(
+        clock: clock,
+        mizanDay: d,
+        items: {
+          'dhikr': ItemHistory('dhikr', [ItemRevision(twice.startDate, twice)]),
+        },
+        events: EffectiveEvents(events),
+        seasons: pack,
+      ),
+      t(22),
+    );
+    List<String> habit(DayReview r) => [
+      for (final c in r.open)
+        if (c.ref == ref) c.occurrenceKey,
+    ];
+    final first = did(0, t(7, 30));
+    var r = of([first]);
+    expect(r.done, isEmpty);
+    expect(habit(r), [occurrenceKey(ref, d, 1)]);
+    r = of([first, did(1, t(16, 30))]);
+    expect(r.done, [ref]);
+    expect(habit(r), isEmpty);
+  });
+
   test('a prayer logged before Excused began that day is in neither', () {
     final r = review([
       ev(t(5, 30), ItemRef.prayer(PrayerId.fajr), EventKind.done),
