@@ -8,6 +8,7 @@ import '../../../app/ui_providers.dart';
 import '../../../design/clay/slab.dart';
 import '../../../design/look.dart';
 import '../../../design/tokens.dart';
+import '../../habits/habit_screen.dart' show pathOf, rungTitle;
 import 'card_input.dart';
 
 /// A timed habit: its timing, its real deadline, where it stands on its
@@ -21,7 +22,8 @@ class HabitCard extends ConsumerWidget {
     final look = Look.of(context);
     final CardInput(:item, :ctx, :card) = input;
     final e = ref.watch(enrollmentsProvider).value?[item.id];
-    final def = ref.watch(contentProvider).value?.paths[e?.pathId];
+    final content = ref.watch(contentProvider).value;
+    final def = content == null ? null : pathOf(content, e, item);
     String? step;
     if (e != null && def != null && item.mode != ItemMode.noNumbers) {
       final at = pathProgress(
@@ -35,7 +37,7 @@ class HabitCard extends ConsumerWidget {
       final rung = def.rungs[at.rungIndex];
       final of = rung.steps.length;
       final n = (at.stepIndex + 1).clamp(1, of);
-      final title = context.pick(rung.title);
+      final title = rungTitle(context, def, rung, content!.copy);
       step = title.isEmpty
           ? context.n(context.l10n.factStepReached(n, of))
           : context.l10n.pathStep(title, context.n(n), context.n(of));

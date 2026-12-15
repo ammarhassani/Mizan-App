@@ -10,6 +10,7 @@ import '../../app/l10n_ext.dart';
 import '../../design/clay/edges.dart';
 import '../../design/look.dart';
 import '../../design/tokens.dart';
+import '../habits/habit_screen.dart' show pathOf, rungTitle;
 
 const momentKey = ValueKey('moment');
 
@@ -133,12 +134,13 @@ Moment? momentFor(
     habit = true;
     worship |= item!.habitClass == HabitClass.worshipVoluntary;
     back |= _gap(h, ctx, before);
-    final en = enrolled[h.id], path = content.paths[en?.pathId];
+    // The path as on that day's revision (a custom one is generated).
+    final en = enrolled[h.id], path = pathOf(content, en, item);
     fact ??= factWords(
       context,
       rewardFactFor(e, item: h, ctx: after, path: path, enrollment: en),
       path,
-      content.copy.facts,
+      content.copy,
     );
   }
   if (inList && !habit && reached.isEmpty) return null;
@@ -206,24 +208,27 @@ bool _gap(ItemHistory h, DayContext ctx, EffectiveEvents before) {
 }
 
 /// [f] in the words of plan 05's fact copy: `{rung}` is the rung's title on
-/// [path], every other argument a number in the user's digits. Null with
-/// no fact, no words for it, or a rung without a title.
+/// [path] (a custom path's from [copy]), every other argument a number in
+/// the user's digits. Null with no fact, no words for it, or a rung without
+/// a title.
 String? factWords(
   BuildContext context,
   RewardFact? f,
   PathDef? path,
-  Map<String, Map<String, String>> facts,
+  CopyPack copy,
 ) {
-  final template = facts[f?.templateId];
+  final template = copy.facts[f?.templateId];
   if (f == null || template == null) return null;
   var s = context.pick(template);
   for (final MapEntry(:key, :value) in f.args.entries) {
-    final word = key == 'rung'
-        ? context.pick(
-            path?.rungs.where((r) => r.id == value).firstOrNull?.title ??
-                const {},
-          )
-        : context.n(value);
+    final rung = key == 'rung'
+        ? path?.rungs.where((r) => r.id == value).firstOrNull
+        : null;
+    final word = key != 'rung'
+        ? context.n(value)
+        : rung == null
+        ? ''
+        : rungTitle(context, path!, rung, copy);
     if (word.isEmpty) return null;
     s = s.replaceAll('{$key}', word);
   }

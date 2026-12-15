@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/data/repos/enrollment_repository.dart';
 import 'package:mizan/data/repos/item_repository.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
@@ -16,6 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../axioms/axiom_test.dart' hide main;
 import '../editor/item_editor_test.dart' show save, toSave, typeName;
 import '../now/now_screen_test.dart' hide main;
+import '../now/reward_test.dart' show act, fact, inMoment;
 
 final en = lookupAppLocalizations(const Locale('en'));
 final ar = lookupAppLocalizations(const Locale('ar'));
@@ -115,6 +117,23 @@ Map<String, PathEnrollment> steadyOnPath() => {
     h: all[id]!,
   );
 }
+
+/// A daily yes/no life habit after Asr, on the path generated for it
+/// (rungs of 8, 12, … days a month).
+Item stretch() => makeItem('stretch', 'Stretch', ItemKind.habit, const [
+  AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),
+]);
+Map<String, PathEnrollment> stretchOnPath({
+  CivilDate startedOn = const CivilDate(2026, 12, 1),
+}) => {
+  'stretch': PathEnrollment(
+    itemId: 'stretch',
+    pathId: kCustomPath,
+    contentVersion: 1,
+    floor: 1,
+    startedOn: startedOn,
+  ),
+};
 
 void main() {
   setUpAll(loadContentAndFonts);
@@ -570,6 +589,53 @@ void main() {
       expect(find.textContaining('Ready for'), findsNothing);
     });
 
+    testAxiom('never past a Sunnah ceiling (red line 8)', (tester) async {
+      final q = content.paths['quran_wird']!;
+      final capped = PathDef(
+        id: q.id,
+        version: q.version,
+        habitClass: q.habitClass,
+        unit: q.unit,
+        floors: q.floors,
+        rungs: q.rungs,
+        ceilings: const PathCeilings(maxDailyAmount: 1),
+        title: q.title,
+        references: q.references,
+        tags: q.tags,
+      );
+      await pump(
+        tester,
+        at(8, 5),
+        items: [steadyQuran],
+        events: daily('quran', steadySince, day, amount: 1),
+        enrollments: steadyOnPath(),
+        bundle: ContentBundle(
+          seasons: content.seasons,
+          paths: {...content.paths, q.id: capped},
+          presets: content.presets,
+          copy: content.copy,
+        ),
+      );
+      await open(tester, const HabitScreen('quran'));
+      expect(find.byKey(graduateKey), findsOneWidget); // otherwise eligible
+      expect(find.byKey(stepUpKey), findsNothing);
+      expect(find.textContaining('Ready for'), findsNothing);
+    });
+
+    testAxiom('kept without numbers: no offer of a size', (tester) async {
+      await pump(
+        tester,
+        at(8, 5),
+        items: [steadyQuran.copyWith(mode: ItemMode.noNumbers)],
+        events: daily('quran', steadySince, day, amount: 1),
+        enrollments: steadyOnPath(),
+      );
+      await open(tester, const HabitScreen('quran'));
+      expect(find.byKey(stepUpKey), findsNothing);
+      expect(find.textContaining('Ready for'), findsNothing);
+      expect(find.textContaining('2 pages'), findsNothing);
+    });
+
     testAxiom('declined, it is gone for 14 days', (tester) async {
       Future<void> at14(int days, {required bool shown}) async {
         final today = day.addDays(days);
@@ -740,6 +806,76 @@ void main() {
       );
       expect(find.text('Eid al-Fitr'), findsOneWidget);
       expect(find.text('Choose a habit to keep'), findsNothing);
+    });
+
+    testAxiom('a habit whose floor cannot be written on it is not offered', (
+      tester,
+    ) async {
+      // A bare yes/no custom habit has no size to keep it at: offering it
+      // would leave the item and its enrollment disagreeing.
+      await pump(
+        tester,
+        eid,
+        items: [stretch()],
+        events: [
+          on(2, 15, 'stretch'),
+          prayed(
+            PrayerId.dhuhr,
+            at(11, 55, y: 2027, mo: 3, d: 9),
+            on: clock.mizanDayOf(eid),
+          ),
+        ],
+        enrollments: stretchOnPath(),
+      );
+      expect(find.text('Eid al-Fitr'), findsOneWidget);
+      expect(find.text('Choose a habit to keep'), findsNothing);
+    });
+  });
+
+  group('a custom path on Now', () {
+    /// Asr prayed; Stretch done every day from [first] December to the
+    /// 13th.
+    List<LogEvent> since(int first) => [
+      for (var d = first; d <= 13; d++)
+        ev(
+          at(16, 0, d: d),
+          item('stretch'),
+          EventKind.done,
+          key: key(item('stretch'), 0, CivilDate(2026, 12, d)),
+        ),
+      prayed(PrayerId.asr, at(14, 50)),
+    ];
+
+    testAxiom('its card shows the rung and step from the copy', (tester) async {
+      await pump(
+        tester,
+        at(16, 5),
+        items: [stretch()],
+        events: since(12),
+        enrollments: stretchOnPath(),
+        bundle: noSeasons,
+      );
+      expect(find.text('Stretch'), findsOneWidget);
+      // Two of eight days this month: the first step (2) reached.
+      expect(find.text('8 days a month, step 2 of 4'), findsOneWidget);
+    });
+
+    testAxiom("its completion gets the path's fact, the rung named from "
+        'the copy', (tester) async {
+      await pump(
+        tester,
+        at(16, 5),
+        items: [stretch()],
+        events: since(7),
+        enrollments: stretchOnPath(startedOn: const CivilDate(2026, 12, 7)),
+        bundle: noSeasons,
+      );
+      await act(tester, find.widgetWithText(Slab, 'Done'));
+      // The eighth day this month completes the first rung.
+      expect(
+        inMoment(find.text(fact('rungDone', {'rung': '8 days a month'}))),
+        findsOneWidget,
+      );
     });
   });
 }

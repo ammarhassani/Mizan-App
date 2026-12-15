@@ -125,9 +125,11 @@ class _HabitLibraryState extends ConsumerState<HabitLibrary> {
 }
 
 /// Habits kept in this Hijri year's Ramadan (credited on a day of it) that
-/// a path can hold: the one they are on, or the one they were made from.
-/// Empty: the Eid card offers nothing (spec §6.11).
-List<(ItemHistory, PathDef)> taperChoices(
+/// a path can hold: the one they are on, or the one they were made from;
+/// each with [item], itself at the path's smallest floor. One that floor
+/// cannot be written on is not offered, so a habit and its enrollment never
+/// disagree. Empty: the Eid card offers nothing (spec §6.11).
+List<({ItemHistory h, PathDef def, Item item})> taperChoices(
   DayContext ctx,
   ContentBundle content,
   Map<String, PathEnrollment> enrolled,
@@ -142,13 +144,15 @@ List<(ItemHistory, PathDef)> taperChoices(
         if (pathOf(content, enrolled[h.id], i) ??
                 content.paths[i.details['pathId']]
             case final def?)
-          if (creditedDays(
-            h,
-            ctx.events,
-            clock,
-          ).any((d) => d.compareTo(from) >= 0 && d.compareTo(eid) < 0))
-            (h, def),
-  ]..sort((a, b) => a.$1.latest.name.compareTo(b.$1.latest.name));
+          if (atFloor(i, def.floors.first, content.presets, pathId: def.id)
+              case final kept?)
+            if (creditedDays(
+              h,
+              ctx.events,
+              clock,
+            ).any((d) => d.compareTo(from) >= 0 && d.compareTo(eid) < 0))
+              (h: h, def: def, item: kept),
+  ]..sort((a, b) => a.h.latest.name.compareTo(b.h.latest.name));
 }
 
 /// The Eid taper (spec §6.11): one habit kept in Ramadan, kept on at its
@@ -165,25 +169,21 @@ class _EidTaperScreenState extends ConsumerState<EidTaperScreen> {
   var _busy = false;
 
   Future<void> _keep(
-    ItemHistory h,
-    PathDef def,
-    ContentBundle content,
+    ({ItemHistory h, PathDef def, Item item}) c,
     PathEnrollment? e,
     DayContext ctx,
   ) async {
     if (_busy) return;
     _busy = true;
-    final floor = def.floors.first;
+    final h = c.h;
     try {
       await keepAtFloor(
         ref,
         h: h,
-        item:
-            atFloor(h.latest, floor, content.presets, pathId: def.id) ??
-            h.latest,
-        def: def,
+        item: c.item,
+        def: c.def,
         e: e,
-        floor: floor,
+        floor: c.def.floors.first,
         ctx: ctx,
       );
     } catch (err) {
@@ -205,7 +205,7 @@ class _EidTaperScreenState extends ConsumerState<EidTaperScreen> {
       return WallScreen(children: [head]);
     }
     final choices = taperChoices(view.ctx, content, enrolled);
-    final picked = choices.where((c) => c.$1.id == _picked).firstOrNull;
+    final picked = choices.where((c) => c.h.id == _picked).firstOrNull;
     return WallScreen(
       children: [
         head,
@@ -213,15 +213,15 @@ class _EidTaperScreenState extends ConsumerState<EidTaperScreen> {
         look.text(l.taperHint, t.body, color: look.muted),
         look.gap(5),
         look.choices(
-          [for (final (h, _) in choices) (h.id, h.latest.name)],
+          [for (final c in choices) (c.h.id, c.h.latest.name)],
           (id) => id == _picked,
           (id) => setState(() => _picked = id),
         ),
-        if (picked case (final h, final def)) ...[
+        if (picked != null) ...[
           look.gap(6),
           look.slab(
             l.taperKeep,
-            () => _keep(h, def, content, enrolled[h.id], view.ctx),
+            () => _keep(picked, enrolled[picked.h.id], view.ctx),
             key: taperKeepKey,
             accent: true,
           ),

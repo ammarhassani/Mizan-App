@@ -302,13 +302,17 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
 
     final e = enrolled[h.id];
     final def = pathOf(content, e, item);
-    // The quiet offer: eligible, not declined in the last 14 days, and a
-    // floor the habit can take. Never applied without the tap (red line 8).
+    // The quiet offer: eligible, not declined in the last 14 days, within
+    // the Sunnah ceilings, and a floor the habit can take; a size is a
+    // number, so none while kept without numbers. Never applied without the
+    // tap (red line 8).
+    final numbers = item.mode != ItemMode.noNumbers;
     Item? up;
     double? next;
-    if (def != null && e != null) {
+    if (def != null && e != null && numbers) {
       next = def.floors
           .where((f) => f > currentFloor(e, ctx.events))
+          .where(def.ceilings.allows)
           .firstOrNull;
       final no = declines[h.id];
       if (next != null &&
@@ -335,7 +339,6 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
             quranInExcused: s.quranInExcused,
           ),
         );
-    final numbers = item.mode != ItemMode.noNumbers;
 
     Widget line(String v, {bool quiet = false}) => look.text(
       v,
