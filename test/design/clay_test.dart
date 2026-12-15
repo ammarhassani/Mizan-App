@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/design/clay/carved_squares.dart';
 import 'package:mizan/design/clay/opening.dart';
 import 'package:mizan/design/clay/slab.dart';
+import 'package:mizan/design/clay/wheel.dart' show kWheelOffOpacity;
 import 'package:mizan/design/look.dart';
 import 'package:mizan/design/route.dart';
 import 'package:mizan/design/sky.dart';
@@ -45,6 +46,16 @@ void main() {
         }
       }
       await loader.load();
+    }
+  });
+
+  test("a wheel's values off the middle hold 3:1 on the wall, both themes "
+      '(M7)', () {
+    final t = MizanTokens.defaults();
+    for (final b in Brightness.values) {
+      final p = t.palette(b);
+      final faint = Color.lerp(p.wall, p.ink, kWheelOffOpacity)!;
+      expect(contrast(faint, p.wall), greaterThanOrEqualTo(3), reason: b.name);
     }
   });
 

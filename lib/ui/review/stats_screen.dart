@@ -198,8 +198,9 @@ class StatsScreen extends ConsumerWidget {
         ),
         look.gap(1),
       ],
-      // Runs are private, and Calm mode keeps them out of sight.
-      if (!calm) quiet(l.runLongest(span(c.longestRun))),
+      // Runs are private, and Calm mode keeps them out of sight; a run of
+      // none would read as one broken (red line 6).
+      if (!calm && c.longestRun > 0) quiet(l.runLongest(span(c.longestRun))),
       if (def != null && e != null)
         for (final w in rungWords(context, def, e, h, ctx, content.copy))
           quiet(w),

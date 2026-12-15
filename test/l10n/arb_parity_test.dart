@@ -18,6 +18,14 @@ void main() {
     expect(_keys(en).difference(_keys(ar)), isEmpty);
   });
 
+  test('every import error that changes nothing says so, in both '
+      'languages (M3)', () {
+    for (final k in _keys(en).where((k) => k.startsWith('import'))) {
+      if (!(en[k] as String).endsWith('Nothing was changed.')) continue;
+      expect(ar[k] as String, endsWith('لم يتغيّر شيء.'), reason: k);
+    }
+  });
+
   test('every Arabic message carries a native-arabic review marker', () {
     for (final k in _keys(ar)) {
       final meta = ar['@$k'] as Map<String, dynamic>?;

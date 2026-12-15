@@ -513,6 +513,14 @@ void main() {
       expect(h.at(day.addDays(-1))!.archived, isFalse);
     });
 
+    testAxiom('a run of none is not shown (M1)', (tester) async {
+      await pump(tester, at(8, 5));
+      await open(tester, const HabitScreen('gym'));
+      expect(find.textContaining('of the last'), findsOneWidget);
+      expect(find.textContaining('Current run'), findsNothing);
+      expect(find.textContaining('Longest run'), findsNothing);
+    });
+
     testAxiom('Calm mode hides the runs', (tester) async {
       await pump(tester, at(8, 5));
       await open(tester, const HabitScreen('quran'));

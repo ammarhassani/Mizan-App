@@ -444,6 +444,16 @@ void main() {
       },
     );
 
+    test('digest with only critical intake open: the title alone, never '
+        '"Up next (1): and 1 more" (M5)', () async {
+      await service([
+        anytime('insulin', 'Insulin', ItemKind.intake, crit: true),
+      ]).reschedule(from: t(0, 30));
+      final d = of(NotificationChannel.digest);
+      expect(d.title, '1 reminder');
+      expect(d.body, isNull);
+    });
+
     test('digest in Arabic with Arabic digits: the Arabic comma, every '
         'number Arabic-Indic', () async {
       await settings.saveLanguageCode('ar');

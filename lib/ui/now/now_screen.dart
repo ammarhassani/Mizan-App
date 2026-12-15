@@ -77,8 +77,10 @@ class _NowScreenState extends ConsumerState<NowScreen>
   late final AnimationController _moment;
   Moment? _shown;
 
-  /// The last habit fact, shown above the card until the next action.
+  /// The last habit fact, shown above the card until the next action; in
+  /// the language it was written in ([_factIn]).
   String? _fact;
+  Locale? _factIn;
 
   /// Today's list set aside ("Not now") until the next card; opened.
   var _listAside = false, _listOpen = false;
@@ -146,6 +148,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
     setState(() {
       _shown = m;
       _fact = m.fact;
+      _factIn = Localizations.localeOf(context);
     });
     _moment
       ..duration = context.tokens.reward
@@ -534,9 +537,10 @@ class _NowScreenState extends ConsumerState<NowScreen>
         .length;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    // Wrapping, never clipped: at 2x in Arabic a time must still show.
     Widget line(Key key, String text) => KeyedSubtree(
       key: key,
-      child: look.text(text, t.secondary, color: look.muted, maxLines: 1),
+      child: look.text(text, t.secondary, color: look.muted),
     );
 
     return ColoredBox(
@@ -585,7 +589,16 @@ class _NowScreenState extends ConsumerState<NowScreen>
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (_fact case final f? when !calm) ...[
+                                    // Never above an open prayer (red
+                                    // line 1).
+                                    if (_fact case final f?
+                                        when !calm &&
+                                            _factIn ==
+                                                Localizations.localeOf(
+                                                  context,
+                                                ) &&
+                                            deck.first.card?.level !=
+                                                Ladder.prayer) ...[
                                       KeyedSubtree(
                                         key: factKey,
                                         child: look.text(
@@ -599,8 +612,8 @@ class _NowScreenState extends ConsumerState<NowScreen>
                                     Expanded(
                                       child: AnimatedSwitcher(
                                         key: headKey,
-                                        // Reduce motion: a plain crossfade.
-                                        duration: reduce ? t.quick : t.standard,
+                                        // Reduce motion: none at all.
+                                        duration: t.motion(context, t.standard),
                                         layoutBuilder: (current, previous) =>
                                             Stack(
                                               fit: StackFit.expand,

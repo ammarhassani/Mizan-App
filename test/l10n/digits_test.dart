@@ -1,7 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/l10n_ext.dart' show amountText;
 import 'package:mizan/l10n/digits.dart';
 
 void main() {
+  test('an amount: at most two decimals, no float noise, no trailing '
+      'zeros (M8)', () {
+    expect(amountText(.1 + .2), '0.3');
+    expect(amountText(1.25), '1.25');
+    expect(amountText(2.0), '2');
+    expect(amountText(0.333333), '0.33');
+    expect(amountText(1.999), '2');
+    expect(amountText(3), '3');
+  });
+
   test('western to arabic-indic', () {
     expect(formatDigits('12:05', arabic: true), '١٢:٠٥');
   });

@@ -86,6 +86,21 @@ void main() {
     );
   });
 
+  testAxiom('a run of none is not shown: no "Longest run: 0" (M1)', (
+    tester,
+  ) async {
+    await pump(tester, at(22, 0));
+    await openStats(tester);
+    expect(
+      inSection(habitKey('gym'), find.textContaining('Longest run')),
+      findsNothing,
+    );
+    expect(
+      inSection(habitKey('quran'), find.textContaining('Longest run')),
+      findsOneWidget,
+    );
+  });
+
   testAxiom('Calm mode hides the runs', (tester) async {
     await pump(tester, at(22, 0));
     await openStats(tester);

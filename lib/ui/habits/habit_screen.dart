@@ -361,10 +361,13 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
             l.reservesLeft(c.reservesLeft, context.n(c.reservesLeft)),
             quiet: true,
           ),
-          // Runs are private, and Calm mode keeps them out of sight.
+          // Runs are private, and Calm mode keeps them out of sight; a run
+          // of none would read as one broken (red line 6).
           if (!prefs.calmMode) ...[
-            line(l.runNow(span(c.currentRun)), quiet: true),
-            line(l.runLongest(span(c.longestRun)), quiet: true),
+            if (c.currentRun > 0)
+              line(l.runNow(span(c.currentRun)), quiet: true),
+            if (c.longestRun > 0)
+              line(l.runLongest(span(c.longestRun)), quiet: true),
           ],
           if (def != null && e != null) ...[
             look.gap(5),

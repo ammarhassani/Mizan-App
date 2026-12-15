@@ -744,7 +744,7 @@
   "@importUnreadable": {"description": "Import error unreadable: not a readable JSON file.", "x-review": "native-arabic"},
   "importWrongFormat": "هذا الملف ليس نسخة احتياطية من ميزان. لم يتغيّر شيء.",
   "@importWrongFormat": {"description": "Import error wrongFormat: JSON, but not a Mizan backup.", "x-review": "native-arabic"},
-  "importUnsupportedVersion": "هذه النسخة من إصدار أحدث من ميزان، ولا يستطيع هذا الإصدار قراءتها.",
+  "importUnsupportedVersion": "هذه النسخة من إصدار أحدث من ميزان، ولا يستطيع هذا الإصدار قراءتها. لم يتغيّر شيء.",
   "@importUnsupportedVersion": {"description": "Import error unsupportedVersion.", "x-review": "native-arabic"},
   "importInvalidItem": "تعذّرت قراءة أحد العناصر في هذه النسخة. لم يتغيّر شيء.",
   "@importInvalidItem": {"description": "Import error invalidItem.", "x-review": "native-arabic"},

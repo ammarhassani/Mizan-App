@@ -89,15 +89,12 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
     final picked = pickedToday(ctx);
     _pending.removeAll(picked);
     final listed = {for (final e in entries) e.ref.id};
-    bool isDone(String id) => ctx.events
-        .forRef(ItemRef.item(id))
-        .any((e) => e.kind == EventKind.done);
     final open =
         [
           for (final h in ctx.items.values)
             if (isUntimedTask(h, day) &&
                 !listed.contains(h.id) &&
-                !isDone(h.id))
+                !taskDone(ctx, h))
               h.at(day)!,
         ]..sort((a, b) {
           final c = a.startDate.compareTo(b.startDate);

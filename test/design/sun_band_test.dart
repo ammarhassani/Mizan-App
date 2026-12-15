@@ -67,6 +67,21 @@ void main() {
     expect(chosen, [PrayerId.isha, PrayerId.fajr]);
   });
 
+  testWidgets("each name sits on the wall's plaster, so a leader passing "
+      'under it never crosses its letters (M4)', (tester) async {
+    await band(tester, {for (final p in PrayerId.values) p: p.name});
+    final wall = MizanTokens.defaults().light.wall;
+    for (final p in PrayerId.values) {
+      final boxes = tester.widgetList<ColoredBox>(
+        find.descendant(
+          of: find.byKey(tickKey(p)),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(boxes.map((b) => b.color), contains(wall), reason: p.name);
+    }
+  });
+
   testWidgets('right to left, the day starts at the right', (tester) async {
     final chosen = await band(tester, {
       PrayerId.fajr: 'الفجر',

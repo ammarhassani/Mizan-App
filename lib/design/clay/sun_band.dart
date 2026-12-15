@@ -160,14 +160,19 @@ class SunBand extends StatelessWidget {
                       onTap: () => onTick(p),
                       focus: look.focus,
                       radius: t.radius,
-                      builder: (_, down) => Center(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: style(
+                      // On the wall's plaster: a leader passing under a
+                      // name (Isha's under Maghrib's) never crosses it.
+                      builder: (_, down) => ColoredBox(
+                        color: look.wall,
+                        child: Center(
+                          child: Text(
                             name,
-                          ).copyWith(color: down ? look.muted : look.ink),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: style(
+                              name,
+                            ).copyWith(color: down ? look.muted : look.ink),
+                          ),
                         ),
                       ),
                     ),

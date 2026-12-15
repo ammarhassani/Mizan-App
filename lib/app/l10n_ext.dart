@@ -30,8 +30,8 @@ extension L10nX on BuildContext {
     '${t.minute.toString().padLeft(2, '0')}',
   );
 
-  /// An amount, whole numbers without a decimal point.
-  String qty(num v) => n(v == v.roundToDouble() ? '${v.round()}' : '$v');
+  /// An amount, as [amountText] writes it, in the user's digits.
+  String qty(num v) => n(amountText(v));
 
   /// [p]'s name, or Jumu'ah.
   String prayerName(PrayerId p, {bool jumuah = false}) =>
@@ -66,6 +66,15 @@ extension L10nX on BuildContext {
   /// [items] joined with the language's comma: «، » in Arabic.
   String joinList(List<String> items) =>
       joinWords(items, Localizations.localeOf(this).languageCode);
+}
+
+/// An amount to at most two decimals, without float noise (0.1 + 0.2 is
+/// "0.3") or trailing zeros; a whole number without a decimal point.
+String amountText(num v) {
+  final r = (v * 100).round() / 100;
+  return r == r.roundToDouble()
+      ? '${r.round()}'
+      : r.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
 }
 
 /// [items] joined with [languageCode]'s comma: «، » in Arabic.

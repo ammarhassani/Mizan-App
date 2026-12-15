@@ -1827,7 +1827,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get importUnsupportedVersion =>
-      'هذه النسخة من إصدار أحدث من ميزان، ولا يستطيع هذا الإصدار قراءتها.';
+      'هذه النسخة من إصدار أحدث من ميزان، ولا يستطيع هذا الإصدار قراءتها. لم يتغيّر شيء.';
 
   @override
   String get importInvalidItem =>

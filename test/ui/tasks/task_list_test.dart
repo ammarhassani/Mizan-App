@@ -105,6 +105,38 @@ void main() {
     expect(find.text('Wash the car'), findsNothing);
   });
 
+  testAxiom('a recurring errand done comes back on its next due day (M2)', (
+    tester,
+  ) async {
+    final plants = makeItem(
+      'plants',
+      'Water the plants',
+      ItemKind.task,
+      anytimeDay,
+      repeat: const WeekdaysRepeat({DateTime.monday}),
+    );
+    // Done last Monday: due again today, Monday.
+    await pump(
+      tester,
+      at(8, 5),
+      items: [...items(), plants],
+      events: [
+        ...seed(),
+        ev(
+          at(9, 0, d: 7),
+          item('plants'),
+          EventKind.done,
+          key: key(item('plants'), 0, const CivilDate(2026, 12, 7)),
+        ),
+      ],
+    );
+    await open(tester, const TaskListScreen());
+    expect(row('Water the plants'), findsOneWidget);
+    await press(tester, row('Water the plants'));
+    // Done today: gone until next Monday.
+    expect(row('Water the plants'), findsNothing);
+  });
+
   testAxiom('a quick second pick cannot make a fourth', (tester) async {
     final seeded = [
       ...seed(),

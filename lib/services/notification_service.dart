@@ -300,6 +300,9 @@ class NotificationService {
     final names = [
       for (final x in jsonDecode(n.args['names'] ?? '[]') as List) '$x',
     ];
+    // Every one open is a critical dose, never named: no list to give, so
+    // the title alone ("1 reminder"), never "Up next (1): and 1 more".
+    if (n.templateId == 'digest' && names.isEmpty) return null;
     final fill = {
       'name': n.args['name'] ?? '',
       'prayer': _prayerName(n.args['prayer'], l),

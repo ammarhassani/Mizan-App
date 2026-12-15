@@ -1,6 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+/// The values off a wheel's middle, faded to at least 3:1 on the wall in
+/// both themes (3.2:1 by day, 4.9:1 at night).
+const kWheelOffOpacity = .55;
+
 /// A wheel of [count] values, [label] naming each, the chosen one resting in
 /// a recess ([recess], outlined in [edge]) across its middle. Turned by a
 /// drag or a flick; the arrow keys step it. To a screen reader it is one
@@ -110,7 +114,7 @@ class _ClayWheelState extends State<ClayWheel> {
                   itemExtent: extent,
                   physics: const FixedExtentScrollPhysics(),
                   diameterRatio: 3,
-                  overAndUnderCenterOpacity: 0.45,
+                  overAndUnderCenterOpacity: kWheelOffOpacity,
                   onSelectedItemChanged: (i) {
                     _known = i;
                     w.onChanged(i);

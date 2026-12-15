@@ -108,6 +108,17 @@ void main() {
       expect(find.byKey(factKey), findsNothing);
     });
 
+    testNow('a language switch takes the fact line away, never left in '
+        'the old language (M11)', (tester) async {
+      await pump(tester, at(16, 5), events: gymNext(), bundle: noSeasons);
+      await act(tester, find.widgetWithText(Slab, 'Done'));
+      await settle(tester);
+      expect(find.byKey(factKey), findsOneWidget);
+      await setting(tester, (s) => s.saveLanguageCode('ar'));
+      expect(find.text('Gym'), findsNothing); // the wall moved on in Arabic
+      expect(find.byKey(factKey), findsNothing);
+    });
+
     testNow('a life habit: one fact from the fact copy, no Alhamdulillah', (
       tester,
     ) async {

@@ -6,7 +6,8 @@ import 'package:mizan/design/clay/wheel.dart';
 import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/habits/habit_screen.dart';
 import 'package:mizan/ui/menu_screen.dart';
-import 'package:mizan/ui/now/now_screen.dart' show momentumKey, nextKey, primaryKey;
+import 'package:mizan/ui/now/now_screen.dart'
+    show momentumKey, nextKey, primaryKey;
 import 'package:mizan/ui/now/status_line.dart';
 import 'package:mizan/ui/review/muhasabah_screen.dart';
 import 'package:mizan/ui/review/stats_screen.dart';

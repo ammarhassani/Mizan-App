@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -610,6 +611,21 @@ void main() {
       expect((await last(tester)).ref, prayer(PrayerId.dhuhr));
     });
 
+    testNow('reduce motion: the next card is on the wall at once (M6)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pump(tester, at(12, 0));
+      expect(
+        tester.widget<AnimatedSwitcher>(find.byKey(headKey)).duration,
+        Duration.zero,
+      );
+    });
+
     testNow('reduce motion: Prayed logs at once, no closing', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -1003,6 +1019,27 @@ void main() {
       expect(e.ref, item('qiyam'));
       expect(e.payload['targetMizanDay'], '2026-12-13');
       expect(line, findsNothing);
+    });
+
+    testNow('a fact line never sits above an open prayer (red line 1, '
+        'M10)', (tester) async {
+      await pump(
+        tester,
+        at(11, 45),
+        items: [
+          makeItem('walk', 'Walk', ItemKind.habit, const [
+            WindowTiming(ClockRef(11, 0), ClockRef(12, 30)),
+          ]),
+        ],
+        events: [prayed(PrayerId.fajr, at(5, 10))],
+        bundle: noSeasons,
+      );
+      await tap(tester, find.widgetWithText(Slab, 'Done'));
+      expect(find.byKey(factKey), findsOneWidget);
+      // Dhuhr comes in at 11:48, before any other action.
+      await moveTo(tester, at(11, 50));
+      expect(find.byType(PrayerOpening), findsOneWidget);
+      expect(find.byKey(factKey), findsNothing);
     });
   });
 
@@ -1420,6 +1457,28 @@ void main() {
   });
 
   group('the end, Then and momentum lines', () {
+    testNow('at 2x in Arabic the Then line wraps, never clipped (M9)', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        at(16, 5),
+        lang: 'ar',
+        scale: 2,
+        size: const Size(360, 640),
+      );
+      final line = find.descendant(
+        of: find.byKey(nextKey),
+        matching: find.byType(RichText),
+      );
+      await tester.ensureVisible(line);
+      expect(
+        tester.renderObject<RenderParagraph>(line).didExceedMaxLines,
+        isFalse,
+      );
+      expect(tester.widget<RichText>(line).maxLines, isNull);
+    });
+
     testNow('the end card: "Done until Dhuhr, 11:48", no Then line, '
         "Today's list count; it takes no swipe", (tester) async {
       await pump(
