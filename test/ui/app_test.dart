@@ -11,6 +11,7 @@ import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/app.dart';
+import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -183,7 +184,15 @@ void main() {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      expect(find.text('Coming in this build'), findsOneWidget, reason: label);
+      if (label == 'Whole day') {
+        expect(find.byType(DayScreen), findsOneWidget);
+      } else {
+        expect(
+          find.text('Coming in this build'),
+          findsOneWidget,
+          reason: label,
+        );
+      }
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       expect(find.byType(MenuScreen), findsOneWidget, reason: label);

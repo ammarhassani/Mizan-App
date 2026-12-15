@@ -31,31 +31,42 @@ class WallScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (ModalRoute.of(context)?.canPop ?? false)
-                Align(
+                const Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    label: context.l10n.back,
-                    child: Tap(
-                      onTap: () => Navigator.maybePop(context),
-                      focus: look.focus,
-                      radius: t.radius,
-                      builder: (context, down) => SizedBox.square(
-                        dimension: 48,
-                        child: Center(
-                          child: look.glyph(
-                            Glyph.back,
-                            size: 24,
-                            color: down ? look.muted : look.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: BackMark(),
                 )
               else
                 look.gap(7),
               ...children,
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The clay back mark: pops this screen.
+class BackMark extends StatelessWidget {
+  const BackMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return Semantics(
+      label: context.l10n.back,
+      child: Tap(
+        onTap: () => Navigator.maybePop(context),
+        focus: look.focus,
+        radius: look.t.radius,
+        builder: (context, down) => SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: look.glyph(
+              Glyph.back,
+              size: 24,
+              color: down ? look.muted : look.ink,
+            ),
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import '../design/clay/slab.dart';
 import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
+import 'day/day_screen.dart';
 import 'wall.dart';
 
 /// Every other place in the app, each a row on the wall with its carved
@@ -16,11 +17,11 @@ class MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final l = context.l10n;
-    // ponytail: R2 stubs; Tasks 6, 9, 10, 11, 15 and 13 swap in their screens.
+    // ponytail: R2 stubs; Tasks 9, 10, 11, 15 and 13 swap in their screens.
     Widget soon(BuildContext _) => const ComingSoon();
     final groups = [
       [
-        (Glyph.opening, l.menuWholeDay, soon),
+        (Glyph.opening, l.menuWholeDay, (_) => const DayScreen()),
         (Glyph.pennant, l.menuTasks, soon),
         (Glyph.frond, l.menuHabits, soon),
         (Glyph.tent, l.menuMyState, soon),

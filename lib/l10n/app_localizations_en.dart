@@ -525,4 +525,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wellbeingPressures => 'Pressuring me';
+
+  @override
+  String dayDate(String weekday, String day, String month) {
+    return '$weekday $day $month';
+  }
+
+  @override
+  String weekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Monday',
+      'tue': 'Tuesday',
+      'wed': 'Wednesday',
+      'thu': 'Thursday',
+      'fri': 'Friday',
+      'sat': 'Saturday',
+      'other': 'Sunday',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String monthName(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      'jan': 'January',
+      'feb': 'February',
+      'mar': 'March',
+      'apr': 'April',
+      'may': 'May',
+      'jun': 'June',
+      'jul': 'July',
+      'aug': 'August',
+      'sep': 'September',
+      'oct': 'October',
+      'nov': 'November',
+      'other': 'December',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get sunrise => 'Sunrise';
+
+  @override
+  String stillDay(String weekday) {
+    return 'Night, still $weekday';
+  }
+
+  @override
+  String get asrChosenEnds => 'Asr\'s chosen time ends';
+
+  @override
+  String get ishaChosenEnds => 'Isha\'s chosen time ends';
+
+  @override
+  String get now => 'Now';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get iPrayedIt => 'I prayed it';
+
+  @override
+  String get moveIt => 'Move';
+
+  @override
+  String get newTime => 'New time';
+
+  @override
+  String get justToday => 'Just today';
+
+  @override
+  String get fromNowOn => 'From now on';
+
+  @override
+  String get pickNewTime => 'Pick a new time';
+
+  @override
+  String get save => 'Save';
 }

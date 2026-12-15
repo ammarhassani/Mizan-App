@@ -500,7 +500,7 @@ abstract class AppLocalizations {
   /// **'After {name}'**
   String afterAnchor(String name);
 
-  /// An item's deadline, after its timing.
+  /// Where something ends: a time, or a prayer's name.
   ///
   /// In en, this message translates to:
   /// **'until {time}'**
@@ -697,6 +697,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pressuring me'**
   String get wellbeingPressures;
+
+  /// A day's date: weekday, day of the month (as written), month.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month}'**
+  String dayDate(String weekday, String day, String month);
+
+  /// A weekday's name, by its three-letter code (sun is other).
+  ///
+  /// In en, this message translates to:
+  /// **'{day, select, mon{Monday} tue{Tuesday} wed{Wednesday} thu{Thursday} fri{Friday} sat{Saturday} other{Sunday}}'**
+  String weekday(String day);
+
+  /// A Gregorian month's name, by its three-letter code (dec is other).
+  ///
+  /// In en, this message translates to:
+  /// **'{month, select, jan{January} feb{February} mar{March} apr{April} may{May} jun{June} jul{July} aug{August} sep{September} oct{October} nov{November} other{December}}'**
+  String monthName(String month);
+
+  /// Day view: the period from sunrise to Dhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise'**
+  String get sunrise;
+
+  /// Day view, after midnight: the Mizan day goes on until Fajr. Never 'the night of' the next day.
+  ///
+  /// In en, this message translates to:
+  /// **'Night, still {weekday}'**
+  String stillDay(String weekday);
+
+  /// Day view marker: a plain fact (fiqh D9); the prayer is still owed after it, never 'late'.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr\'s chosen time ends'**
+  String get asrChosenEnds;
+
+  /// Day view marker at midnight: a plain fact (fiqh D1); the prayer is still owed after it, never 'late'.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha\'s chosen time ends'**
+  String get ishaChosenEnds;
+
+  /// Screen-reader label of the day view's line at the current time.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get now;
+
+  /// Day view: shows the day before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// Day view: shows the day after.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// A prayer past its whole time with nothing logged: logs it as made up (Muslim 684). No verdict, no time.
+  ///
+  /// In en, this message translates to:
+  /// **'I prayed it'**
+  String get iPrayedIt;
+
+  /// Screen-reader hint of a long press on a habit in the day view: choose a new time.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveIt;
+
+  /// Screen-reader label of the sun dragged to choose a time.
+  ///
+  /// In en, this message translates to:
+  /// **'New time'**
+  String get newTime;
+
+  /// Moves one habit's time for today only.
+  ///
+  /// In en, this message translates to:
+  /// **'Just today'**
+  String get justToday;
+
+  /// Moves one habit's time from today on.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on'**
+  String get fromNowOn;
+
+  /// A one-off appointment whose time has passed: choose another day and time. No penalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a new time'**
+  String get pickNewTime;
+
+  /// Saves a choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
 }
 
 class _AppLocalizationsDelegate

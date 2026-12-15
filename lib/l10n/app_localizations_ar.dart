@@ -591,4 +591,86 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wellbeingPressures => 'يضغط عليّ';
+
+  @override
+  String dayDate(String weekday, String day, String month) {
+    return '$weekday $day $month';
+  }
+
+  @override
+  String weekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'الإثنين',
+      'tue': 'الثلاثاء',
+      'wed': 'الأربعاء',
+      'thu': 'الخميس',
+      'fri': 'الجمعة',
+      'sat': 'السبت',
+      'other': 'الأحد',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String monthName(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      'jan': 'يناير',
+      'feb': 'فبراير',
+      'mar': 'مارس',
+      'apr': 'أبريل',
+      'may': 'مايو',
+      'jun': 'يونيو',
+      'jul': 'يوليو',
+      'aug': 'أغسطس',
+      'sep': 'سبتمبر',
+      'oct': 'أكتوبر',
+      'nov': 'نوفمبر',
+      'other': 'ديسمبر',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get sunrise => 'الشروق';
+
+  @override
+  String stillDay(String weekday) {
+    return 'الليل، وما زال يوم $weekday';
+  }
+
+  @override
+  String get asrChosenEnds => 'ينتهي وقت العصر المختار';
+
+  @override
+  String get ishaChosenEnds => 'ينتهي وقت العشاء المختار';
+
+  @override
+  String get now => 'الآن';
+
+  @override
+  String get previousDay => 'اليوم السابق';
+
+  @override
+  String get nextDay => 'اليوم التالي';
+
+  @override
+  String get iPrayedIt => 'صلّيتها';
+
+  @override
+  String get moveIt => 'نقل';
+
+  @override
+  String get newTime => 'الوقت الجديد';
+
+  @override
+  String get justToday => 'اليوم فقط';
+
+  @override
+  String get fromNowOn => 'من الآن فصاعدًا';
+
+  @override
+  String get pickNewTime => 'اختر وقتًا جديدًا';
+
+  @override
+  String get save => 'حفظ';
 }

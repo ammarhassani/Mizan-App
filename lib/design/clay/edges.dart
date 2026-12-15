@@ -65,6 +65,33 @@ class Recess extends StatelessWidget {
   );
 }
 
+/// A line cut across the wall, [width] thick in [color], with the lit lip
+/// below it in [lit] if given: a prayer across the day's list, or now.
+class Cut extends StatelessWidget {
+  const Cut(this.color, {super.key, this.lit, this.width = 1});
+  final Color color;
+  final Color? lit;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        height: width,
+        width: double.infinity,
+        child: ColoredBox(color: color),
+      ),
+      if (lit case final lit?)
+        SizedBox(
+          height: 1,
+          width: double.infinity,
+          child: ColoredBox(color: lit),
+        ),
+    ],
+  );
+}
+
 /// A thin Sadu band: two hairlines with a row of diamond "eyes" between,
 /// dividing what is now from what comes after.
 class SaduBand extends StatelessWidget {
