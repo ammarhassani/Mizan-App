@@ -310,11 +310,14 @@ class _DayState extends ConsumerState<_Day> {
     bool logged(PrayerId p) => ctx.events
         .forRef(ItemRef.prayer(p))
         .any((e) => prayerLogDay(e) == day && _prayed.contains(e.kind));
-    // Past its whole time with nothing logged, on this day or a past one;
-    // never on an excused day.
+    // Past its whole time with nothing logged, on this day or a past one
+    // since the user started (the day of their first event, R22); never on
+    // an excused day.
+    final started = ctx.events.events.firstOrNull?.mizanDay ?? today;
     bool owed(DayPeriod p) => switch (p.prayer) {
       final prayer? =>
-        !p.neutral &&
+        day.compareTo(started) >= 0 &&
+            !p.neutral &&
             ctx.clock.settings.logPrayers &&
             !plan.prayers
                 .fullWindow(prayer, travelling: road)

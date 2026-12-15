@@ -550,6 +550,29 @@ void main() {
     expect(find.text('Isha'), findsWidgets);
   });
 
+  testNow('a past day offers "I prayed it" from the day of the first event '
+      'on, never before the user started (R22)', (tester) async {
+    // The first event: Sunday night's Qiyam.
+    await openDay(
+      tester,
+      at(7, 0),
+      events: [
+        ev(
+          at(21, 0, d: 13),
+          item('qiyam'),
+          EventKind.done,
+          key: key(item('qiyam'), 0, const CivilDate(2026, 12, 13)),
+        ),
+      ],
+    );
+    await tap(tester, find.text('Previous day'));
+    expect(find.text('Sunday 13 December'), findsOneWidget);
+    expect(find.text('I prayed it'), findsNWidgets(5));
+    await tap(tester, find.text('Previous day'));
+    expect(find.text('Saturday 12 December'), findsOneWidget);
+    expect(find.text('I prayed it'), findsNothing);
+  });
+
   testNow('"From now on" refused by a later scheduled change says so, '
       'quietly', (tester) async {
     final stretch = makeItem('stretch', 'Stretch', ItemKind.habit, const [
