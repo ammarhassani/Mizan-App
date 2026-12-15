@@ -5,11 +5,13 @@ import '../../app/l10n_ext.dart';
 import '../../design/clay/slab.dart';
 import '../../design/look.dart';
 import '../../design/tokens.dart';
+import '../state/state_screen.dart' show activeState;
 
 const menuKey = ValueKey('menu');
 const addKey = ValueKey('add');
 
-/// The time, and the commitment running now in its own name: "Work until
+/// The time; "Travelling, staying" or "Sick" while one is on (never
+/// Excused); and the commitment running now in its own name: "Work until
 /// 16:00", and under it, on a line of its own, "Paused for Dhuhr". While
 /// excused a break names no prayer: "On a break until 12:08". At the
 /// reading end, the + mark (add an item) and the menu mark.
@@ -35,9 +37,18 @@ class StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context), t = look.t, l = context.l10n;
     final b = banner;
+    final ps = statePeriodsFrom(ctx.events);
     final excused =
-        b?.pausedFor != null &&
-        excusedOn(ctx.mizanDay, statePeriodsFrom(ctx.events), ctx.clock);
+        b?.pausedFor != null && excusedOn(ctx.mizanDay, ps, ctx.clock);
+    // Sick or Travelling, one quiet line; Excused never (red line 10).
+    final travel = activeState(ps, StateType.travelling, now);
+    final states = [
+      if (activeState(ps, StateType.sick, now) != null) l.stateSick,
+      if (travel != null)
+        travel.travelMode == TravelMode.road
+            ? l.stateRoadLine
+            : l.stateStayingLine,
+    ];
     Widget mark(Key key, Glyph g, String label, VoidCallback onTap) =>
         Semantics(
           label: label,
@@ -66,6 +77,8 @@ class StatusLine extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               look.text(context.hm(now), t.label, weight: FontWeight.w600),
+              if (states.isNotEmpty)
+                look.text(context.joinList(states), t.label, color: look.muted),
               if (b != null)
                 Semantics(
                   onLongPressHint: l.holdForChanges,

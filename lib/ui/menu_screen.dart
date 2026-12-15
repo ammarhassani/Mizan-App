@@ -7,6 +7,7 @@ import '../design/tokens.dart';
 import 'axioms/axiom_list.dart';
 import 'day/day_screen.dart';
 import 'habits/habit_library.dart';
+import 'state/state_screen.dart';
 import 'tasks/task_list_screen.dart';
 import 'wall.dart';
 
@@ -19,14 +20,14 @@ class MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final l = context.l10n;
-    // ponytail: R2 stubs; Tasks 11, 15 and 13 swap in their screens.
+    // ponytail: R2 stubs; Tasks 15 and 13 swap in their screens.
     Widget soon(BuildContext _) => const ComingSoon();
     final groups = [
       [
         (Glyph.opening, l.menuWholeDay, (_) => const DayScreen()),
         (Glyph.pennant, l.menuTasks, (_) => const TaskListScreen()),
         (Glyph.frond, l.menuHabits, (_) => const HabitLibrary()),
-        (Glyph.tent, l.menuMyState, soon),
+        (Glyph.tent, l.menuMyState, (_) => const StateScreen()),
       ],
       [
         (Glyph.balance, l.menuMuhasabah, soon),

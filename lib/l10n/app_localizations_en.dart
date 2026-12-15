@@ -1407,4 +1407,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taperKeep => 'Keep this one';
+
+  @override
+  String get stateExcused => 'Excused';
+
+  @override
+  String get stateSick => 'Sick';
+
+  @override
+  String get stateTravelling => 'Travelling';
+
+  @override
+  String get stateRoad => 'On the road';
+
+  @override
+  String get stateStaying => 'Staying in a city';
+
+  @override
+  String get stateRoadLine => 'Travelling, on the road';
+
+  @override
+  String get stateStayingLine => 'Travelling, staying';
+
+  @override
+  String get statePlannedEnd => 'Planned end, if any';
+
+  @override
+  String get stateNoEnd => 'None';
+
+  @override
+  String stateUntil(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String get stateCovers => 'What this covers';
+
+  @override
+  String get stateExcusedNote =>
+      'Prayers and fasts are hidden. Prayer times still anchor your items.';
+
+  @override
+  String get stateFastOptional => 'Fasting is optional.';
+
+  @override
+  String get stateFourDays =>
+      'Staying more than four days: pray in full, without combining.';
+
+  @override
+  String stateHadith(String n) {
+    return 'The Prophet ﷺ said: «إذا مرض العبد أو سافر كتب الله له مثل ما كان يعمل مقيمًا صحيحًا»\n\"When the servant falls ill or travels, Allah records for him the like of what he used to do when resident and healthy.\" (Bukhari $n)';
+  }
+
+  @override
+  String get stateHope =>
+      'The full reward is hoped for whoever Allah knows would have prayed but for the excuse (Ibn Baz).';
+
+  @override
+  String get stateQuran => 'Pause Quran habits while excused';
+
+  @override
+  String get stateQuranNote =>
+      'Reciting from memory is allowed (Ibn Baz). Ibn Uthaymeen allows it and holds it more cautious to recite only for a need, and he counts the daily wird as a need. The mushaf is not touched directly; if it is needed, it is held through a barrier such as gloves (Ibn Baz).';
 }

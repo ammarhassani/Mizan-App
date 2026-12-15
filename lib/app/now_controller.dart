@@ -14,17 +14,19 @@ class LogActions {
   final DayClock _day;
   LogActions(this._log, this._clock, this._day);
 
-  /// Appends and returns the event (its id is what [undo] takes).
+  /// Appends and returns the event (its id is what [undo] takes), stamped
+  /// now or [at].
   Future<LogEvent> log(
     EventKind kind, {
     required ItemRef ref,
     String? occurrenceKey,
     double? amount,
     Map<String, Object?> payload = const {},
+    tz.TZDateTime? at,
   }) async {
     final e = _day.stamp(
       id: newEventId(),
-      at: _clock.now(),
+      at: at ?? _clock.now(),
       ref: ref,
       kind: kind,
       occurrenceKey: occurrenceKey,

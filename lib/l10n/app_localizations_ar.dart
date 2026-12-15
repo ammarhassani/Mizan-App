@@ -1548,4 +1548,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get taperKeep => 'أحافظ على هذا';
+
+  @override
+  String get stateExcused => 'عذر شرعي';
+
+  @override
+  String get stateSick => 'مرض';
+
+  @override
+  String get stateTravelling => 'سفر';
+
+  @override
+  String get stateRoad => 'على الطريق';
+
+  @override
+  String get stateStaying => 'إقامة في مدينة';
+
+  @override
+  String get stateRoadLine => 'سفر، على الطريق';
+
+  @override
+  String get stateStayingLine => 'سفر، إقامة';
+
+  @override
+  String get statePlannedEnd => 'موعد الانتهاء المتوقع، إن وُجد';
+
+  @override
+  String get stateNoEnd => 'بلا موعد';
+
+  @override
+  String stateUntil(String date) {
+    return 'حتى $date';
+  }
+
+  @override
+  String get stateCovers => 'ما يشمله';
+
+  @override
+  String get stateExcusedNote =>
+      'تُخفى الصلوات والصيام، وتبقى أوقات الصلاة مرجعًا لمواعيد عناصرك.';
+
+  @override
+  String get stateFastOptional => 'الصيام اختياري.';
+
+  @override
+  String get stateFourDays =>
+      'الإقامة أكثر من أربعة أيام: الصلاة تامة، بلا جمع.';
+
+  @override
+  String stateHadith(String n) {
+    return 'قال النبي ﷺ: «إذا مرض العبد أو سافر كتب الله له مثل ما كان يعمل مقيمًا صحيحًا» (البخاري $n)';
+  }
+
+  @override
+  String get stateHope =>
+      'يُرجى الأجر الكامل لمن علم الله من قلبه أنه لولا العذر لصلّى (ابن باز).';
+
+  @override
+  String get stateQuran => 'إيقاف عادات القرآن وقت العذر';
+
+  @override
+  String get stateQuranNote =>
+      'القراءة عن ظهر قلب جائزة (ابن باز). ويجيزها ابن عثيمين، ويرى الأحوط ألا تكون إلا لحاجة، ومن الحاجة قراءة الورد اليومي. ولا يُمسّ المصحف مباشرة، فإن احتيج إليه فمن وراء حائل كالقفازين (ابن باز).';
 }

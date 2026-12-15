@@ -1867,6 +1867,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep this one'**
   String get taperKeep;
+
+  /// My state: excused (menstruation, postpartum). The only place this word is ever shown (red line 10).
+  ///
+  /// In en, this message translates to:
+  /// **'Excused'**
+  String get stateExcused;
+
+  /// My state: sick; also its status line.
+  ///
+  /// In en, this message translates to:
+  /// **'Sick'**
+  String get stateSick;
+
+  /// My state: the travelling question, above its two modes.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelling'**
+  String get stateTravelling;
+
+  /// Travelling mode: on the road (fiqh D2).
+  ///
+  /// In en, this message translates to:
+  /// **'On the road'**
+  String get stateRoad;
+
+  /// Travelling mode: staying in a city (fiqh D2).
+  ///
+  /// In en, this message translates to:
+  /// **'Staying in a city'**
+  String get stateStaying;
+
+  /// Status line while travelling on the road.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelling, on the road'**
+  String get stateRoadLine;
+
+  /// Status line while travelling, staying in a city.
+  ///
+  /// In en, this message translates to:
+  /// **'Travelling, staying'**
+  String get stateStayingLine;
+
+  /// My state: an optional planned end, chosen before a state starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned end, if any'**
+  String get statePlannedEnd;
+
+  /// My state: no planned end.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get stateNoEnd;
+
+  /// A state's planned end: the last day it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {date}'**
+  String stateUntil(String date);
+
+  /// My state: the period's scope; each item can be added or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'What this covers'**
+  String get stateCovers;
+
+  /// Excused scope (spec 6.9.1). Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayers and fasts are hidden. Prayer times still anchor your items.'**
+  String get stateExcusedNote;
+
+  /// Sick, or travelling and not resident (fiqh D3). Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting is optional.'**
+  String get stateFastOptional;
+
+  /// Staying, planned for more than four days, under Ibn Baz's rule (fiqh D3). Neutral. Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying more than four days: pray in full, without combining.'**
+  String get stateFourDays;
+
+  /// Sick and Travelling: the hadith itself, quoted, never a promise in the app's voice and never a reason to skip (fiqh D8; Bukhari 2996; Ibn Baz, Majmu' 15/421). n is 2996 as written. Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'The Prophet ﷺ said: «إذا مرض العبد أو سافر كتب الله له مثل ما كان يعمل مقيمًا صحيحًا»\n\"When the servant falls ill or travels, Allah records for him the like of what he used to do when resident and healthy.\" (Bukhari {n})'**
+  String stateHadith(String n);
+
+  /// Excused: a hope, «يُرجى», as Ibn Baz words it (binbaz.org.sa fatwa 23550; fiqh D8). Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'The full reward is hoped for whoever Allah knows would have prayed but for the excuse (Ibn Baz).'**
+  String get stateHope;
+
+  /// Setting quranInExcused: off by default, so Quran habits go on.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Quran habits while excused'**
+  String get stateQuran;
+
+  /// The scholars' positions under the Excused Quran setting, never 'scholars differ' (fiqh D8; rulings check section 3). Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciting from memory is allowed (Ibn Baz). Ibn Uthaymeen allows it and holds it more cautious to recite only for a need, and he counts the daily wird as a need. The mushaf is not touched directly; if it is needed, it is held through a barrier such as gloves (Ibn Baz).'**
+  String get stateQuranNote;
 }
 
 class _AppLocalizationsDelegate
