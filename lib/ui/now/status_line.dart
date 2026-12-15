@@ -5,7 +5,6 @@ import '../../app/l10n_ext.dart';
 import '../../design/clay/slab.dart';
 import '../../design/look.dart';
 import '../../design/tokens.dart';
-import '../state/state_screen.dart' show activeState;
 
 const menuKey = ValueKey('menu');
 const addKey = ValueKey('add');
@@ -41,9 +40,9 @@ class StatusLine extends StatelessWidget {
     final excused =
         b?.pausedFor != null && excusedOn(ctx.mizanDay, ps, ctx.clock);
     // Sick or Travelling, one quiet line; Excused never (red line 10).
-    final travel = activeState(ps, StateType.travelling, now);
+    final travel = activeState(StateType.travelling, now, ps);
     final states = [
-      if (activeState(ps, StateType.sick, now) != null) l.stateSick,
+      if (activeState(StateType.sick, now, ps) != null) l.stateSick,
       if (travel != null)
         travel.travelMode == TravelMode.road
             ? l.stateRoadLine

@@ -1892,7 +1892,7 @@ abstract class AppLocalizations {
   /// **'On the road'**
   String get stateRoad;
 
-  /// Travelling mode: staying in a city (fiqh D2).
+  /// Travelling mode: staying in a city (fiqh D2). Arabic «نازل», a traveller stopped, never «إقامة» (residency): Ibn Baz, Majmu' 30/236.
   ///
   /// In en, this message translates to:
   /// **'Staying in a city'**
@@ -1940,10 +1940,10 @@ abstract class AppLocalizations {
   /// **'Prayers and fasts are hidden. Prayer times still anchor your items.'**
   String get stateExcusedNote;
 
-  /// Sick, or travelling and not resident (fiqh D3). Worship copy: for scholar review.
+  /// What the app does: fast cards become optional while Sick, or Travelling and not resident (spec 6.9.1, fiqh D3). Not a ruling. Worship copy: for scholar review.
   ///
   /// In en, this message translates to:
-  /// **'Fasting is optional.'**
+  /// **'Fast cards are optional.'**
   String get stateFastOptional;
 
   /// Staying, planned for more than four days, under Ibn Baz's rule (fiqh D3). Neutral. Worship copy: for scholar review.
@@ -1975,6 +1975,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reciting from memory is allowed (Ibn Baz). Ibn Uthaymeen allows it and holds it more cautious to recite only for a need, and he counts the daily wird as a need. The mushaf is not touched directly; if it is needed, it is held through a barrier such as gloves (Ibn Baz).'**
   String get stateQuranNote;
+
+  /// A scope removal holds from tomorrow: today stays as it was (R27; engine coverage is per day).
+  ///
+  /// In en, this message translates to:
+  /// **'From tomorrow'**
+  String get stateFromTomorrow;
 }
 
 class _AppLocalizationsDelegate

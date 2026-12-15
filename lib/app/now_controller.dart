@@ -14,19 +14,17 @@ class LogActions {
   final DayClock _day;
   LogActions(this._log, this._clock, this._day);
 
-  /// Appends and returns the event (its id is what [undo] takes), stamped
-  /// now or [at].
+  /// Appends and returns the event (its id is what [undo] takes).
   Future<LogEvent> log(
     EventKind kind, {
     required ItemRef ref,
     String? occurrenceKey,
     double? amount,
     Map<String, Object?> payload = const {},
-    tz.TZDateTime? at,
   }) async {
     final e = _day.stamp(
       id: newEventId(),
-      at: at ?? _clock.now(),
+      at: _clock.now(),
       ref: ref,
       kind: kind,
       occurrenceKey: occurrenceKey,
@@ -35,6 +33,26 @@ class LogActions {
     );
     await _log.append(e);
     return e;
+  }
+
+  /// Appends [events] for [ref] in one transaction, the first stamped now
+  /// and each next 1 ms later: an end and the start that replaces it are
+  /// written together, never at one instant.
+  Future<void> logAll(
+    ItemRef ref,
+    List<(EventKind, Map<String, Object?>)> events,
+  ) {
+    final t = _clock.now();
+    return _log.appendAll([
+      for (final (i, (kind, payload)) in events.indexed)
+        _day.stamp(
+          id: newEventId(),
+          at: t.add(Duration(milliseconds: i)),
+          ref: ref,
+          kind: kind,
+          payload: payload,
+        ),
+    ]);
   }
 
   /// Appends an event that belongs to Mizan day [day]: stamped now when

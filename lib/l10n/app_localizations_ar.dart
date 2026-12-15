@@ -1562,13 +1562,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stateRoad => 'على الطريق';
 
   @override
-  String get stateStaying => 'إقامة في مدينة';
+  String get stateStaying => 'نازل في مدينة';
 
   @override
   String get stateRoadLine => 'سفر، على الطريق';
 
   @override
-  String get stateStayingLine => 'سفر، إقامة';
+  String get stateStayingLine => 'سفر، نازل في مدينة';
 
   @override
   String get statePlannedEnd => 'موعد الانتهاء المتوقع، إن وُجد';
@@ -1589,11 +1589,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُخفى الصلوات والصيام، وتبقى أوقات الصلاة مرجعًا لمواعيد عناصرك.';
 
   @override
-  String get stateFastOptional => 'الصيام اختياري.';
+  String get stateFastOptional => 'بطاقات الصيام اختيارية.';
 
   @override
   String get stateFourDays =>
-      'الإقامة أكثر من أربعة أيام: الصلاة تامة، بلا جمع.';
+      'من نوى الإقامة أكثر من أربعة أيام: يُتمّ الصلاة ولا يجمع';
 
   @override
   String stateHadith(String n) {
@@ -1610,4 +1610,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get stateQuranNote =>
       'القراءة عن ظهر قلب جائزة (ابن باز). ويجيزها ابن عثيمين، ويرى الأحوط ألا تكون إلا لحاجة، ومن الحاجة قراءة الورد اليومي. ولا يُمسّ المصحف مباشرة، فإن احتيج إليه فمن وراء حائل كالقفازين (ابن باز).';
+
+  @override
+  String get stateFromTomorrow => 'من الغد';
 }

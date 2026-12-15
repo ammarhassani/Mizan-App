@@ -1448,7 +1448,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Prayers and fasts are hidden. Prayer times still anchor your items.';
 
   @override
-  String get stateFastOptional => 'Fasting is optional.';
+  String get stateFastOptional => 'Fast cards are optional.';
 
   @override
   String get stateFourDays =>
@@ -1469,4 +1469,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stateQuranNote =>
       'Reciting from memory is allowed (Ibn Baz). Ibn Uthaymeen allows it and holds it more cautious to recite only for a need, and he counts the daily wird as a need. The mushaf is not touched directly; if it is needed, it is held through a barrier such as gloves (Ibn Baz).';
+
+  @override
+  String get stateFromTomorrow => 'From tomorrow';
 }

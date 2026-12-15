@@ -27,6 +27,11 @@ final class StatePeriod {
   /// The end planned at the start, kept when the period is closed early:
   /// the length of stay is judged by the intention (D3).
   final DateTime? plannedEndUtc;
+
+  /// When the stay began, for a period that restarts one (a scope edit):
+  /// `since` on `stateStarted`. Null: [startUtc]. The length of a stay is
+  /// judged from arrival (R28).
+  final DateTime? sinceUtc;
   final TravelMode travelMode;
   final Set<String> addedItemIds;
   final Set<String> removedItemIds;
@@ -36,12 +41,14 @@ final class StatePeriod {
     required DateTime startUtc,
     DateTime? endUtc,
     DateTime? plannedEndUtc,
+    DateTime? sinceUtc,
     this.travelMode = TravelMode.road,
     this.addedItemIds = const {},
     this.removedItemIds = const {},
   }) : startUtc = plainUtc(startUtc),
        endUtc = endUtc == null ? null : plainUtc(endUtc),
-       plannedEndUtc = plannedEndUtc == null ? null : plainUtc(plannedEndUtc);
+       plannedEndUtc = plannedEndUtc == null ? null : plainUtc(plannedEndUtc),
+       sinceUtc = sinceUtc == null ? null : plainUtc(sinceUtc);
 
   /// [startUtc, endUtc ?? +inf) intersects [w.start, w.end).
   bool overlaps(TimeWindow w) =>
@@ -60,6 +67,7 @@ final class StatePeriod {
       other.startUtc == startUtc &&
       other.endUtc == endUtc &&
       other.plannedEndUtc == plannedEndUtc &&
+      other.sinceUtc == sinceUtc &&
       other.travelMode == travelMode &&
       other.addedItemIds.length == addedItemIds.length &&
       other.addedItemIds.containsAll(addedItemIds) &&
@@ -77,20 +85,22 @@ final class StatePeriod {
 Set<String> _ids(Object? v) =>
     v is List ? v.whereType<String>().toSet() : const {};
 
+DateTime? _instant(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
 List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
   final starts = <StatePeriod>[]; // all periods, in start order
   for (final ev in e.events) {
     final type = StateType.values.asNameMap()[ev.payload['type']];
     if (type == null) continue;
     if (ev.kind == EventKind.stateStarted) {
-      final planned = ev.payload['plannedEndUtc'];
-      final plannedEnd = planned is String ? DateTime.tryParse(planned) : null;
+      final plannedEnd = _instant(ev.payload['plannedEndUtc']);
       starts.add(
         StatePeriod(
           type: type,
           startUtc: ev.occurredAtUtc,
           endUtc: plannedEnd,
           plannedEndUtc: plannedEnd,
+          sinceUtc: _instant(ev.payload['since']),
           travelMode:
               TravelMode.values.asNameMap()[ev.payload['travelMode']] ??
               TravelMode.road,
@@ -114,6 +124,7 @@ List<StatePeriod> statePeriodsFrom(EffectiveEvents e) {
                 ? ev.occurredAtUtc
                 : s.endUtc,
             plannedEndUtc: s.plannedEndUtc,
+            sinceUtc: s.sinceUtc,
             travelMode: s.travelMode,
             addedItemIds: s.addedItemIds,
             removedItemIds: s.removedItemIds,
@@ -218,11 +229,23 @@ bool onTheRoad(tz.TZDateTime t, List<StatePeriod> periods) => periods.any(
       p.contains(t),
 );
 
+/// [type]'s period in force at [t]: the latest started by then, or 1 ms
+/// after (a restart's start, just after its end), and not yet ended.
+StatePeriod? activeState(StateType type, DateTime t, List<StatePeriod> ps) => ps
+    .where(
+      (p) =>
+          p.type == type &&
+          !p.startUtc.isAfter(t.add(const Duration(milliseconds: 1))) &&
+          (p.endUtc == null || p.endUtc!.isAfter(t)),
+    )
+    .lastOrNull;
+
 /// A Travelling period that counts as resident (D3): Staying, planned for
-/// more than 4 days, under [TravelStayRule.ibnBaz4Days]. A resident prays in
-/// full, gets no combining credit, and fasts as at home.
+/// more than 4 days from arrival ([StatePeriod.sinceUtc], R28), under
+/// [TravelStayRule.ibnBaz4Days]. A resident prays in full, gets no
+/// combining credit, and fasts as at home.
 bool isResident(StatePeriod p, TravelStayRule rule) {
-  final planned = p.plannedEndUtc?.difference(p.startUtc);
+  final planned = p.plannedEndUtc?.difference(p.sinceUtc ?? p.startUtc);
   return p.type == StateType.travelling &&
       rule == TravelStayRule.ibnBaz4Days &&
       p.travelMode == TravelMode.staying &&

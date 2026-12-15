@@ -9,7 +9,6 @@ import 'package:mizan/design/clay/slab.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import 'now_screen_test.dart' hide main;
 
@@ -63,7 +62,6 @@ class FlakyLog extends LogActions {
     String? occurrenceKey,
     double? amount,
     Map<String, Object?> payload = const {},
-    tz.TZDateTime? at,
   }) {
     if (fail) {
       fail = false;
@@ -75,7 +73,6 @@ class FlakyLog extends LogActions {
       occurrenceKey: occurrenceKey,
       amount: amount,
       payload: payload,
-      at: at,
     );
   }
 }

@@ -599,7 +599,7 @@
   "stateRoad": "On the road",
   "@stateRoad": {"description": "Travelling mode: on the road (fiqh D2)."},
   "stateStaying": "Staying in a city",
-  "@stateStaying": {"description": "Travelling mode: staying in a city (fiqh D2)."},
+  "@stateStaying": {"description": "Travelling mode: staying in a city (fiqh D2). Arabic «نازل», a traveller stopped, never «إقامة» (residency): Ibn Baz, Majmu' 30/236."},
   "stateRoadLine": "Travelling, on the road",
   "@stateRoadLine": {"description": "Status line while travelling on the road."},
   "stateStayingLine": "Travelling, staying",
@@ -614,8 +614,8 @@
   "@stateCovers": {"description": "My state: the period's scope; each item can be added or removed."},
   "stateExcusedNote": "Prayers and fasts are hidden. Prayer times still anchor your items.",
   "@stateExcusedNote": {"description": "Excused scope (spec 6.9.1). Worship copy: for scholar review."},
-  "stateFastOptional": "Fasting is optional.",
-  "@stateFastOptional": {"description": "Sick, or travelling and not resident (fiqh D3). Worship copy: for scholar review."},
+  "stateFastOptional": "Fast cards are optional.",
+  "@stateFastOptional": {"description": "What the app does: fast cards become optional while Sick, or Travelling and not resident (spec 6.9.1, fiqh D3). Not a ruling. Worship copy: for scholar review."},
   "stateFourDays": "Staying more than four days: pray in full, without combining.",
   "@stateFourDays": {"description": "Staying, planned for more than four days, under Ibn Baz's rule (fiqh D3). Neutral. Worship copy: for scholar review."},
   "stateHadith": "The Prophet ﷺ said: «إذا مرض العبد أو سافر كتب الله له مثل ما كان يعمل مقيمًا صحيحًا»\n\"When the servant falls ill or travels, Allah records for him the like of what he used to do when resident and healthy.\" (Bukhari {n})",
@@ -625,5 +625,7 @@
   "stateQuran": "Pause Quran habits while excused",
   "@stateQuran": {"description": "Setting quranInExcused: off by default, so Quran habits go on."},
   "stateQuranNote": "Reciting from memory is allowed (Ibn Baz). Ibn Uthaymeen allows it and holds it more cautious to recite only for a need, and he counts the daily wird as a need. The mushaf is not touched directly; if it is needed, it is held through a barrier such as gloves (Ibn Baz).",
-  "@stateQuranNote": {"description": "The scholars' positions under the Excused Quran setting, never 'scholars differ' (fiqh D8; rulings check section 3). Worship copy: for scholar review."}
+  "@stateQuranNote": {"description": "The scholars' positions under the Excused Quran setting, never 'scholars differ' (fiqh D8; rulings check section 3). Worship copy: for scholar review."},
+  "stateFromTomorrow": "From tomorrow",
+  "@stateFromTomorrow": {"description": "A scope removal holds from tomorrow: today stays as it was (R27; engine coverage is per day)."}
 }

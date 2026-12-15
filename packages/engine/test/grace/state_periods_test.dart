@@ -342,6 +342,92 @@ void main() {
     });
   });
 
+  group('a restart keeps the stay since arrival (R28)', () {
+    const ms = Duration(milliseconds: 1);
+    final arrival = noon(4); // a 10-day stay, planned to noon on the 14th
+    LogEvent start(String id, DateTime at, [String? since]) =>
+        ev(id, EventKind.stateStarted, at, {
+          'type': 'travelling',
+          'travelMode': 'staying',
+          'plannedEndUtc': noon(14).toIso8601String(),
+          'since': ?since,
+        });
+    LogEvent end(String id, DateTime at) =>
+        ev(id, EventKind.stateEnded, at, {'type': 'travelling'});
+
+    test('since is read and kept when the period ends; none is its own '
+        'start', () {
+      final edit = noon(6);
+      final ps = periods([
+        start('a', arrival),
+        end('b', edit),
+        start('c', edit.add(ms), arrival.toIso8601String()),
+        end('d', noon(8)),
+      ]);
+      expect(ps.first.sinceUtc, isNull);
+      expect(ps.last.sinceUtc, arrival);
+      expect(ps.last.endUtc, noon(8));
+    });
+
+    for (final day in [2, 8]) {
+      test('scope edited on day $day of 10: still resident under Ibn Baz, '
+          'nothing shortened', () {
+        final edit = arrival.add(Duration(days: day - 1));
+        final ps = periods([
+          start('a', arrival),
+          end('b', edit),
+          start('c', edit.add(ms), arrival.toIso8601String()),
+        ]);
+        expect(isResident(ps.last, TravelStayRule.ibnBaz4Days), isTrue);
+        final after = tz.TZDateTime.from(
+          edit.add(const Duration(hours: 1)),
+          tz.UTC,
+        );
+        expect(shortensAt(after, ps, TravelStayRule.ibnBaz4Days), isFalse);
+        // Without since, the stay would count from the edit.
+        final bare = periods([
+          start('a', arrival),
+          end('b', edit),
+          start('c', edit.add(ms)),
+        ]);
+        expect(
+          isResident(bare.last, TravelStayRule.ibnBaz4Days),
+          day == 2 ? isTrue : isFalse,
+        );
+      });
+    }
+  });
+
+  test('activeState: the latest of a type in force, a restart counting '
+      'from its end', () {
+    const ms = Duration(milliseconds: 1);
+    final ps = periods([
+      ev('a', EventKind.stateStarted, noon(10), {'type': 'sick'}),
+      ev('b', EventKind.stateEnded, noon(11), {'type': 'sick'}),
+      ev('c', EventKind.stateStarted, noon(11).add(ms), {'type': 'sick'}),
+      ev('d', EventKind.stateStarted, noon(10), {
+        'type': 'travelling',
+        'plannedEndUtc': noon(12).toIso8601String(),
+      }),
+    ]);
+    expect(activeState(StateType.sick, noon(9), ps), isNull);
+    expect(
+      activeState(
+        StateType.sick,
+        noon(10).add(const Duration(hours: 1)),
+        ps,
+      )?.startUtc,
+      noon(10),
+    );
+    expect(
+      activeState(StateType.sick, noon(11), ps)?.startUtc,
+      noon(11).add(ms),
+    );
+    expect(activeState(StateType.travelling, noon(11), ps)?.startUtc, noon(10));
+    expect(activeState(StateType.travelling, noon(12), ps), isNull);
+    expect(activeState(StateType.excused, noon(11), ps), isNull);
+  });
+
   group('shortensAt (D3)', () {
     final at = tz.TZDateTime.utc(2026, 12, 14, 9);
     StatePeriod travel(TravelMode mode, {int? plannedDays}) => StatePeriod(
