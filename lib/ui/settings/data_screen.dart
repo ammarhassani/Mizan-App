@@ -117,13 +117,17 @@ class _DataScreenState extends ConsumerState<DataScreen> {
   var _busy = false;
   _Note? _note;
 
-  /// Runs [job] unless one is running; what it returns, or [failed] if it
-  /// throws, is the note.
-  Future<void> _run(Future<_Note?> Function() job, _Note failed) async {
+  /// Runs [job] unless one is running, [meanwhile] the note until it ends;
+  /// then what it returns, or [failed] if it throws, is the note.
+  Future<void> _run(
+    Future<_Note?> Function() job,
+    _Note failed, {
+    _Note? meanwhile,
+  }) async {
     if (_busy || !mounted) return;
     setState(() {
       _busy = true;
-      _note = null;
+      _note = meanwhile;
     });
     _Note? note;
     try {
@@ -147,21 +151,36 @@ class _DataScreenState extends ConsumerState<DataScreen> {
         return null;
       }, (l) => l.dataExportFailed);
 
+  /// The import closes the database before the swap. Drift's `close()`
+  /// waits on every query stream, and Riverpod pauses a provider whose only
+  /// listeners are offstage (this screen covers Now, Menu and Settings): a
+  /// paused drift stream would make `close()`, and so the import, hang.
+  /// Guarded by holding every drift-backed provider for the app's life:
+  /// `launch` (lib/ui/app.dart) holds items, events and enrollments, and
+  /// boot holds the scheduler, whose listener keeps the day loader live. A
+  /// new drift-backed provider must be held there too, or this hangs. The
+  /// test "import: it first says it replaces everything ..." in
+  /// test/ui/settings/data_screen_test.dart runs the real graph and fails at
+  /// its timeout if it does.
   Future<void> _import() async {
     final l = context.l10n;
     if (_busy ||
         !await _ask(context, l.dataImportExplain, l.dataReplace, replaceKey)) {
       return;
     }
-    await _run(() async {
-      final f = await ref.read(filePortsProvider).pick();
-      if (f == null) return null;
-      final r = await ref.read(backupServiceProvider).importJson(f);
-      final e = r.error;
-      if (e != null) debugPrint('Mizan: import failed: $e ${r.detail}');
-      return (AppLocalizations l) =>
-          e == null ? l.dataRestored : importErrorText(l, e);
-    }, (l) => l.importInvalidData);
+    await _run(
+      () async {
+        final f = await ref.read(filePortsProvider).pick();
+        if (f == null) return null;
+        final r = await ref.read(backupServiceProvider).importJson(f);
+        final e = r.error;
+        if (e != null) debugPrint('Mizan: import failed: $e ${r.detail}');
+        return (AppLocalizations l) =>
+            e == null ? l.dataRestored : importErrorText(l, e);
+      },
+      (l) => l.importInvalidData,
+      meanwhile: (l) => l.dataRestoring,
+    );
   }
 
   Future<void> _deleteAll() async {
@@ -203,7 +222,8 @@ class _DataScreenState extends ConsumerState<DataScreen> {
           Semantics(
             key: noteKey,
             liveRegion: true,
-            child: look.text(note(l), t.body),
+            // Quiet while the action runs; the result in ink.
+            child: look.text(note(l), t.body, color: _busy ? look.muted : null),
           ),
         ],
         look.gap(2),

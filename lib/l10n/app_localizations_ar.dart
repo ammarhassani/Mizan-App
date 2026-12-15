@@ -1819,6 +1819,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dataRestored => 'تمّت الاستعادة';
 
   @override
+  String get dataRestoring => 'جارٍ الاسترجاع…';
+
+  @override
   String get importUnreadable => 'تعذّرت قراءة هذا الملف. لم يتغيّر شيء.';
 
   @override
@@ -1827,7 +1830,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get importUnsupportedVersion =>
-      'هذه النسخة من إصدار لميزان لا يقرؤه هذا الإصدار. لم يتغيّر شيء.';
+      'هذه النسخة من إصدار أحدث من ميزان، ولا يستطيع هذا الإصدار قراءتها.';
 
   @override
   String get importInvalidItem =>

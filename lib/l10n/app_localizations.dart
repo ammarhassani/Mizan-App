@@ -2318,6 +2318,12 @@ abstract class AppLocalizations {
   /// **'Restored'**
   String get dataRestored;
 
+  /// Data screen: a quiet line from Replace until the import's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get dataRestoring;
+
   /// Import error unreadable: not a readable JSON file.
   ///
   /// In en, this message translates to:

@@ -60,9 +60,13 @@ class _Ends extends BackupService {
   Object? error;
   var calls = 0;
 
+  /// While set and open, an import waits on it: mid-import.
+  Completer<void>? gate;
+
   @override
   Future<ImportResult> importJson(File f) async {
     calls++;
+    await gate?.future;
     if (error case final e?) throw e;
     return result;
   }
@@ -321,6 +325,26 @@ void main() {
     ports.pickError = const FileSystemException('picker');
     await importing();
     expect(textOf(tester, noteKey), sentences[ImportError.invalidData]);
+  });
+
+  testData('import: a quiet "Restoring…" from Replace to the result', (
+    tester,
+  ) async {
+    final ends = _Ends()..gate = Completer<void>();
+    await start(tester, extra: [backupServiceProvider.overrideWithValue(ends)]);
+    ports.picked = File('${dir.path}/backup.json');
+    await openData(tester);
+    expect(find.text('Restoring…'), findsNothing);
+    await press(tester, find.byKey(importKey));
+    await press(tester, find.byKey(replaceKey));
+    await settle(tester);
+    expect(ends.calls, 1, reason: 'mid-import');
+    expect(textOf(tester, noteKey), 'Restoring…');
+
+    ends.gate!.complete();
+    await settle(tester);
+    expect(textOf(tester, noteKey), 'Restored');
+    expect(find.text('Restoring…'), findsNothing);
   });
 
   test('each import error has its own Arabic sentence', () {

@@ -1684,6 +1684,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataRestored => 'Restored';
 
   @override
+  String get dataRestoring => 'Restoring…';
+
+  @override
   String get importUnreadable =>
       'This file could not be read. Nothing was changed.';
 

@@ -740,6 +740,8 @@
   "@dataReplace": {"description": "Confirms the import; the picker opens next."},
   "dataRestored": "Restored",
   "@dataRestored": {"description": "Data screen: the import succeeded."},
+  "dataRestoring": "Restoring…",
+  "@dataRestoring": {"description": "Data screen: a quiet line from Replace until the import's result."},
   "importUnreadable": "This file could not be read. Nothing was changed.",
   "@importUnreadable": {"description": "Import error unreadable: not a readable JSON file."},
   "importWrongFormat": "This file is not a Mizan backup. Nothing was changed.",
