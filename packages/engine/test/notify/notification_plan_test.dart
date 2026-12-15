@@ -198,6 +198,30 @@ void main() {
     expect(digests, isEmpty);
   });
 
+  test('an anytime critical dose answered Skipped raises no digest (R12)', () {
+    final iron = item('iron', ItemKind.intake, const [
+      AnytimeTiming(AnytimePeriod.day),
+    ]).copyWith(critical: true);
+    List<PlannedNotification> digests(List<LogEvent> events) =>
+        plan(from, [iron], events: events)
+            .where((n) => n.channel == NotificationChannel.digest)
+            .where((n) => n.id.startsWith('digest|2026-12-14'))
+            .toList();
+    expect(digests(const []), isNotEmpty);
+    final skipped = clock.stamp(
+      id: 'i',
+      at: t(14, 5, 30),
+      ref: const ItemRef.item('iron'),
+      kind: EventKind.doseSkipped,
+      occurrenceKey: occurrenceKey(
+        const ItemRef.item('iron'),
+        const CivilDate(2026, 12, 14),
+        0,
+      ),
+    );
+    expect(digests([skipped]), isEmpty);
+  });
+
   test('digest with count 0 is skipped', () {
     expect(
       plan(from, []).where((n) => n.channel == NotificationChannel.digest),

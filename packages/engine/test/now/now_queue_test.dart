@@ -242,6 +242,33 @@ void main() {
     ]);
   });
 
+  test('an anytime critical dose answered Skipped or Not sure is settled, '
+      'not done: it is no longer open (R12)', () {
+    final iron = item('iron', ItemKind.intake, const [
+      AnytimeTiming(AnytimePeriod.day),
+    ]).copyWith(critical: true);
+    TodaysList list(List<LogEvent> events) => queue(
+      t(14, 8, 5),
+      items: [iron, creatine],
+      events: events,
+    ).todaysList;
+
+    expect(list(const []).openCount, 2);
+    expect(list(const []).intake.first.answer, isNull);
+    for (final kind in [EventKind.doseSkipped, EventKind.notSure]) {
+      final l = list([
+        ev(t(14, 7), const ItemRef.item('iron'), kind, key: key('iron')),
+      ]);
+      final e = l.intake.firstWhere((e) => e.ref.id == 'iron');
+      expect((e.done, e.answer), (false, kind), reason: '$kind');
+      expect(l.openCount, 1, reason: '$kind');
+    }
+    // Taken is done, as before (R64).
+    final taken = list([took('iron', t(14, 7))]);
+    expect(taken.intake.firstWhere((e) => e.ref.id == 'iron').done, isTrue);
+    expect(taken.openCount, 1);
+  });
+
   test('15:30, Asr logged: the doctor shows during work, Quran waits', () {
     final q = queue(
       t(14, 15, 30),

@@ -103,6 +103,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       AnytimePeriod.month => CivilDate(day.year, day.month, 1),
     };
     var logged = 0.0, anyDone = false;
+    EventKind? answer;
     for (final e in events.forRef(ItemRef.item(item.id))) {
       if (e.mizanDay.compareTo(from) < 0 ||
           e.mizanDay.compareTo(day) > 0 ||
@@ -112,6 +113,10 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       // A critical dose's `taken` counts as `done` (R64).
       final done = e.kind == EventKind.done || e.kind == EventKind.taken;
       if (done) anyDone = true;
+      if (item.critical &&
+          (e.kind == EventKind.doseSkipped || e.kind == EventKind.notSure)) {
+        answer = e.kind;
+      }
       if (done ||
           e.kind == EventKind.amountAdded ||
           e.kind == EventKind.partial) {
@@ -133,6 +138,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         ItemKind.task => anyDone,
         _ => target != null ? logged >= target : anyDone,
       },
+      answer: anyDone ? null : answer,
     );
   }
 

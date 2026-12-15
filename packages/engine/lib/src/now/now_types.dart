@@ -118,12 +118,17 @@ final class TodayEntry {
   final double? target;
   final bool done;
 
+  /// A critical dose's answer today when it was not taken: `doseSkipped`
+  /// or `notSure`. Settled, not done: it is no longer open (R12).
+  final EventKind? answer;
+
   const TodayEntry({
     required this.ref,
     required this.occurrenceKey,
     required this.logged,
     this.target,
     required this.done,
+    this.answer,
   });
 
   @override
@@ -133,13 +138,15 @@ final class TodayEntry {
       other.occurrenceKey == occurrenceKey &&
       other.logged == logged &&
       other.target == target &&
-      other.done == done;
+      other.done == done &&
+      other.answer == answer;
   @override
-  int get hashCode => Object.hash(ref, occurrenceKey, logged, target, done);
+  int get hashCode =>
+      Object.hash(ref, occurrenceKey, logged, target, done, answer);
   @override
   String toString() =>
       'TodayEntry($occurrenceKey $logged/${target ?? '-'}'
-      '${done ? ', done' : ''})';
+      '${done ? ', done' : ''}${answer == null ? '' : ', ${answer!.name}'})';
 }
 
 const _list = ListEquality<TodayEntry>();
@@ -153,8 +160,12 @@ final class TodaysList {
     this.tasks = const [],
   });
 
-  int get openCount =>
-      [...intake, ...habits, ...tasks].where((e) => !e.done).length;
+  /// Neither done nor a settled dose answer (R12).
+  int get openCount => [
+    ...intake,
+    ...habits,
+    ...tasks,
+  ].where((e) => !e.done && e.answer == null).length;
 
   @override
   bool operator ==(Object other) =>

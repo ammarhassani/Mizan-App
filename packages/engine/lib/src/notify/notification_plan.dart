@@ -331,11 +331,13 @@ List<PlannedNotification> planNotifications({
               })) {
         open[o.key] = item;
       }
-      // Open Today's-list entries, minus graduated habits and hidden items.
+      // Open Today's-list entries (a settled dose answer is not open, R12),
+      // minus graduated habits and hidden items.
       final list = buildNowQueue(t, ctx).todaysList;
       for (final e in [...list.intake, ...list.habits, ...list.tasks]) {
         final item = ctx.items[e.ref.id]?.at(day);
         if (!e.done &&
+            e.answer == null &&
             item != null &&
             item.mode != ItemMode.graduated &&
             !hidden(item)) {
