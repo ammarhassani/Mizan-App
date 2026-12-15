@@ -70,6 +70,12 @@ class AxiomDraft {
           _ => null,
         },
     ].nonNulls.toList();
+    // What is not a block (a fixed time with no length) is kept, and
+    // validation says what is wrong with it.
+    a.extra = [
+      for (final t in i.timings)
+        if (t is! WindowTiming && !(t is FixedTiming && t.duration != null)) t,
+    ];
     final br = i.details['breakAt'];
     if (br is Map) {
       for (final e in br.entries) {
@@ -84,6 +90,7 @@ class AxiomDraft {
 
   final EditorDraft base;
   List<(TimeRef, TimeRef)> blocks = [];
+  List<Timing> extra = [];
   int before = 0, after = 0;
 
   /// Prayer name to "H:MM".
@@ -100,6 +107,7 @@ Item axiomItem(AxiomDraft a) {
     ..timings = [
       for (final (s, e) in a.blocks)
         WindowTiming(_by(s, -a.before), _by(e, a.after)),
+      ...a.extra,
     ];
   final item = buildItem(d);
   return item.copyWith(
@@ -145,17 +153,18 @@ class _AxiomEditorState extends ConsumerState<AxiomEditor> {
     _busy = true;
     final repo = ref.read(itemRepositoryProvider);
     try {
-      if (s.items[item.id] case final h?) {
-        final since = h.revisions.last.effectiveFrom;
-        await repo.update(item, s.today.compareTo(since) < 0 ? since : s.today);
-      } else {
-        await repo.create(item, item.startDate);
-      }
+      // Settings first: if the item then fails nothing half-saved shows.
       final breaks = _breaks!;
       if (breaks.entries.any((e) => settings.breakMinutes[e.key] != e.value)) {
         await ref
             .read(settingsRepositoryProvider)
             .savePrayerSettings(settings.copyWith(breakMinutes: breaks));
+      }
+      if (s.items[item.id] case final h?) {
+        final since = h.revisions.last.effectiveFrom;
+        await repo.update(item, s.today.compareTo(since) < 0 ? since : s.today);
+      } else {
+        await repo.create(item, item.startDate);
       }
     } catch (e) {
       debugPrint('Mizan: saving ${item.id} failed: $e');

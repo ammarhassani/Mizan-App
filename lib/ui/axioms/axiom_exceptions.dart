@@ -4,6 +4,7 @@ import 'package:mizan_engine/mizan_engine.dart';
 
 import '../../app/l10n_ext.dart';
 import '../../app/now_controller.dart';
+import '../../data/ids.dart';
 import '../../app/ui_providers.dart';
 import '../../design/look.dart';
 import '../day/plan.dart' show dateWords;
@@ -25,7 +26,7 @@ const exEndKey = ValueKey('exEnd');
 /// The longest exception period, in days.
 const maxPeriodDays = 120;
 
-/// One or more days of the same exception, shown as one row.
+/// One exception day, or the days of one period.
 class ExceptionRow {
   ExceptionRow(
     this.kind,
@@ -43,14 +44,12 @@ class ExceptionRow {
 
   /// The events to undo, one a day.
   final List<String> ids;
-  int get days => first.daysUntil(last) + 1;
+  int get days => ids.length;
 }
 
 /// [axiomId]'s exceptions from [today] on, as they stand: the later event
-/// of a day wins, and a run of consecutive days with the same exception is
-/// one row.
-// ponytail: a period is told by its days, not marked in the log, so two
-// single days logged one after the other read as a period of two.
+/// of a day wins. The days of one period (their `periodId`) are one row; an
+/// exception without one is a row of its own.
 List<ExceptionRow> exceptionRows(
   String axiomId,
   EffectiveEvents events,
@@ -66,26 +65,20 @@ List<ExceptionRow> exceptionRows(
   }
   final days = byDay.keys.toList()..sort((a, b) => a.compareTo(b));
   final rows = <ExceptionRow>[];
+  final periods = <Object, int>{};
   for (final d in days) {
     final e = byDay[d]!;
-    if (rows.isNotEmpty) {
-      final r = rows.last;
-      final prev = byDay[r.last]!;
-      if (r.last.addDays(1) == d &&
-          prev.kind == e.kind &&
-          prev.payload['start'] == e.payload['start'] &&
-          prev.payload['end'] == e.payload['end']) {
-        rows[rows.length - 1] = ExceptionRow(
-          r.kind,
-          r.first,
-          d,
-          r.start,
-          r.end,
-          [...r.ids, e.id],
-        );
-        continue;
-      }
+    final id = e.payload['periodId'];
+    final at = id == null ? null : periods[id];
+    if (at != null) {
+      final r = rows[at];
+      rows[at] = ExceptionRow(r.kind, r.first, d, r.start, r.end, [
+        ...r.ids,
+        e.id,
+      ]);
+      continue;
     }
+    if (id != null) periods[id] = rows.length;
     rows.add(
       ExceptionRow(e.kind, d, d, e.payload['start'], e.payload['end'], [e.id]),
     );
@@ -116,18 +109,20 @@ class _AxiomExceptionsState extends ConsumerState<AxiomExceptions> {
   Future<void> _log(
     List<CivilDate> days,
     EventKind kind,
-    Map<String, Object?> payload,
-  ) async {
+    Map<String, Object?> payload, {
+    bool period = false,
+  }) async {
     if (_busy) return;
     _busy = true;
     try {
       final a = await ref.read(logActionsProvider.future);
+      final pid = period ? newEventId() : null;
       for (final d in days) {
         await a.logOn(
           d,
           kind,
           ref: ItemRef.item(widget.axiomId),
-          payload: payload,
+          payload: {...payload, 'periodId': ?pid},
         );
       }
     } finally {
@@ -137,9 +132,15 @@ class _AxiomExceptionsState extends ConsumerState<AxiomExceptions> {
   }
 
   Future<void> _undo(ExceptionRow r) async {
-    final a = await ref.read(logActionsProvider.future);
-    for (final id in r.ids) {
-      await a.undo(id);
+    if (_busy) return;
+    _busy = true;
+    try {
+      final a = await ref.read(logActionsProvider.future);
+      for (final id in r.ids) {
+        await a.undo(id);
+      }
+    } finally {
+      _busy = false;
     }
   }
 
@@ -270,6 +271,7 @@ class _AxiomExceptionsState extends ConsumerState<AxiomExceptions> {
               [for (var i = 0; i <= _to; i++) first.addDays(i)],
               _otherHours ? EventKind.axiomHoursChanged : EventKind.axiomOff,
               _otherHours ? payload : const {},
+              period: true,
             ),
             key: periodApplyKey,
             accent: true,

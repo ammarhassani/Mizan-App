@@ -116,6 +116,13 @@ void main() {
       );
     });
 
+    test('a fixed time without a length is kept, not dropped', () {
+      final d = AxiomDraft.of(
+        work.copyWith(timings: const [FixedTiming(ClockRef(9, 0))]),
+      );
+      expect(axiomItem(d).timings, const [FixedTiming(ClockRef(9, 0))]);
+    });
+
     test('a fixed time with a length is shown as a block', () {
       final d = AxiomDraft.of(
         work.copyWith(
@@ -127,20 +134,37 @@ void main() {
       expect(d.blocks.single, (const ClockRef(9, 0), const ClockRef(11, 0)));
     });
 
-    test('rows: one period is one row; the later event wins a day', () {
-      final l = [
-        for (var i = 0; i < 3; i++)
-          clock.stamp(
-            id: 'e$i',
-            at: at(6, 0, d: 14 + i),
-            ref: item('w'),
-            kind: EventKind.axiomOff,
-          ),
-      ];
+    LogEvent off(int i, {String? period, int h = 6, EventKind? kind}) =>
+        clock.stamp(
+          id: 'e$i-${period ?? ''}',
+          at: at(h, 0, d: 14 + i),
+          ref: item('w'),
+          kind: kind ?? EventKind.axiomOff,
+          payload: {'periodId': ?period},
+        );
+
+    test('rows: a period is one row, by its periodId', () {
+      final l = [for (var i = 0; i < 3; i++) off(i, period: 'p')];
       final rows = exceptionRows('w', EffectiveEvents(l), day);
       expect(rows, hasLength(1));
       expect(rows.single.days, 3);
       expect(rows.single.ids, hasLength(3));
+    });
+
+    test('rows: two adjacent single days stay two rows', () {
+      final l = [off(0), off(1)];
+      expect(exceptionRows('w', EffectiveEvents(l), day), hasLength(2));
+    });
+
+    test('rows: two adjacent periods stay two rows', () {
+      final l = [off(0, period: 'a'), off(1, period: 'a'), off(2, period: 'b')];
+      final rows = exceptionRows('w', EffectiveEvents(l), day);
+      expect([for (final r in rows) r.days], [2, 1]);
+    });
+
+    test('the engine ignores the periodId', () {
+      final ev = EffectiveEvents([off(0, period: 'a')]);
+      expect(axiomExceptionOn('w', day, ev)?.kind, EventKind.axiomOff);
     });
   });
 
@@ -158,6 +182,29 @@ void main() {
     );
     expect(t!.mizanDay, day);
     expect(t.occurredAtUtc.isAtSameMomentAs(fake.now()), isTrue);
+  });
+
+  testAxiom('events logged in order on one future day keep that order', (
+    tester,
+  ) async {
+    await pump(tester, at(8, 5));
+    final a = LogActions(EventLog(db), fake, clock);
+    final d = day.addDays(2);
+    await tester.runAsync(() async {
+      await a.logOn(d, EventKind.axiomOff, ref: item('work'));
+      fake.set(at(8, 6));
+      await a.logOn(
+        d,
+        EventKind.axiomHoursChanged,
+        ref: item('work'),
+        payload: {'start': '9:00', 'end': '14:00'},
+      );
+    });
+    final ev = EffectiveEvents(await logged(tester));
+    expect(axiomExceptionOn('work', d, ev)?.kind, EventKind.axiomHoursChanged);
+    final rows = exceptionRows('work', ev, day);
+    expect(rows.single.kind, EventKind.axiomHoursChanged);
+    expect((await exceptions(tester)).every((e) => e.mizanDay == d), isTrue);
   });
 
   group('editor', () {
@@ -286,7 +333,7 @@ void main() {
       final e = (await exceptions(tester)).single;
       expect(e.kind, EventKind.axiomHoursChanged);
       expect(e.mizanDay, day);
-      expect(e.payload, {'start': '10:00', 'end': '14:30'});
+      expect(e.payload, {'start': '10:00', 'end': '14:30'}); // single day
     });
 
     testAxiom('a period logs one axiomOff a day; one row; undo period', (
@@ -301,6 +348,8 @@ void main() {
       var ex = await exceptions(tester);
       expect(ex, hasLength(5));
       expect(ex.every((e) => e.kind == EventKind.axiomOff), isTrue);
+      expect({for (final e in ex) e.payload['periodId']}, hasLength(1));
+      expect(ex.first.payload['periodId'], isNotEmpty);
       expect(
         [for (final e in ex) e.mizanDay],
         [for (var i = 2; i < 7; i++) day.addDays(i)],
@@ -312,6 +361,21 @@ void main() {
       final all = await logged(tester);
       expect(all.where((e) => e.kind == EventKind.undo), hasLength(5));
       expect(exceptionRows('work', EffectiveEvents(all), day), isEmpty);
+    });
+
+    testAxiom('a double tap on Undo writes each undo once', (tester) async {
+      await pump(tester, at(8, 5));
+      await open(tester, const AxiomExceptions('work'));
+      await press(tester, find.byKey(periodKey));
+      await turn(tester, periodToKey, 2);
+      await press(tester, find.byKey(periodApplyKey));
+      final f = find.text('Undo period');
+      await show(tester, f);
+      await tester.tap(f);
+      await tester.tap(f);
+      await settle(tester);
+      final all = await logged(tester);
+      expect(all.where((e) => e.kind == EventKind.undo), hasLength(3));
     });
 
     testAxiom('a period is at most 120 days', (tester) async {
@@ -336,7 +400,10 @@ void main() {
       final ex = await exceptions(tester);
       expect(ex, hasLength(3));
       expect(ex.every((e) => e.kind == EventKind.axiomHoursChanged), isTrue);
-      expect(ex.first.payload, {'start': '9:00', 'end': '14:00'});
+      expect(ex.first.payload['start'], '9:00');
+      expect(ex.first.payload['end'], '14:00');
+      expect(ex.first.payload['periodId'], isNotEmpty);
+      expect({for (final e in ex) e.payload['periodId']}, hasLength(1));
       expect(
         [for (final e in ex) e.mizanDay],
         [for (var i = 0; i < 3; i++) day.addDays(i)],

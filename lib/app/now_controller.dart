@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../data/ids.dart';
 import '../data/repos/event_log.dart';
@@ -35,7 +36,8 @@ class LogActions {
   }
 
   /// Appends an event that belongs to Mizan day [day]: stamped now when
-  /// that is today, else at the day's first instant, so its day is [day].
+  /// that is today, else as far into [day] as now is into today (kept inside
+  /// it), so its day is [day] and events logged in order stay in order.
   Future<LogEvent> logOn(
     CivilDate day,
     EventKind kind, {
@@ -45,13 +47,22 @@ class LogActions {
     final now = _clock.now();
     final e = _day.stamp(
       id: newEventId(),
-      at: _day.mizanDayOf(now) == day ? now : _day.mizanDayWindow(day).start,
+      at: _inDay(now, day),
       ref: ref,
       kind: kind,
       payload: payload,
     );
     await _log.append(e);
     return e;
+  }
+
+  tz.TZDateTime _inDay(tz.TZDateTime now, CivilDate day) {
+    final today = _day.mizanDayOf(now);
+    if (today == day) return now;
+    final w = _day.mizanDayWindow(day);
+    final into = now.difference(_day.mizanDayWindow(today).start);
+    final room = w.end.difference(w.start) - const Duration(milliseconds: 1);
+    return w.start.add(into > room ? room : into);
   }
 
   Future<void> undo(String eventId) =>
