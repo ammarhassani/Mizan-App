@@ -409,6 +409,11 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
   final next = PrayerId.values
       .where((p) => pd.start[p]!.isAfter(now))
       .firstOrNull;
+  // Its time stays an anchor; while a state hides prayers it is never named
+  // (red line 10). Excused covers the day, so the next Fajr too.
+  final unnamed =
+      coverageForPrayer(next ?? PrayerId.fajr, day, periods, clock) ==
+      Coverage.hidden;
   final lastDay = events.events.map((e) => e.mizanDay).maxOrNull;
   return NowQueue(
     cards: cards,
@@ -421,7 +426,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
             pausedFor: segment == null ? brk?.prayer : null,
             breakUntil: segment == null ? brk?.window.end : null,
           ),
-    nextPrayer: next ?? PrayerId.fajr,
+    nextPrayer: unnamed ? null : next ?? PrayerId.fajr,
     nextPrayerAt: next == null ? pd.nextFajr : pd.start[next]!,
     // A gap of at least one missed day (§6.2).
     welcomeBack: lastDay != null && lastDay.compareTo(day.addDays(-1)) < 0,

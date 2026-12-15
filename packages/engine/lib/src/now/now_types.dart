@@ -232,7 +232,9 @@ final class NowQueue {
   final List<NowCard> cards;
   final TodaysList todaysList;
   final AxiomBanner? banner;
-  final PrayerId nextPrayer;
+  /// Null while a state hides prayers (Excused): [nextPrayerAt] is then a
+  /// time alone, never a prayer's name (red line 10).
+  final PrayerId? nextPrayer;
   final tz.TZDateTime nextPrayerAt;
   final bool welcomeBack;
   final List<MakeUp> makeUps;
@@ -273,7 +275,7 @@ final class NowQueue {
   @override
   String toString() =>
       'NowQueue($cards, $todaysList, banner: $banner, '
-      'next: ${nextPrayer.name} $nextPrayerAt'
+      'next: ${nextPrayer?.name ?? 'unnamed'} $nextPrayerAt'
       '${welcomeBack ? ', welcomeBack' : ''}'
       '${makeUps.isEmpty ? '' : ', makeUps: $makeUps'})';
 }

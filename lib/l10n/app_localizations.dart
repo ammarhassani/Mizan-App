@@ -2707,6 +2707,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{month} {year}'**
   String hijriMonthYear(String month, String year);
+
+  /// End of the Now queue while prayers are hidden (Excused): the next prayer's time only, never its name (red line 10).
+  ///
+  /// In en, this message translates to:
+  /// **'Done until {time}'**
+  String doneUntil(String time);
 }
 
 class _AppLocalizationsDelegate

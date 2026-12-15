@@ -1962,4 +1962,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String hijriMonthYear(String month, String year) {
     return '$month $year';
   }
+
+  @override
+  String doneUntil(String time) {
+    return 'Done until $time';
+  }
 }

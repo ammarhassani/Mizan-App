@@ -22,7 +22,8 @@ class EndCard extends StatelessWidget {
         look.mark(MizanKind.prayer, color: look.muted),
         look.gap(3),
         look.text(
-          look.s.doneUntil(queue.nextPrayer),
+          // ponytail: no Excused on the prototype's Now, so always named.
+          look.s.doneUntil(queue.nextPrayer!),
           look.t.hero,
           weight: FontWeight.w600,
           display: true,

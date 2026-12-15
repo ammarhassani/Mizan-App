@@ -507,14 +507,15 @@ class _NowScreenState extends ConsumerState<NowScreen>
     }
 
     // The one fact about what comes next: the next card not on the wall,
-    // with its own time if still to come, else the next prayer.
+    // with its own time if still to come, else the next prayer; none while
+    // Excused, which never names it (red line 10).
     final next = deck.skip(1).where((s) => s.card != null).firstOrNull;
-    final String then;
+    final String? then;
     if (next == null) {
-      then = l.thenAt(
-        context.prayerName(q.nextPrayer),
-        context.hm(q.nextPrayerAt),
-      );
+      then = switch (q.nextPrayer) {
+        final p? => l.thenAt(context.prayerName(p), context.hm(q.nextPrayerAt)),
+        null => null,
+      };
     } else {
       final c = next.card!;
       final what = next.title ?? cardTitle(context, c, ctx, content.seasons);
@@ -649,14 +650,18 @@ class _NowScreenState extends ConsumerState<NowScreen>
                                     SaduBand(look.muted),
                                     look.gap(2),
                                     // The end card says it all already (REVIEW 3).
-                                    if (!end) line(nextKey, then),
+                                    if (!end && then != null)
+                                      line(nextKey, then),
                                     if (more >= 2)
                                       line(
                                         momentumKey,
                                         l.moreBefore(
                                           more,
                                           context.n(more),
-                                          context.prayerName(q.nextPrayer),
+                                          switch (q.nextPrayer) {
+                                            final p? => context.prayerName(p),
+                                            null => context.hm(q.nextPrayerAt),
+                                          },
                                         ),
                                       ),
                                     // At the end the line opens the list.

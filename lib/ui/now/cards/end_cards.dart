@@ -7,8 +7,8 @@ import '../../../design/look.dart';
 import '../../../design/tokens.dart';
 import 'card_input.dart';
 
-/// The queue ends here: "Done until Dhuhr, 11:48", and nothing behind it
-/// (§6.2, red line 9). No Then line repeats it (REVIEW 3). [ask] is the
+/// The queue ends here: "Done until Dhuhr, 11:48" (while Excused, "Done
+/// until 11:48"), and nothing behind it (§6.2, red line 9). No Then line repeats it (REVIEW 3). [ask] is the
 /// occasional wellbeing question, here and nowhere else.
 class EndCard extends StatelessWidget {
   const EndCard(this.queue, {super.key, this.ask});
@@ -26,10 +26,14 @@ class EndCard extends StatelessWidget {
           look.mark(MizanKind.prayer, color: look.muted),
           look.gap(3),
           look.text(
-            context.l10n.endCardUntil(
-              context.prayerName(queue.nextPrayer),
-              context.hm(queue.nextPrayerAt),
-            ),
+            // While Excused the next prayer is a time alone (red line 10).
+            switch (queue.nextPrayer) {
+              final p? => context.l10n.endCardUntil(
+                context.prayerName(p),
+                context.hm(queue.nextPrayerAt),
+              ),
+              null => context.l10n.doneUntil(context.hm(queue.nextPrayerAt)),
+            },
             look.t.hero,
             weight: FontWeight.w600,
             display: true,

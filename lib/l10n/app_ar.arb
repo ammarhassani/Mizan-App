@@ -869,5 +869,7 @@
   "hijriMonth": "{month, select, m1{محرّم} m2{صفر} m3{ربيع الأول} m4{ربيع الآخر} m5{جمادى الأولى} m6{جمادى الآخرة} m7{رجب} m8{شعبان} m9{رمضان} m10{شوّال} m11{ذو القعدة} other{ذو الحجة}}",
   "@hijriMonth": {"description": "A Hijri month's name, by its code m1 to m12 (m12 is other).", "placeholders": {"month": {"type": "String"}}, "x-review": "native-arabic"},
   "hijriMonthYear": "{month} {year}",
-  "@hijriMonthYear": {"description": "A Hijri month and year ('Ramadan 1447'); year as written. A recap after it gives the days kept only ('Ramadan 1447: 22 days'), never 'of' a total: the days Excused hides must not be countable (red line 10).", "placeholders": {"month": {"type": "String"}, "year": {"type": "String"}}, "x-review": "native-arabic"}
+  "@hijriMonthYear": {"description": "A Hijri month and year ('Ramadan 1447'); year as written. A recap after it gives the days kept only ('Ramadan 1447: 22 days'), never 'of' a total: the days Excused hides must not be countable (red line 10).", "placeholders": {"month": {"type": "String"}, "year": {"type": "String"}}, "x-review": "native-arabic"},
+  "doneUntil": "تمّ كل شيء حتى {time}",
+  "@doneUntil": {"description": "End of the Now queue while prayers are hidden (Excused): the next prayer's time only, never its name (red line 10).", "placeholders": {"time": {"type": "String"}}, "x-review": "native-arabic"}
 }

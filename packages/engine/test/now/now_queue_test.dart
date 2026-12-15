@@ -444,6 +444,22 @@ void main() {
     expect(at(true), ['item:doctor', 'item:walk', 'item:gym']);
   });
 
+  test('excused: the next prayer is never named, its time still given '
+      '(red line 10)', () {
+    final excused = ev(
+      t(14, 6),
+      const ItemRef.none(),
+      EventKind.stateStarted,
+      payload: {'type': 'excused'},
+    );
+    final day = queue(t(14, 13), items: [], events: [excused]);
+    expect(day.nextPrayer, isNull);
+    expect(day.nextPrayerAt, pd().start[PrayerId.asr]);
+    final night = queue(t(14, 23), items: [], events: [excused]);
+    expect(night.nextPrayer, isNull);
+    expect(night.nextPrayerAt, pd().nextFajr);
+  });
+
   test('a fourth pick is capped; a task due today joins on top', () {
     Item task(String id, {CivilDate? deadline}) => item(
       id,

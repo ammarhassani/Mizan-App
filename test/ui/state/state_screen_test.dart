@@ -6,6 +6,7 @@ import 'package:mizan/design/clay/wheel.dart';
 import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/habits/habit_screen.dart';
 import 'package:mizan/ui/menu_screen.dart';
+import 'package:mizan/ui/now/now_screen.dart' show momentumKey, nextKey, primaryKey;
 import 'package:mizan/ui/now/status_line.dart';
 import 'package:mizan/ui/review/muhasabah_screen.dart';
 import 'package:mizan/ui/review/stats_screen.dart';
@@ -713,6 +714,49 @@ void main() {
         // The state screen is the one place it is named.
         await openState(tester);
         expect(words(tester).any(excusedWord.hasMatch), isTrue);
+      });
+
+      testState("while Excused, Now's lines and end card name no prayer, "
+          'only its time ($lang)', (tester) async {
+        const names = [
+          'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', "Jumu'ah", //
+          'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء', 'الجمعة',
+        ];
+        void scan(String where) {
+          for (final w in words(tester)) {
+            for (final n in names) {
+              expect(w.contains(n), isFalse, reason: '$where: $w');
+            }
+          }
+        }
+
+        await pump(
+          tester,
+          at(12, 0),
+          items: [
+            for (final n in ['Read', 'Walk', 'Stretch'])
+              makeItem(n.toLowerCase(), n, ItemKind.habit, const [
+                WindowTiming(ClockRef(12, 0), ClockRef(13, 0)),
+              ]),
+          ],
+          events: [state('excused')],
+          lang: lang,
+        );
+        // Three due: the momentum line ("2 more before …").
+        expect(find.byKey(momentumKey), findsOneWidget);
+        scan('momentum');
+        await press(tester, find.byKey(primaryKey));
+        await press(tester, find.byKey(primaryKey));
+        // The last card: its Then line would name the next prayer.
+        expect(find.byKey(nextKey), findsNothing);
+        scan('then');
+        await press(tester, find.byKey(primaryKey));
+        // The end: Asr's time alone.
+        expect(
+          find.text(lang == 'en' ? 'Done until 14:47' : 'تمّ كل شيء حتى 14:47'),
+          findsOneWidget,
+        );
+        scan('end');
       });
     }
   });

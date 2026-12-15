@@ -293,7 +293,8 @@ class _NowScreenState extends State<NowScreen>
           .firstOrNull;
       final at = next == null ? null : ownStart(next, ctx);
       final then = next == null
-          ? s.thenLine(s.prayer(q.nextPrayer), q.nextPrayerAt)
+          // ponytail: no Excused on the prototype's Now, so always named.
+          ? s.thenLine(s.prayer(q.nextPrayer!), q.nextPrayerAt)
           : s.thenLine(
               cardTitle(next, ctx, s),
               at != null && at.isAfter(st.now) ? at : null,
