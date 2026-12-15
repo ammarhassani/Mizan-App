@@ -18,6 +18,8 @@ import 'package:mizan/ui/state/state_screen.dart';
 import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan/ui/onboarding/onboarding_flow.dart';
+import 'package:mizan/ui/review/muhasabah_screen.dart';
+import 'package:mizan/ui/review/stats_screen.dart';
 import 'package:mizan/ui/settings/settings_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -200,12 +202,10 @@ void main() {
         expect(find.byType(StateScreen), findsOneWidget);
       } else if (label == 'Settings') {
         expect(find.byType(SettingsScreen), findsOneWidget);
+      } else if (label == 'Muhasabah') {
+        expect(find.byType(MuhasabahScreen), findsOneWidget);
       } else {
-        expect(
-          find.text('Coming in this build'),
-          findsOneWidget,
-          reason: label,
-        );
+        expect(find.byType(StatsScreen), findsOneWidget, reason: label);
       }
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();

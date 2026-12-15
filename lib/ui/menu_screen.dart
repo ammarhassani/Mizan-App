@@ -6,6 +6,8 @@ import '../design/route.dart';
 import '../design/tokens.dart';
 import 'day/day_screen.dart';
 import 'habits/habit_library.dart';
+import 'review/muhasabah_screen.dart';
+import 'review/stats_screen.dart';
 import 'settings/settings_screen.dart';
 import 'state/state_screen.dart';
 import 'tasks/task_list_screen.dart';
@@ -20,8 +22,6 @@ class MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final l = context.l10n;
-    // ponytail: R2 stubs; Task 15 swaps in its screens.
-    Widget soon(BuildContext _) => const ComingSoon();
     final groups = [
       [
         (Glyph.opening, l.menuWholeDay, (_) => const DayScreen()),
@@ -30,8 +30,8 @@ class MenuScreen extends StatelessWidget {
         (Glyph.tent, l.menuMyState, (_) => const StateScreen()),
       ],
       [
-        (Glyph.balance, l.menuMuhasabah, soon),
-        (Glyph.steps, l.menuStats, soon),
+        (Glyph.balance, l.menuMuhasabah, (_) => const MuhasabahScreen()),
+        (Glyph.steps, l.menuStats, (_) => const StatsScreen()),
       ],
       [(Glyph.sliders, l.menuSettings, (_) => const SettingsScreen())],
     ];

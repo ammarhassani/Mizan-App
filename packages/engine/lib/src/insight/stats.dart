@@ -3,6 +3,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../calendar/day_clock.dart';
 import '../core/civil_date.dart';
+import '../core/hijri.dart';
+import '../grace/consistency.dart';
 import '../grace/state_periods.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
@@ -218,4 +220,31 @@ PrayerConsistency prayerConsistency(
     if (ok) hit++;
   }
   return PrayerConsistency(hit, ofDays);
+}
+
+/// A recap of Hijri [month] of [year] (from its daytime day 1), compared
+/// only with the user's own past ("this Ramadan vs last Ramadan"): of a
+/// habit's [units] (see [consistencyUnits]) the eligible ones that start in
+/// it, and how many of those were done. A day a state hides (Excused) is
+/// never eligible, so it is in neither count.
+({int done, int of}) hijriMonthRecap(
+  Iterable<ConsistencyUnit> units,
+  int year,
+  int month, {
+  required DayClock clock,
+}) {
+  final off = clock.settings.hijriOffsetDays;
+  final from = civilOf(HijriDate(year, month, 1), offsetDays: off);
+  final until = civilOf(
+    month == 12 ? HijriDate(year + 1, 1, 1) : HijriDate(year, month + 1, 1),
+    offsetDays: off,
+  );
+  final inMonth = [
+    for (final u in units)
+      if (u.eligible &&
+          u.first.compareTo(from) >= 0 &&
+          u.first.compareTo(until) < 0)
+        u,
+  ];
+  return (done: inMonth.where((u) => u.ok).length, of: inMonth.length);
 }

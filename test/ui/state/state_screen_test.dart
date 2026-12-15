@@ -7,6 +7,8 @@ import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/habits/habit_screen.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/status_line.dart';
+import 'package:mizan/ui/review/muhasabah_screen.dart';
+import 'package:mizan/ui/review/stats_screen.dart';
 import 'package:mizan/ui/state/state_screen.dart';
 import 'package:mizan/ui/wall.dart' show BackMark;
 import 'package:mizan_engine/mizan_engine.dart';
@@ -634,8 +636,8 @@ void main() {
   });
 
   group('privacy (red line 10)', () {
-    // Muhasabah and Stats are not built yet (the menu's stand-ins): when
-    // they are, they join this scan.
+    // Muhasabah and Stats read the days Excused hides: Fajr prayed and
+    // Duha (a Sunnah prayer, hidden while Excused) kept right through them.
     final excusedWord = RegExp(
       'excus|menstru|postpartum|عذر|حيض|نفاس',
       caseSensitive: false,
@@ -670,10 +672,23 @@ void main() {
           }
         }
 
+        final duha = makeItem(
+          'duha',
+          'Duha',
+          ItemKind.habit,
+          anytimeDay,
+        ).copyWith(habitClass: HabitClass.worshipVoluntary, tags: {kTagPrayer});
+        final kept = [
+          for (var d = from; d.compareTo(day) < 0; d = d.addDays(1)) ...[
+            prayed(PrayerId.fajr, at(5, 30, d: d.day), on: d),
+            ev(at(9, 0, d: d.day), item('duha'), EventKind.done),
+          ],
+        ];
         await pump(
           tester,
           at(12, 0),
-          events: [...seed(), ...excused],
+          items: [...fixture(), duha],
+          events: [...seed(), ...kept, ...excused],
           lang: lang,
         );
         scan('Now');
@@ -685,11 +700,12 @@ void main() {
         scan('habit');
         await open(tester, const MenuScreen());
         scan('menu');
-        for (final row
-            in lang == 'en'
-                ? ['Muhasabah', 'Stats']
-                : ['المحاسبة', 'الإحصاءات']) {
+        for (final (row, screen) in [
+          (lang == 'en' ? 'Muhasabah' : 'المحاسبة', MuhasabahScreen),
+          (lang == 'en' ? 'Stats' : 'الإحصاءات', StatsScreen),
+        ]) {
           await press(tester, find.text(row));
+          expect(find.byType(screen), findsOneWidget);
           scan(row);
           await tester.tap(find.byType(BackMark).last);
           await settle(tester);

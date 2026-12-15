@@ -248,12 +248,6 @@ abstract class AppLocalizations {
   /// **'{n, plural, one{{n} day this month} other{{n} days this month}}'**
   String factCountSinceMonth(int n);
 
-  /// Placeholder for a screen a later build adds.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming in this build'**
-  String get comingSoon;
-
   /// Link that opens the menu.
   ///
   /// In en, this message translates to:
@@ -2593,6 +2587,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Up to three a day: turn one off to choose another.'**
   String get digestsFull;
+
+  /// Muhasabah: the words of Umar ibn al-Khattab (spec 6.13), never attributed to the Prophet. Worship copy: for scholar review.
+  ///
+  /// In en, this message translates to:
+  /// **'“Take yourselves to account before you are taken to account, and weigh yourselves before you are weighed.”'**
+  String get muhasabahQuote;
+
+  /// Muhasabah: who said the quote. Umar, not the Prophet (spec 6.13).
+  ///
+  /// In en, this message translates to:
+  /// **'Umar ibn al-Khattab'**
+  String get muhasabahQuoteBy;
+
+  /// Muhasabah: what was done today, as blessings to thank Allah for. Never a count, never 'accepted'.
+  ///
+  /// In en, this message translates to:
+  /// **'Blessings to thank for'**
+  String get muhasabahBlessings;
+
+  /// Muhasabah: what is still open today, to return to. Never 'missed', never a count.
+  ///
+  /// In en, this message translates to:
+  /// **'To return to'**
+  String get muhasabahReturn;
+
+  /// Muhasabah: each prayer's rolling consistency within its window; private.
+  ///
+  /// In en, this message translates to:
+  /// **'Your prayers in their time'**
+  String get muhasabahPrayers;
+
+  /// Muhasabah: the prayer consistency is private.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see this.'**
+  String get muhasabahPrivate;
+
+  /// Muhasabah's last line: one open habit with its anchor, for tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'One small step for tomorrow'**
+  String get muhasabahNextStep;
+
+  /// A value after its label ('Fajr: 19 of the last 28 days').
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String labelled(String label, String value);
+
+  /// Stats: the intake section (medicine, supplements, water).
+  ///
+  /// In en, this message translates to:
+  /// **'Intake'**
+  String get statsIntake;
+
+  /// Stats: the fixed commitments (axioms) section.
+  ///
+  /// In en, this message translates to:
+  /// **'Commitments'**
+  String get statsCommitments;
+
+  /// Stats: a commitment's hours this week.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get thisWeek;
+
+  /// Stats: a commitment's hours last week.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get lastWeek;
+
+  /// A number of hours; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{n} hour} other{{n} hours}}'**
+  String hoursSpan(int count, String n);
+
+  /// Stats: days a commitment was off or had other hours (its exceptions); count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No days changed in the last 4 weeks} =1{{n} day changed in the last 4 weeks} other{{n} days changed in the last 4 weeks}}'**
+  String daysChanged(int count, String n);
+
+  /// Stats: the span of the task counts.
+  ///
+  /// In en, this message translates to:
+  /// **'In the last 4 weeks'**
+  String get last4Weeks;
+
+  /// Stats: tasks done; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{n} task done} other{{n} tasks done}}'**
+  String tasksDone(int count, String n);
+
+  /// Stats: timed tasks done on their day; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{n} appointment kept} other{{n} appointments kept}}'**
+  String appointmentsKept(int count, String n);
+
+  /// Stats: timed tasks whose time was changed; n is the number as written. Descriptive, never a penalty.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} rescheduled'**
+  String rescheduledCount(String n);
+
+  /// A recap: done units of a month's units ('24 of 29 days'); compared only with the user's own past.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {span}'**
+  String recapLine(String done, String span);
+
+  /// A Hijri month's name, by its code m1 to m12 (m12 is other).
+  ///
+  /// In en, this message translates to:
+  /// **'{month, select, m1{Muharram} m2{Safar} m3{Rabi al-Awwal} m4{Rabi al-Akhir} m5{Jumada al-Ula} m6{Jumada al-Akhirah} m7{Rajab} m8{Shaban} m9{Ramadan} m10{Shawwal} m11{Dhu al-Qadah} other{Dhu al-Hijjah}}'**
+  String hijriMonth(String month);
+
+  /// A Hijri month and year ('Ramadan 1447'); year as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} {year}'**
+  String hijriMonthYear(String month, String year);
 }
 
 class _AppLocalizationsDelegate

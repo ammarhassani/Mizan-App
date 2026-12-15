@@ -74,22 +74,6 @@ class BackMark extends StatelessWidget {
   }
 }
 
-/// Stands in for a screen a later task builds.
-// ponytail: each later task replaces its use of this; delete it after the last.
-class ComingSoon extends StatelessWidget {
-  const ComingSoon({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    return WallScreen(
-      children: [
-        look.text(context.l10n.comingSoon, look.t.body, color: look.muted),
-      ],
-    );
-  }
-}
-
 /// Shown when the app cannot start or its data cannot be read. Nothing is
 /// deleted here: it offers a raw export of every row, then another try.
 class RecoveryScreen extends StatefulWidget {

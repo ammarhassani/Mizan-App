@@ -9,10 +9,11 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/ui/axioms/axiom_list.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan/ui/review/muhasabah_screen.dart';
 import 'package:mizan/ui/settings/notification_settings.dart';
 import 'package:mizan/ui/settings/prayer_settings.dart';
 import 'package:mizan/ui/settings/settings_screen.dart';
-import 'package:mizan/ui/wall.dart' show BackMark, ComingSoon;
+import 'package:mizan/ui/wall.dart' show BackMark;
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../../fakes.dart';
@@ -312,8 +313,7 @@ void main() {
       );
       c.read(notificationOpensProvider).value = 'muhasabah';
       await settle(tester);
-      // TODO(Task 15): the muhasabah screen, once it is built.
-      expect(find.byType(ComingSoon), findsOneWidget);
+      expect(find.byType(MuhasabahScreen), findsOneWidget);
       expect(c.read(notificationOpensProvider).value, isNull);
     });
   });

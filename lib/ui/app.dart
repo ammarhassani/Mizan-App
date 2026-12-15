@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../services/backup_service.dart';
 import 'now/now_screen.dart';
 import 'onboarding/onboarding_flow.dart';
+import 'review/muhasabah_screen.dart';
 import 'wall.dart';
 
 export 'wall.dart';
@@ -190,11 +191,7 @@ class _NotificationOpensState extends ConsumerState<_NotificationOpens> {
     _opens.value = null;
     Navigator.push(
       context,
-      ClayRoute<void>(
-        context,
-        // TODO(Task 15): the muhasabah screen, once it is built.
-        builder: (_) => const ComingSoon(),
-      ),
+      ClayRoute<void>(context, builder: (_) => const MuhasabahScreen()),
     );
   }
 

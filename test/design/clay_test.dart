@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/design/clay/carved_squares.dart';
 import 'package:mizan/design/clay/opening.dart';
 import 'package:mizan/design/clay/slab.dart';
 import 'package:mizan/design/look.dart';
@@ -295,6 +296,40 @@ void main() {
         style.fontWeight,
         isIn([FontWeight.w400, FontWeight.w600, FontWeight.w700]),
         reason: text.data,
+      );
+    }
+  });
+
+  testWidgets('carved squares: seven to a row from where reading starts, a '
+      'done unit filled, any other carved', (tester) async {
+    final p = t.light;
+    for (final dir in TextDirection.values) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: dir,
+          child: Center(
+            child: CarvedSquares(
+              [true, false, ...List.filled(6, true)],
+              fill: p.ink,
+              recess: p.wallShade,
+              edge: p.inkSoft,
+            ),
+          ),
+        ),
+      );
+      final f = find.byType(CarvedSquares);
+      // 8 units: two rows, seven across (20 px squares, 4 px apart).
+      expect(tester.getSize(f), const Size(164, 44));
+      final ltr = dir == TextDirection.ltr;
+      Rect at(double x, double y) =>
+          Rect.fromLTWH(ltr ? x : 164 - x - 20, y, 20, 20);
+      expect(
+        find.descendant(of: f, matching: find.byType(CustomPaint)),
+        paints
+          ..rect(rect: at(0, 0), color: p.ink)
+          ..rect(rect: at(24, 0), color: p.wallShade)
+          ..rect(rect: at(24, 0).deflate(.5), color: p.inkSoft)
+          ..rect(rect: at(48, 0), color: p.ink),
       );
     }
   });

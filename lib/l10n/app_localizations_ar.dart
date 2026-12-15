@@ -148,9 +148,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get comingSoon => 'قريبًا في هذا الإصدار';
-
-  @override
   String get menu => 'القائمة';
 
   @override
@@ -1980,4 +1977,140 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get digestsFull => 'حتى ثلاثة في اليوم: أوقف واحدًا لتختار غيره.';
+
+  @override
+  String get muhasabahQuote =>
+      '«حاسبوا أنفسكم قبل أن تُحاسَبوا، وزِنوا أنفسكم قبل أن تُوزَنوا»';
+
+  @override
+  String get muhasabahQuoteBy => 'عمر بن الخطاب رضي الله عنه';
+
+  @override
+  String get muhasabahBlessings => 'نِعَمٌ نشكر الله عليها';
+
+  @override
+  String get muhasabahReturn => 'ما نعود إليه';
+
+  @override
+  String get muhasabahPrayers => 'صلواتك في وقتها';
+
+  @override
+  String get muhasabahPrivate => 'لا يراه أحد غيرك.';
+
+  @override
+  String get muhasabahNextStep => 'خطوة صغيرة للغد';
+
+  @override
+  String labelled(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get statsIntake => 'ما تتناوله';
+
+  @override
+  String get statsCommitments => 'الالتزامات';
+
+  @override
+  String get thisWeek => 'هذا الأسبوع';
+
+  @override
+  String get lastWeek => 'الأسبوع الماضي';
+
+  @override
+  String hoursSpan(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n ساعة',
+      many: '$n ساعة',
+      few: '$n ساعات',
+      two: 'ساعتان',
+      one: 'ساعة واحدة',
+      zero: '$n ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysChanged(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تغيّر $n يوم في الأسابيع الأربعة الأخيرة',
+      many: 'تغيّر $n يومًا في الأسابيع الأربعة الأخيرة',
+      few: 'تغيّرت $n أيام في الأسابيع الأربعة الأخيرة',
+      two: 'تغيّر يومان في الأسابيع الأربعة الأخيرة',
+      one: 'تغيّر يوم واحد في الأسابيع الأربعة الأخيرة',
+      zero: 'لم يتغير يوم في الأسابيع الأربعة الأخيرة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get last4Weeks => 'في الأسابيع الأربعة الأخيرة';
+
+  @override
+  String tasksDone(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n مهمة أُنجزت',
+      many: '$n مهمة أُنجزت',
+      few: '$n مهام أُنجزت',
+      two: 'مهمتان أُنجزتا',
+      one: 'مهمة واحدة أُنجزت',
+      zero: '$n مهمة أُنجزت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appointmentsKept(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n موعد حضرته',
+      many: '$n موعدًا حضرته',
+      few: '$n مواعيد حضرتها',
+      two: 'موعدان حضرتهما',
+      one: 'موعد واحد حضرته',
+      zero: '$n موعد حضرته',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rescheduledCount(String n) {
+    return 'أُعيدت جدولة $n';
+  }
+
+  @override
+  String recapLine(String done, String span) {
+    return '$done من $span';
+  }
+
+  @override
+  String hijriMonth(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      'm1': 'محرّم',
+      'm2': 'صفر',
+      'm3': 'ربيع الأول',
+      'm4': 'ربيع الآخر',
+      'm5': 'جمادى الأولى',
+      'm6': 'جمادى الآخرة',
+      'm7': 'رجب',
+      'm8': 'شعبان',
+      'm9': 'رمضان',
+      'm10': 'شوّال',
+      'm11': 'ذو القعدة',
+      'other': 'ذو الحجة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String hijriMonthYear(String month, String year) {
+    return '$month $year';
+  }
 }

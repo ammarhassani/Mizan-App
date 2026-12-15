@@ -3,6 +3,7 @@ import 'package:test/test.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
+  group('hijriMonthRecap', recaps);
   late tz.Location rz;
   late DayClock clock;
   setUpAll(() {
@@ -409,5 +410,87 @@ void main() {
         const PrayerConsistency(5, 5),
       );
     });
+  });
+}
+
+void recaps() {
+  late DayClock clock;
+  setUpAll(() {
+    initEngineTimeZones();
+    clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+  });
+  const today = CivilDate(2026, 12, 14);
+  const ref = ItemRef.item('taraweeh');
+  final taraweeh = Item(
+    id: 'taraweeh',
+    kind: ItemKind.habit,
+    name: 'Taraweeh',
+    timings: const [AnytimeTiming(AnytimePeriod.day)],
+    repeat: const DailyRepeat(),
+    startDate: const CivilDate(2025, 1, 1),
+    habitClass: HabitClass.worshipVoluntary,
+    tags: const {kTagPrayer},
+  );
+  final h = ItemHistory('taraweeh', [
+    ItemRevision(taraweeh.startDate, taraweeh),
+  ]);
+  tz.TZDateTime at(CivilDate d, int hour) =>
+      tz.TZDateTime(clock.loc.zone, d.year, d.month, d.day, hour);
+  CivilDate first(int year) => civilOf(HijriDate(year, 9, 1));
+  int days(int year) => first(year).daysUntil(civilOf(HijriDate(year, 10, 1)));
+
+  test('this Ramadan vs last Ramadan: an Excused day is in neither count', () {
+    final now = first(1447), last = first(1446);
+    final excused = [for (var i = 10; i < 15; i++) now.addDays(i)];
+    final events = EffectiveEvents([
+      for (var i = 0; i < days(1446); i++)
+        if (i != 4 && i != 20)
+          clock.stamp(
+            id: 'l$i',
+            at: at(last.addDays(i), 21),
+            ref: ref,
+            kind: EventKind.done,
+          ),
+      for (var i = 0; i < days(1447); i++)
+        // Not done on day 3; nothing on the Excused days but day 11, whose
+        // log does not count either.
+        if (i != 3 && (!excused.contains(now.addDays(i)) || i == 11))
+          clock.stamp(
+            id: 'n$i',
+            at: at(now.addDays(i), 21),
+            ref: ref,
+            kind: EventKind.done,
+          ),
+    ]);
+    final periods = [
+      StatePeriod(
+        type: StateType.excused,
+        startUtc: at(excused.first, 12).toUtc(),
+        endUtc: at(excused.last, 12).toUtc(),
+      ),
+    ];
+    final units = consistencyUnits(
+      h,
+      today,
+      events: events,
+      periods: periods,
+      clock: clock,
+      all: {'taraweeh': h},
+      weekStart: DateTime.monday,
+      quranInExcused: false,
+    );
+    expect(hijriMonthRecap(units, 1447, 9, clock: clock), (
+      done: days(1447) - 6,
+      of: days(1447) - 5,
+    ));
+    expect(hijriMonthRecap(units, 1446, 9, clock: clock), (
+      done: days(1446) - 2,
+      of: days(1446),
+    ));
+    // Before the habit began: nothing to recap.
+    expect(hijriMonthRecap(units, 1445, 9, clock: clock), (done: 0, of: 0));
   });
 }

@@ -1516,7 +1516,6 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Back'));
     await tap(tester, find.text('See the whole day'));
     expect(find.byType(DayScreen), findsOneWidget);
-    expect(find.byType(ComingSoon), findsNothing);
   });
 
   testNow('content that cannot be read shows the recovery screen, never a '

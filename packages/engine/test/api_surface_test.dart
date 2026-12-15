@@ -48,6 +48,9 @@ void main() {
       NowCard.of,
       EventKind.moved,
       kMuhasabahDelay,
+      // Plan 04, Task 15.
+      hijriMonthRecap,
+      consistencyUnits,
     ];
     expect(refs, everyElement(isNotNull));
   });
