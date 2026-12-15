@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -106,6 +107,12 @@ final eventsProvider = StreamProvider(
   retry: appRetry,
 );
 
+/// In use while no prayer settings are saved, or the saved ones cannot be
+/// read (Settings then asks for a review).
+final fallbackPrayerSettings = PrayerSettings.defaults(
+  method: CalcMethod.muslimWorldLeague,
+);
+
 /// The saved location and prayer settings; rebuilt on any settings write.
 final dayClockProvider = FutureProvider<DayClock>((ref) async {
   final settings = ref.watch(settingsRepositoryProvider);
@@ -116,8 +123,7 @@ final dayClockProvider = FutureProvider<DayClock>((ref) async {
   initEngineTimeZones();
   return DayClock(
     loc,
-    await settings.prayerSettings() ??
-        PrayerSettings.defaults(method: CalcMethod.muslimWorldLeague),
+    await settings.prayerSettings() ?? fallbackPrayerSettings,
   );
 }, retry: appRetry);
 
@@ -164,12 +170,22 @@ final notificationPlatformProvider = Provider<NotificationPlatform>(
   (ref) => FlutterNotificationPlatform(),
 );
 
+/// The screen a tapped notification asked for, until the app opens it.
+/// Outlives the service, which a database swap rebuilds.
+final notificationOpensProvider = Provider((ref) {
+  final v = ValueNotifier<String?>(null);
+  ref.onDispose(v.dispose);
+  return v;
+});
+
 final notificationServiceProvider = Provider((ref) {
   final s = NotificationService(
     platform: ref.watch(notificationPlatformProvider),
     settings: ref.watch(settingsRepositoryProvider),
     loadDay: () => ref.read(dayContextLoaderProvider.future),
     logActions: () => ref.read(logActionsProvider.future),
+    copy: () async => (await ref.read(contentProvider.future)).copy,
+    opens: ref.watch(notificationOpensProvider),
   );
   ref.onDispose(s.dispose);
   return s;

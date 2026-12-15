@@ -2155,6 +2155,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{method, select, ummAlQura{Umm al-Qura, Makkah} muslimWorldLeague{Muslim World League} egyptian{Egyptian General Authority of Survey} karachi{University of Islamic Sciences, Karachi} northAmerica{Islamic Society of North America} moonsightingCommittee{Moonsighting Committee} dubai{Dubai} gulfRegion{Gulf region} kuwait{Kuwait} qatar{Qatar} singapore{Singapore} indonesian{Indonesia} turkiye{Türkiye (Diyanet)} tehran{Institute of Geophysics, Tehran} jafari{Shia Ithna Ashari (Leva Institute, Qum)} jordan{Jordan} morocco{Morocco} algerian{Algeria} tunisia{Tunisia} france{France (UOIF)} russia{Russia} portugal{Portugal} other{Muslim World League}}'**
   String calcMethod(String method);
+
+  /// Settings, at the top when the saved prayer settings cannot be read (plan 02 carry).
+  ///
+  /// In en, this message translates to:
+  /// **'Review your prayer settings'**
+  String get settingsReview;
+
+  /// Under the review row: why, and what is in use meanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved prayer settings could not be read. Until you choose again, prayer times use the Muslim World League method.'**
+  String get settingsReviewNote;
+
+  /// Settings row and the prayer settings screen's title (spec 6.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer settings'**
+  String get settingsPrayer;
+
+  /// Settings row and the notifications screen's title (spec 6.14).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// Settings: shift the computed Hijri date by whole days (spec 6.17).
+  ///
+  /// In en, this message translates to:
+  /// **'Hijri date adjustment'**
+  String get settingsHijri;
+
+  /// Hijri adjustment of zero days.
+  ///
+  /// In en, this message translates to:
+  /// **'As calculated'**
+  String get hijriAsCalculated;
+
+  /// Settings: which digits numbers are written in.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get settingsDigits;
+
+  /// Digits choice: 0-9.
+  ///
+  /// In en, this message translates to:
+  /// **'Western digits'**
+  String get digitsWestern;
+
+  /// Digits choice: Arabic-Indic digits.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic digits'**
+  String get digitsArabic;
+
+  /// Settings: light, dark or as the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// Theme choice: follow the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'As the phone'**
+  String get themeSystem;
+
+  /// Theme choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// Theme choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// Settings switch: haptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate on taps'**
+  String get settingsHaptics;
+
+  /// Settings switch (spec 6.17).
+  ///
+  /// In en, this message translates to:
+  /// **'Calm mode'**
+  String get settingsCalm;
+
+  /// What Calm mode turns off (spec 6.17); neutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides runs and celebrations, stills animations, and keeps only the notifications that matter: critical intake, timed tasks and adhan.'**
+  String get settingsCalmNote;
+
+  /// Settings switch: the occasional one-tap wellbeing question (spec 6.17).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask now and then whether Mizan helps or pressures me'**
+  String get settingsWellbeing;
+
+  /// Settings switch: the evening muhasabah reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet reminder after Isha to look back on the day'**
+  String get settingsMuhasabah;
+
+  /// Prayer settings: the Asr method.
+  ///
+  /// In en, this message translates to:
+  /// **'When Asr starts'**
+  String get asrTitle;
+
+  /// Asr choice: a shadow equal to its length (Shafi'i, Maliki, Hanbali).
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get asrStandard;
+
+  /// Asr choice: a shadow twice its length.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanafi'**
+  String get asrHanafi;
+
+  /// Fiqh D9 and spec 6.4: what the Hanafi choice changes.
+  ///
+  /// In en, this message translates to:
+  /// **'With Hanafi, Asr starts when a shadow is twice its length, so Asr\'s chosen end does not apply and its time runs to Maghrib. Combining prayers while travelling turns off.'**
+  String get asrHanafiNote;
+
+  /// Prayer settings: the high-latitude rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Far north or south'**
+  String get highLatTitle;
+
+  /// Prayer settings: per-prayer minute offsets.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust by minutes'**
+  String get adjustTitle;
+
+  /// Moves a prayer time one minute earlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get adjustEarlier;
+
+  /// Moves a prayer time one minute later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get adjustLater;
+
+  /// Prayer settings switch (spec 6.4).
+  ///
+  /// In en, this message translates to:
+  /// **'On Fridays, show Dhuhr instead of Jumu\'ah'**
+  String get jumuahKeepDhuhr;
+
+  /// Prayer settings switch (spec 6.4, fiqh D2).
+  ///
+  /// In en, this message translates to:
+  /// **'Combine prayers while travelling on the road'**
+  String get travelCombine;
+
+  /// Prayer settings: the stay rule (fiqh D3).
+  ///
+  /// In en, this message translates to:
+  /// **'Staying somewhere while travelling'**
+  String get stayRuleTitle;
+
+  /// Stay rule choice, fiqh D3.
+  ///
+  /// In en, this message translates to:
+  /// **'No day limit (Ibn Uthaymeen)'**
+  String get stayNoLimit;
+
+  /// Spec 6.4, as written: a switch; on means prayers are not logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Use prayers as anchors only — don\'t log them'**
+  String get anchorsOnly;
+
+  /// Prayer settings: the first day of the week.
+  ///
+  /// In en, this message translates to:
+  /// **'The week starts on'**
+  String get weekStartTitle;
+
+  /// One quiet line when notifications were asked for and are off. Never a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off in your phone\'s settings.'**
+  String get notificationsOffLine;
+
+  /// Android only, once: exact alarms are not allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan and critical reminders can arrive a few minutes off until exact alarms are allowed.'**
+  String get exactNotice;
+
+  /// Opens the system setting for exact alarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow exact alarms'**
+  String get exactAllow;
+
+  /// Notifications: adhan per prayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan'**
+  String get adhanTitle;
+
+  /// Notifications: which prayers a digest follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Digests, after'**
+  String get digestsTitle;
+
+  /// Spec 6.14: at most three digests a day.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three a day, each listing what\'s due next.'**
+  String get digestsHint;
+
+  /// Notifications switch: the axiom start reminder (off by default).
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder when a commitment starts'**
+  String get axiomReminder;
+
+  /// Android notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical reminders'**
+  String get channelCritical;
+
+  /// Android notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan'**
+  String get channelAdhan;
+
+  /// Android notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get channelTasks;
+
+  /// Android notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Digests'**
+  String get channelDigest;
+
+  /// Android notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Commitments'**
+  String get channelAxiom;
+
+  /// A prayer's minute offset, signed, in the user's digits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String adjustMinutes(String n);
+
+  /// Stay rule choice, fiqh D3 (the default).
+  ///
+  /// In en, this message translates to:
+  /// **'More than {n} days counts as resident (Ibn Baz)'**
+  String stayIbnBaz(String n);
+
+  /// A high-latitude rule, by the engine's HighLatRule name.
+  ///
+  /// In en, this message translates to:
+  /// **'{rule, select, recommended{Recommended} middleOfTheNight{Middle of the night} seventhOfTheNight{A seventh of the night} twilightAngle{Twilight angle} other{Recommended}}'**
+  String highLatRule(String rule);
+
+  /// The end of a digest's list: how many more are due, in the user's digits.
+  ///
+  /// In en, this message translates to:
+  /// **'and {n} more'**
+  String digestMore(String n);
 }
 
 class _AppLocalizationsDelegate

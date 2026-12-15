@@ -15,7 +15,8 @@ import 'package:mizan_engine/mizan_engine.dart';
 
 import '../now/now_screen_test.dart' hide main;
 
-/// The scheduler, counting its permission asks; grants or denies.
+/// The scheduler, counting its permission asks; grants or denies. Like the
+/// real one, an ask marks notifications as asked.
 class Asker implements NotificationScheduler {
   Asker({this.grant = true});
   final bool grant;
@@ -24,6 +25,7 @@ class Asker implements NotificationScheduler {
   @override
   Future<bool> ensurePermission() async {
     asks++;
+    await SettingsRepository(db).setNotificationsAsked();
     return grant;
   }
 
@@ -570,6 +572,39 @@ void main() {
           (await stored(tester)).values.where((h) => h.latest.critical),
           hasLength(2),
         );
+      });
+
+      testEditor('first need is the asked flag, not the items: never asked, '
+          'a critical intake asks even with one already there', (tester) async {
+        final asker = Asker();
+        await pump(
+          tester,
+          at(8, 5),
+          extra: [notificationSchedulerProvider.overrideWithValue(asker)],
+        );
+        await openEditor(tester, kind: ItemKind.intake);
+        await tapText(tester, 'Medicine');
+        await toSave(tester);
+        await save(tester);
+        expect(asker.asks, 1);
+      });
+
+      testEditor('asked before (onboarding, adhan): a first critical intake '
+          'does not ask again', (tester) async {
+        final asker = Asker();
+        await pump(
+          tester,
+          at(8, 5),
+          items: quiet(),
+          extra: [notificationSchedulerProvider.overrideWithValue(asker)],
+        );
+        await tester.runAsync(SettingsRepository(db).setNotificationsAsked);
+        await openEditor(tester, kind: ItemKind.intake);
+        await tapText(tester, 'Medicine');
+        await toSave(tester);
+        await save(tester);
+        expect(asker.asks, 0);
+        expect(find.byType(ItemEditor), findsNothing);
       });
 
       testEditor('the first timed task with a reminder asks', (tester) async {

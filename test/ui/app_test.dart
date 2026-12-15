@@ -18,6 +18,7 @@ import 'package:mizan/ui/state/state_screen.dart';
 import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan/ui/onboarding/onboarding_flow.dart';
+import 'package:mizan/ui/settings/settings_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 const _en = [
@@ -197,6 +198,8 @@ void main() {
         expect(find.byType(HabitLibrary), findsOneWidget);
       } else if (label == 'My state') {
         expect(find.byType(StateScreen), findsOneWidget);
+      } else if (label == 'Settings') {
+        expect(find.byType(SettingsScreen), findsOneWidget);
       } else {
         expect(
           find.text('Coming in this build'),

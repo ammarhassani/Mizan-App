@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/services/notification_service.dart';
+import 'package:mizan_engine/mizan_engine.dart' show NotificationChannel;
 
 class FakePlatform implements NotificationPlatform {
   @override
   bool launchHandled = false;
   bool granted = true, exactAllowed = true, grantOnRequest = false;
-  int permissionRequests = 0, cancels = 0, initCalls = 0;
+  int permissionRequests = 0, cancels = 0, initCalls = 0, exactRequests = 0;
+  Map<String, String> actionLabels = const {};
+  Map<NotificationChannel, String> channelNames = const {};
   Duration scheduleDelay = Duration.zero;
   bool failExact = false;
   NotificationAction? launch;
@@ -19,8 +22,15 @@ class FakePlatform implements NotificationPlatform {
   void tap(NotificationAction a) => _actions.add(a);
 
   @override
-  Future<void> init({required Map<String, String> actionLabels}) async =>
-      initCalls++;
+  Future<void> init({
+    required Map<String, String> actionLabels,
+    required Map<NotificationChannel, String> channelNames,
+  }) async {
+    initCalls++;
+    this.actionLabels = actionLabels;
+    this.channelNames = channelNames;
+  }
+
   @override
   Future<NotificationAction?> launchAction() async => launch;
   @override
@@ -35,7 +45,7 @@ class FakePlatform implements NotificationPlatform {
   @override
   Future<bool> exactAlarmsAllowed() async => exactAllowed;
   @override
-  Future<void> requestExactAlarms() async {}
+  Future<void> requestExactAlarms() async => exactRequests++;
   @override
   Future<void> cancelAll() async {
     cancels++;

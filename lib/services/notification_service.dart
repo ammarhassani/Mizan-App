@@ -7,16 +7,18 @@ import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../app/day_context_loader.dart';
+import '../app/l10n_ext.dart';
 import '../app/now_controller.dart';
 import '../app/providers.dart' show SetupRequired;
 import '../data/repos/settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/digits.dart';
 
-/// A tapped notification button. [payload] is the JSON the notification
-/// was scheduled with.
+/// A tapped notification button, or [open]: the notification itself.
+/// [payload] is the JSON the notification was scheduled with.
 class NotificationAction {
   static const taken = 'TAKEN', skipped = 'SKIPPED', done = 'DONE';
+  static const open = 'OPEN';
   final String id;
   final String? payload;
   const NotificationAction(this.id, this.payload);
@@ -28,6 +30,10 @@ class ScheduledNotification {
   final NotificationChannel channel;
   final tz.TZDateTime at;
   final String title;
+
+  /// The day's wording from the content's rotations (plan 05); null when
+  /// the content cannot be read.
+  final String? body;
   final String? payload;
   final InterruptionLevel level;
   final bool exact;
@@ -39,6 +45,7 @@ class ScheduledNotification {
     required this.channel,
     required this.at,
     required this.title,
+    this.body,
     this.payload,
     required this.level,
     required this.exact,
@@ -54,8 +61,13 @@ abstract class NotificationPlatform {
   /// the service is rebuilt on every database swap.
   bool launchHandled = false;
 
-  /// [actionLabels] maps each [NotificationAction] id to its button text.
-  Future<void> init({required Map<String, String> actionLabels});
+  /// [actionLabels] maps each [NotificationAction] id to its button text,
+  /// [channelNames] each channel to its name, in the app's language. Called
+  /// again when the language changes.
+  Future<void> init({
+    required Map<String, String> actionLabels,
+    required Map<NotificationChannel, String> channelNames,
+  });
   Future<bool> permissionGranted();
 
   /// The only call that may show a permission prompt.
@@ -90,7 +102,17 @@ class NotificationService {
 
   /// The device's locale; injected for tests.
   final Locale Function() deviceLocale;
+
+  /// The bundled copy, for the rotated wording.
+  final Future<CopyPack> Function() copy;
+
+  /// The screen a tapped notification asked for ('muhasabah'), until the
+  /// app opens it.
+  final ValueNotifier<String?> opens;
   StreamSubscription<NotificationAction>? _sub;
+
+  /// The language the platform was started in.
+  String? _lang;
 
   NotificationService({
     required this.platform,
@@ -98,8 +120,12 @@ class NotificationService {
     required this.loadDay,
     required this.logActions,
     Locale Function()? deviceLocale,
+    Future<CopyPack> Function()? copy,
+    ValueNotifier<String?>? opens,
   }) : deviceLocale =
-           deviceLocale ?? (() => PlatformDispatcher.instance.locale);
+           deviceLocale ?? (() => PlatformDispatcher.instance.locale),
+       copy = copy ?? (() async => const CopyPack()),
+       opens = opens ?? ValueNotifier(null);
 
   Stream<NotificationAction> get actions => platform.actions;
 
@@ -120,18 +146,31 @@ class NotificationService {
     // Subscribe first, so no tap is dropped while the platform starts.
     await _sub?.cancel();
     _sub = platform.actions.listen(_onAction);
+    await _start(l);
+    // A button tapped while the app was closed arrives only as launch details.
+    if (platform.launchHandled) return;
+    platform.launchHandled = true;
+    final launch = await platform.launchAction();
+    if (launch != null) await _onAction(launch);
+  }
+
+  /// Button labels and channel names in [l]'s language.
+  Future<void> _start(AppLocalizations l) async {
+    _lang = l.localeName;
     await platform.init(
       actionLabels: {
         NotificationAction.taken: l.taken,
         NotificationAction.skipped: l.skipped,
         NotificationAction.done: l.done,
       },
+      channelNames: {
+        NotificationChannel.critical: l.channelCritical,
+        NotificationChannel.task: l.channelTasks,
+        NotificationChannel.adhan: l.channelAdhan,
+        NotificationChannel.digest: l.channelDigest,
+        NotificationChannel.axiom: l.channelAxiom,
+      },
     );
-    // A button tapped while the app was closed arrives only as launch details.
-    if (platform.launchHandled) return;
-    platform.launchHandled = true;
-    final launch = await platform.launchAction();
-    if (launch != null) await _onAction(launch);
   }
 
   Future<void> dispose() async => _sub?.cancel();
@@ -141,14 +180,22 @@ class NotificationService {
   Future<void> requestExactAlarms() => platform.requestExactAlarms();
 
   /// Call on first need (a critical intake, a timed task, adhan enabled).
-  Future<bool> ensurePermission() async =>
-      await platform.permissionGranted() || await platform.requestPermission();
+  /// Marks notifications as asked, so no other need asks again.
+  Future<bool> ensurePermission() async {
+    await settings.setNotificationsAsked();
+    return await platform.permissionGranted() ||
+        await platform.requestPermission();
+  }
 
   /// Replaces every pending notification with the current plan. Without
   /// permission it does nothing. With no location (delete all, before
   /// onboarding) nothing may fire, so everything is cancelled; a corrupt row
   /// throws and keeps the last good plan (a medicine reminder keeps firing).
   Future<void> reschedule({required tz.TZDateTime from}) async {
+    final l = await _l10n();
+    // The language changed since the platform started: its buttons and
+    // channels follow, with or without permission.
+    if (_lang != null && _lang != l.localeName) await _start(l);
     if (!await platform.permissionGranted()) return;
     final DayContextLoader loader;
     try {
@@ -161,9 +208,12 @@ class NotificationService {
       contextFor: loader.load,
       prefs: await settings.notificationPrefs(),
     );
-    final l = await _l10n();
     final arabic = await settings.arabicDigits();
     final exactOk = await platform.exactAlarmsAllowed();
+    CopyPack? words;
+    try {
+      words = await copy();
+    } catch (_) {} // no rotation: the titles alone
     await platform.cancelAll();
     for (final n in plan) {
       // The plugin refuses a time that has already passed.
@@ -173,7 +223,10 @@ class NotificationService {
         channel: n.channel,
         at: n.at,
         title: _title(n, l, arabic),
-        payload: n.ref == null
+        body: _body(n, words, loader.clock.mizanDayOf(n.at), l, arabic),
+        payload: n.templateId == 'muhasabah'
+            ? jsonEncode({'open': 'muhasabah'})
+            : n.ref == null
             ? null
             : jsonEncode({'ref': n.ref!.key, 'occurrenceKey': n.occurrenceKey}),
         level: n.level,
@@ -208,6 +261,7 @@ class NotificationService {
       'reminder.named' => l.reminderNamed(name),
       'task.upcoming' => l.taskUpcoming(name),
       'adhan' => l.adhanNow(_prayerName(n.args['prayer'], l)),
+      'muhasabah' => l.menuMuhasabah,
       'digest' => formatDigits(
         l.digestTitle(int.tryParse(n.args['count'] ?? '') ?? 0),
         arabic: arabic,
@@ -217,16 +271,58 @@ class NotificationService {
     };
   }
 
-  String _prayerName(String? id, AppLocalizations l) => switch (id) {
-    'fajr' => l.prayerFajr,
-    'dhuhr' => l.prayerDhuhr,
-    'asr' => l.prayerAsr,
-    'maghrib' => l.prayerMaghrib,
-    'isha' => l.prayerIsha,
-    _ => '',
-  };
+  String _prayerName(String? id, AppLocalizations l) =>
+      switch (PrayerId.values.asNameMap()[id]) {
+        final p? => prayerWord(l, p),
+        null => '',
+      };
+
+  /// The day's variant of [n]'s wording, its placeholders filled: the
+  /// prayer by name, the names joined with the language's comma, every
+  /// number in the user's digits. Null without a variant.
+  String? _body(
+    PlannedNotification n,
+    CopyPack? words,
+    CivilDate day,
+    AppLocalizations l,
+    bool arabic,
+  ) {
+    final Map<String, String> variant;
+    try {
+      variant = words!.rotation(n.templateId, day);
+    } catch (_) {
+      return null;
+    }
+    final lang = l.localeName;
+    String digits(Object v) => formatDigits('$v', arabic: arabic);
+    final count = int.tryParse(n.args['count'] ?? '') ?? 0;
+    // Red line 4: the engine never puts a critical intake's name here.
+    final names = [
+      for (final x in jsonDecode(n.args['names'] ?? '[]') as List) '$x',
+    ];
+    final fill = {
+      'name': n.args['name'] ?? '',
+      'prayer': _prayerName(n.args['prayer'], l),
+      'count': digits(count),
+      'names': joinWords([
+        ...names,
+        if (count > names.length) l.digestMore(digits(count - names.length)),
+      ], lang),
+    };
+    return (variant[lang] ?? variant['en'] ?? '').replaceAllMapped(
+      RegExp(r'\{(\w+)\}'),
+      (m) => fill[m[1]] ?? m[0]!,
+    );
+  }
 
   Future<void> _onAction(NotificationAction a) async {
+    if (a.id == NotificationAction.open) {
+      try {
+        final screen = (jsonDecode(a.payload!) as Map)['open'];
+        if (screen is String) opens.value = screen;
+      } catch (_) {} // not one of ours: the app just opens
+      return;
+    }
     final kind = switch (a.id) {
       NotificationAction.taken => EventKind.taken,
       NotificationAction.skipped => EventKind.doseSkipped,

@@ -13,8 +13,9 @@ class SettingsRepository {
   Future<T> _read<T>(
     String key,
     T fallback,
-    T Function(Object json) decode,
-  ) async {
+    T Function(Object json) decode, {
+    T? corrupt,
+  }) async {
     final row = await (_db.select(
       _db.settingsKv,
     )..where((t) => t.key.equals(key))).getSingleOrNull();
@@ -22,7 +23,7 @@ class SettingsRepository {
     try {
       return decode(jsonDecode(row.json) as Object);
     } catch (_) {
-      return fallback;
+      return corrupt ?? fallback;
     }
   }
 
@@ -46,6 +47,13 @@ class SettingsRepository {
 
   Future<void> savePrayerSettings(PrayerSettings s) =>
       _put('prayerSettings', s.toJson());
+
+  /// Prayer settings are saved but cannot be read: Settings asks for a
+  /// review instead of using the fallback in silence.
+  Future<bool> prayerSettingsCorrupt() => _read('prayerSettings', false, (j) {
+    PrayerSettings.fromJson(_map(j));
+    return false;
+  }, corrupt: true);
 
   Future<GeoLocation?> location() => _read<GeoLocation?>(
     'location',
@@ -75,6 +83,12 @@ class SettingsRepository {
 
   Future<bool> arabicDigits() => _read('arabicDigits', false, (j) => j as bool);
   Future<void> saveArabicDigits(bool v) => _put('arabicDigits', v);
+
+  /// Notifications were asked for once (their first need came): never
+  /// again from the app.
+  Future<bool> notificationsAsked() =>
+      _read('notificationsAsked', false, (j) => j as bool);
+  Future<void> setNotificationsAsked() => _put('notificationsAsked', true);
 
   Future<bool> onboardingDone() =>
       _read('onboardingDone', false, (j) => j as bool);

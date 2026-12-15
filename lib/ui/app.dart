@@ -9,6 +9,7 @@ import '../app/bootstrap.dart';
 import '../app/l10n_ext.dart';
 import '../app/providers.dart';
 import '../app/ui_providers.dart';
+import '../design/route.dart';
 import '../design/tokens.dart';
 import '../l10n/app_localizations.dart';
 import '../services/backup_service.dart';
@@ -152,7 +153,51 @@ class HomeGate extends ConsumerWidget {
           retry: () => ref.invalidate(onboardingDoneProvider),
         ),
         AsyncData(value: false) => const OnboardingFlow(),
-        AsyncData(value: true) => const NowScreen(),
+        AsyncData(value: true) => const _NotificationOpens(child: NowScreen()),
         _ => const WallScreen(children: []), // settings still loading
       };
+}
+
+/// Opens the screen a tapped notification asked for, over [child]: the
+/// evening muhasabah reminder opens the muhasabah.
+class _NotificationOpens extends ConsumerStatefulWidget {
+  const _NotificationOpens({required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<_NotificationOpens> createState() => _NotificationOpensState();
+}
+
+class _NotificationOpensState extends ConsumerState<_NotificationOpens> {
+  late final _opens = ref.read(notificationOpensProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _opens.addListener(_open);
+    // Tapped while the app was closed: asked for before this was built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  @override
+  void dispose() {
+    _opens.removeListener(_open);
+    super.dispose();
+  }
+
+  void _open() {
+    if (!mounted || _opens.value == null) return;
+    _opens.value = null;
+    Navigator.push(
+      context,
+      ClayRoute<void>(
+        context,
+        // TODO(Task 15): the muhasabah screen, once it is built.
+        builder: (_) => const ComingSoon(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -426,11 +426,12 @@ void main() {
   });
 
   group('entry points', () {
-    testAxiom('the menu leads to My commitments, then edit and changes', (
+    testAxiom('Settings leads to My commitments, then edit and changes', (
       tester,
     ) async {
       await pump(tester, at(8, 5));
       await press(tester, find.byKey(menuKey));
+      await press(tester, find.text('Settings'));
       await press(tester, find.text('My commitments'));
       expect(find.byType(AxiomList), findsOneWidget);
       expect(find.text('Work'), findsOneWidget);

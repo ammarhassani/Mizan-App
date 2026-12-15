@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show Locale;
@@ -21,8 +22,19 @@ import '../fakes.dart';
 void main() {
   late tz.Location rz;
   late DayClock dayClock;
+  late CopyPack copy;
   setUpAll(() {
     initEngineTimeZones();
+    copy = CopyPack.fromJson({
+      'notifications':
+          (jsonDecode(
+                    File(
+                      'assets/content/copy/notifications.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast(),
+    });
     rz = tz.getLocation('Asia/Riyadh');
     dayClock = DayClock(
       const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
@@ -64,7 +76,11 @@ void main() {
     loadError = null;
   });
 
-  NotificationService service(List<Item> items, {Locale? deviceLocale}) {
+  NotificationService service(
+    List<Item> items, {
+    Locale? deviceLocale,
+    Future<CopyPack> Function()? copyOf,
+  }) {
     final loader = DayContextLoader(
       clock: dayClock,
       items: {
@@ -81,6 +97,7 @@ void main() {
       logActions: () async =>
           LogActions(EventLog(db), FakeClock(t(8, 5)), dayClock),
       deviceLocale: () => deviceLocale ?? const Locale('en'),
+      copy: copyOf ?? () async => copy,
     );
   }
 
@@ -345,6 +362,174 @@ void main() {
       isTrue,
     );
   });
+
+  group('wording (plan 05 rotations)', () {
+    /// [templateId]'s variants for the Mizan day of [n], in [lang], with
+    /// the placeholders filled from [fill].
+    String rotated(
+      String templateId,
+      ScheduledNotification n,
+      Map<String, String> fill, {
+      String lang = 'en',
+    }) {
+      var v = copy.rotation(templateId, dayClock.mizanDayOf(n.at))[lang]!;
+      fill.forEach((k, x) => v = v.replaceAll('{$k}', x));
+      return v;
+    }
+
+    ScheduledNotification of(NotificationChannel c) =>
+        platform.scheduled.firstWhere((n) => n.channel == c);
+
+    test('each body is the day\'s variant: {prayer} named, {name} filled, '
+        'no placeholder left', () async {
+      await settings.saveNotificationPrefs(
+        NotificationPrefs(adhan: {PrayerId.fajr: true}),
+      );
+      await service([
+        metformin(),
+        item('call', ItemKind.task, const FixedTiming(ClockRef(14, 0))),
+      ]).reschedule(from: t(0, 30));
+      final adhan = of(NotificationChannel.adhan);
+      expect(adhan.body, rotated('adhan', adhan, {'prayer': 'Fajr'}));
+      final task = of(NotificationChannel.task);
+      expect(task.body, rotated('task.upcoming', task, {'name': 'call'}));
+      // Generic on the lock screen: no name in the title or the body.
+      expect(critical().body, rotated('reminder.generic', critical(), {}));
+      for (final n in platform.scheduled) {
+        expect(n.body, isNot(contains('{')), reason: n.title);
+      }
+    });
+
+    test('Arabic: the prayer\'s Arabic name, never its id', () async {
+      await settings.saveLanguageCode('ar');
+      await settings.saveNotificationPrefs(
+        NotificationPrefs(adhan: {PrayerId.fajr: true}),
+      );
+      await service([]).reschedule(from: t(0, 30));
+      final adhan = of(NotificationChannel.adhan);
+      expect(adhan.body, contains('الفجر'));
+      expect(adhan.body, isNot(contains('fajr')));
+      expect(
+        adhan.body,
+        rotated('adhan', adhan, {'prayer': 'الفجر'}, lang: 'ar'),
+      );
+    });
+
+    Item anytime(String id, String name, ItemKind kind, {bool crit = false}) =>
+        item(
+          id,
+          kind,
+          const AnytimeTiming(AnytimePeriod.day),
+          critical: crit,
+        ).copyWith(name: name);
+
+    final due = [
+      anytime('quran', 'Quran wird', ItemKind.habit),
+      anytime('vitd', 'Vitamin D', ItemKind.intake),
+      anytime('insulin', 'Insulin', ItemKind.intake, crit: true),
+      anytime('inhaler', 'Inhaler', ItemKind.intake, crit: true),
+    ];
+
+    test(
+      'digest: lists what is due, never a critical intake by name',
+      () async {
+        await service(due).reschedule(from: t(0, 30));
+        final d = of(NotificationChannel.digest);
+        final names = 'Vitamin D, Quran wird, and 2 more';
+        expect(d.body, rotated('digest', d, {'count': '4', 'names': names}));
+        for (final n in platform.scheduled) {
+          expect('${n.title} ${n.body}', isNot(contains('Insulin')));
+          expect('${n.title} ${n.body}', isNot(contains('Inhaler')));
+        }
+      },
+    );
+
+    test('digest in Arabic with Arabic digits: the Arabic comma, every '
+        'number Arabic-Indic', () async {
+      await settings.saveLanguageCode('ar');
+      await settings.saveArabicDigits(true);
+      await service(due).reschedule(from: t(0, 30));
+      final d = of(NotificationChannel.digest);
+      expect(
+        d.body,
+        rotated('digest', d, {
+          'count': '٤',
+          'names': 'Vitamin D، Quran wird، و٢ غيرها',
+        }, lang: 'ar'),
+      );
+      expect(d.body, isNot(matches(RegExp('[0-9]'))));
+    });
+
+    test('muhasabah: rotated text; a tap opens the muhasabah screen; a '
+        'plain tap on a dose opens nothing and logs nothing', () async {
+      await settings.saveNotificationPrefs(
+        NotificationPrefs(muhasabahReminder: true),
+      );
+      final s = service([metformin()]);
+      await s.init();
+      await s.reschedule(from: t(6));
+      final m = platform.scheduled.firstWhere(
+        (n) => n.payload?.contains('muhasabah') ?? false,
+      );
+      expect(m.title, 'Muhasabah');
+      expect(m.body, rotated('muhasabah', m, {}));
+      platform.tap(
+        NotificationAction(NotificationAction.open, critical().payload),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(s.opens.value, isNull);
+      platform.tap(NotificationAction(NotificationAction.open, m.payload));
+      await eventually(() => s.opens.value);
+      expect(s.opens.value, 'muhasabah');
+      expect(await EventLog(db).all(), isEmpty);
+      await s.dispose();
+    });
+
+    test('content unreadable: the ARB title alone, never a throw', () async {
+      await service(
+        [metformin()],
+        copyOf: () async => throw const FormatException('bad'),
+      ).reschedule(from: t(6));
+      expect(critical().title, 'Reminder');
+      expect(critical().body, isNull);
+    });
+  });
+
+  test('channels are named in the language; a language change re-inits '
+      'the platform with new labels', () async {
+    final s = service([metformin()]);
+    await s.init();
+    expect(
+      platform.channelNames[NotificationChannel.critical],
+      'Critical reminders',
+    );
+    expect(platform.actionLabels[NotificationAction.taken], 'Taken');
+    await s.reschedule(from: t(6));
+    expect(platform.initCalls, 1);
+
+    await settings.saveLanguageCode('ar');
+    await s.reschedule(from: t(6));
+    expect(platform.initCalls, 2);
+    expect(
+      platform.channelNames[NotificationChannel.critical],
+      'التذكيرات المهمة',
+    );
+    expect(platform.channelNames[NotificationChannel.adhan], 'الأذان');
+    expect(platform.actionLabels[NotificationAction.taken], 'أخذتها');
+    await s.reschedule(from: t(6));
+    expect(platform.initCalls, 2, reason: 'same language: no re-init');
+    await s.dispose();
+  });
+
+  test(
+    'ensurePermission marks notifications as asked, denied or not',
+    () async {
+      platform.granted = false;
+      expect(await settings.notificationsAsked(), isFalse);
+      expect(await service([]).ensurePermission(), isFalse);
+      expect(await settings.notificationsAsked(), isTrue);
+    },
+  );
 
   group('scheduler', () {
     test('first run inits the service exactly once', () async {

@@ -42,10 +42,13 @@ extension L10nX on BuildContext {
       t[Localizations.localeOf(this).languageCode] ?? t['en'] ?? '';
 
   /// [items] joined with the language's comma: «، » in Arabic.
-  String joinList(List<String> items) => items.join(
-    Localizations.localeOf(this).languageCode == 'ar' ? '، ' : ', ',
-  );
+  String joinList(List<String> items) =>
+      joinWords(items, Localizations.localeOf(this).languageCode);
 }
+
+/// [items] joined with [languageCode]'s comma: «، » in Arabic.
+String joinWords(List<String> items, String languageCode) =>
+    items.join(languageCode == 'ar' ? '، ' : ', ');
 
 /// [p]'s name in [l]'s language, or Jumu'ah.
 String prayerWord(AppLocalizations l, PrayerId p, {bool jumuah = false}) =>

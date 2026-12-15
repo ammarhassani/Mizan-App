@@ -1,0 +1,179 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mizan_engine/mizan_engine.dart';
+
+import '../../app/l10n_ext.dart';
+import '../../app/providers.dart';
+import '../../app/ui_providers.dart';
+import '../../design/look.dart';
+import '../wall.dart';
+import 'settings_screen.dart';
+
+const notificationsOffKey = ValueKey('notifications-off');
+const exactAlarmsKey = ValueKey('notifications-exact');
+const axiomReminderKey = ValueKey('notifications-axiom');
+Key adhanKey(PrayerId p) => ValueKey('notifications-adhan-${p.name}');
+Key digestKey(PrayerId p) => ValueKey('notifications-digest-${p.name}');
+
+/// At most this many digests a day (spec §6.14).
+const maxDigests = 3;
+
+/// Notifications (spec §6.14): adhan per prayer, the digests and the
+/// commitment reminder. The first adhan switched on asks for notifications
+/// (first need); after that nothing asks again. Denied, the switches keep
+/// their place and one quiet line says so; exact alarms refused (Android),
+/// one notice offers the system setting (Review Focus 3).
+class NotificationSettingsScreen extends ConsumerStatefulWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationSettingsScreen> createState() =>
+      _NotificationSettingsState();
+}
+
+class _NotificationSettingsState
+    extends ConsumerState<NotificationSettingsScreen> {
+  var _granted = true, _exact = true, _asked = false;
+
+  /// Back from the system settings, the state may have changed.
+  late final _life = AppLifecycleListener(onResume: _refresh);
+
+  @override
+  void initState() {
+    super.initState();
+    _life;
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final svc = ref.read(notificationServiceProvider);
+      final granted = await svc.permissionGranted();
+      final exact = await svc.exactAlarmsAllowed();
+      final asked = await ref
+          .read(settingsRepositoryProvider)
+          .notificationsAsked();
+      if (mounted) {
+        setState(() {
+          _granted = granted;
+          _exact = exact;
+          _asked = asked;
+        });
+      }
+    } catch (e) {
+      debugPrint('Mizan: reading the notification state failed: $e');
+    }
+  }
+
+  Future<void> _adhan(PrayerId p) async {
+    var on = false;
+    await editPrefs(ref, (x) {
+      on = !(x.adhan[p] ?? false);
+      return x.copyWith(adhan: {...x.adhan, p: on});
+    });
+    try {
+      if (on &&
+          !await ref.read(settingsRepositoryProvider).notificationsAsked()) {
+        await ref.read(notificationSchedulerProvider).ensurePermission();
+      }
+    } catch (e) {
+      debugPrint('Mizan: asking for notifications failed: $e');
+    }
+    await _refresh();
+  }
+
+  /// A digest after [p] on or off; a fourth is not added.
+  void _digest(PrayerId p) => editPrefs(ref, (x) {
+    final on = !x.digestAfter.contains(p);
+    if (on && x.digestAfter.length >= maxDigests) return x;
+    return x.copyWith(
+      digestAfter: [
+        for (final q in PrayerId.values)
+          if (q == p ? on : x.digestAfter.contains(q)) q,
+      ],
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ref.watch(notificationPrefsProvider).value;
+    final items = ref.watch(itemsProvider).value;
+    if (prefs == null || items == null) return const WallScreen(children: []);
+    final look = Look.of(context), t = look.t, l = context.l10n;
+    final critical = items.values.any(
+      (h) => h.latest.critical && !h.latest.archived,
+    );
+    Widget wrap(List<Widget> c) =>
+        Wrap(spacing: t.space(2), runSpacing: t.space(2), children: c);
+    Widget quiet(String v, {Key? key}) => KeyedSubtree(
+      key: key,
+      child: look.text(v, t.secondary, color: look.muted),
+    );
+
+    return WallScreen(
+      children: [
+        look.text(l.settingsNotifications, t.title, weight: FontWeight.w600),
+        if (_asked && !_granted) ...[
+          look.gap(2),
+          quiet(l.notificationsOffLine, key: notificationsOffKey),
+        ],
+        if (!_exact && (critical || prefs.adhan.containsValue(true))) ...[
+          look.gap(4),
+          look.text(l.exactNotice, t.body),
+          look.gap(2),
+          look.slab(
+            l.exactAllow,
+            () async {
+              await ref.read(notificationServiceProvider).requestExactAlarms();
+              await _refresh();
+            },
+            key: exactAlarmsKey,
+            small: true,
+          ),
+        ],
+        look.gap(6),
+        look.text(l.adhanTitle, t.body, weight: FontWeight.w600),
+        look.gap(2),
+        wrap([
+          for (final p in PrayerId.values)
+            look.toggle(
+              context.prayerName(p),
+              prefs.adhan[p] ?? false,
+              () => _adhan(p),
+              key: adhanKey(p),
+            ),
+        ]),
+        look.gap(6),
+        look.text(l.digestsTitle, t.body, weight: FontWeight.w600),
+        look.gap(1),
+        quiet(l.digestsHint),
+        look.gap(2),
+        wrap([
+          for (final p in PrayerId.values)
+            look.toggle(
+              context.prayerName(p),
+              prefs.digestAfter.contains(p),
+              () => _digest(p),
+              key: digestKey(p),
+            ),
+        ]),
+        look.gap(6),
+        look.toggle(
+          l.axiomReminder,
+          prefs.axiomStartReminder,
+          () => editPrefs(
+            ref,
+            (x) => x.copyWith(axiomStartReminder: !x.axiomStartReminder),
+          ),
+          key: axiomReminderKey,
+        ),
+      ],
+    );
+  }
+}

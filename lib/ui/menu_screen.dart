@@ -4,9 +4,9 @@ import '../app/l10n_ext.dart';
 import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
-import 'axioms/axiom_list.dart';
 import 'day/day_screen.dart';
 import 'habits/habit_library.dart';
+import 'settings/settings_screen.dart';
 import 'state/state_screen.dart';
 import 'tasks/task_list_screen.dart';
 import 'wall.dart';
@@ -20,7 +20,7 @@ class MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final l = context.l10n;
-    // ponytail: R2 stubs; Tasks 15 and 13 swap in their screens.
+    // ponytail: R2 stubs; Task 15 swaps in its screens.
     Widget soon(BuildContext _) => const ComingSoon();
     final groups = [
       [
@@ -33,11 +33,7 @@ class MenuScreen extends StatelessWidget {
         (Glyph.balance, l.menuMuhasabah, soon),
         (Glyph.steps, l.menuStats, soon),
       ],
-      [
-        // ponytail: Task 13 moves this under Settings.
-        (Glyph.beam, l.menuCommitments, (_) => const AxiomList()),
-        (Glyph.sliders, l.menuSettings, soon),
-      ],
+      [(Glyph.sliders, l.menuSettings, (_) => const SettingsScreen())],
     ];
     return WallScreen(
       children: [

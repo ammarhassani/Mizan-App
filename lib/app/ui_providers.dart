@@ -34,6 +34,11 @@ final themeModeProvider = _setting(
   (s) async => ThemeMode.values.byName(await s.themeMode()),
 );
 final onboardingDoneProvider = _setting((s) => s.onboardingDone());
+
+/// The saved prayer settings cannot be read: Settings asks for a review.
+final prayerSettingsCorruptProvider = _setting(
+  (s) => s.prayerSettingsCorrupt(),
+);
 final notificationPrefsProvider = _setting((s) => s.notificationPrefs());
 final hapticsProvider = _setting((s) => s.haptics());
 final wellbeingCheckProvider = _setting((s) => s.wellbeingCheck());

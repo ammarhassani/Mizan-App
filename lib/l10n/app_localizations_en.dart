@@ -1594,4 +1594,170 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get settingsReview => 'Review your prayer settings';
+
+  @override
+  String get settingsReviewNote =>
+      'Your saved prayer settings could not be read. Until you choose again, prayer times use the Muslim World League method.';
+
+  @override
+  String get settingsPrayer => 'Prayer settings';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsHijri => 'Hijri date adjustment';
+
+  @override
+  String get hijriAsCalculated => 'As calculated';
+
+  @override
+  String get settingsDigits => 'Numbers';
+
+  @override
+  String get digitsWestern => 'Western digits';
+
+  @override
+  String get digitsArabic => 'Arabic digits';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'As the phone';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get settingsHaptics => 'Vibrate on taps';
+
+  @override
+  String get settingsCalm => 'Calm mode';
+
+  @override
+  String get settingsCalmNote =>
+      'Hides runs and celebrations, stills animations, and keeps only the notifications that matter: critical intake, timed tasks and adhan.';
+
+  @override
+  String get settingsWellbeing =>
+      'Ask now and then whether Mizan helps or pressures me';
+
+  @override
+  String get settingsMuhasabah =>
+      'A quiet reminder after Isha to look back on the day';
+
+  @override
+  String get asrTitle => 'When Asr starts';
+
+  @override
+  String get asrStandard => 'Standard';
+
+  @override
+  String get asrHanafi => 'Hanafi';
+
+  @override
+  String get asrHanafiNote =>
+      'With Hanafi, Asr starts when a shadow is twice its length, so Asr\'s chosen end does not apply and its time runs to Maghrib. Combining prayers while travelling turns off.';
+
+  @override
+  String get highLatTitle => 'Far north or south';
+
+  @override
+  String get adjustTitle => 'Adjust by minutes';
+
+  @override
+  String get adjustEarlier => 'Earlier';
+
+  @override
+  String get adjustLater => 'Later';
+
+  @override
+  String get jumuahKeepDhuhr => 'On Fridays, show Dhuhr instead of Jumu\'ah';
+
+  @override
+  String get travelCombine => 'Combine prayers while travelling on the road';
+
+  @override
+  String get stayRuleTitle => 'Staying somewhere while travelling';
+
+  @override
+  String get stayNoLimit => 'No day limit (Ibn Uthaymeen)';
+
+  @override
+  String get anchorsOnly => 'Use prayers as anchors only — don\'t log them';
+
+  @override
+  String get weekStartTitle => 'The week starts on';
+
+  @override
+  String get notificationsOffLine =>
+      'Notifications are off in your phone\'s settings.';
+
+  @override
+  String get exactNotice =>
+      'Adhan and critical reminders can arrive a few minutes off until exact alarms are allowed.';
+
+  @override
+  String get exactAllow => 'Allow exact alarms';
+
+  @override
+  String get adhanTitle => 'Adhan';
+
+  @override
+  String get digestsTitle => 'Digests, after';
+
+  @override
+  String get digestsHint => 'Up to three a day, each listing what\'s due next.';
+
+  @override
+  String get axiomReminder => 'A reminder when a commitment starts';
+
+  @override
+  String get channelCritical => 'Critical reminders';
+
+  @override
+  String get channelAdhan => 'Adhan';
+
+  @override
+  String get channelTasks => 'Tasks';
+
+  @override
+  String get channelDigest => 'Digests';
+
+  @override
+  String get channelAxiom => 'Commitments';
+
+  @override
+  String adjustMinutes(String n) {
+    return '$n min';
+  }
+
+  @override
+  String stayIbnBaz(String n) {
+    return 'More than $n days counts as resident (Ibn Baz)';
+  }
+
+  @override
+  String highLatRule(String rule) {
+    String _temp0 = intl.Intl.selectLogic(rule, {
+      'recommended': 'Recommended',
+      'middleOfTheNight': 'Middle of the night',
+      'seventhOfTheNight': 'A seventh of the night',
+      'twilightAngle': 'Twilight angle',
+      'other': 'Recommended',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String digestMore(String n) {
+    return 'and $n more';
+  }
 }

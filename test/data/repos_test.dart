@@ -252,10 +252,12 @@ void main() {
     test('defaults when absent', () async {
       final s = SettingsRepository(db);
       expect(await s.prayerSettings(), isNull);
+      expect(await s.prayerSettingsCorrupt(), isFalse); // absent, not corrupt
       expect(await s.location(), isNull);
       expect(await s.languageCode(), isNull);
       expect(await s.arabicDigits(), isFalse);
       expect(await s.onboardingDone(), isFalse);
+      expect(await s.notificationsAsked(), isFalse);
       expect(await s.keptPrayers(), PrayerId.values.toSet());
       expect(
         (await s.notificationPrefs()).toJson(),
@@ -302,6 +304,9 @@ void main() {
       expect(await s.onboardingDone(), isTrue);
       await s.saveKeptPrayers({PrayerId.isha, PrayerId.fajr});
       expect(await s.keptPrayers(), {PrayerId.fajr, PrayerId.isha});
+      await s.setNotificationsAsked();
+      expect(await s.notificationsAsked(), isTrue);
+      expect(await s.prayerSettingsCorrupt(), isFalse);
     });
   });
 
@@ -354,6 +359,8 @@ void main() {
       await put('keptPrayers', '["fajr", "noon"]');
       final s = SettingsRepository(db);
       expect(await s.prayerSettings(), isNull);
+      // Unreadable, not absent: Settings asks for a review (plan 02 carry).
+      expect(await s.prayerSettingsCorrupt(), isTrue);
       expect(await s.location(), isNull);
       expect(
         (await s.notificationPrefs()).toJson(),

@@ -1732,4 +1732,167 @@ class AppLocalizationsAr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get settingsReview => 'راجع إعدادات الصلاة';
+
+  @override
+  String get settingsReviewNote =>
+      'تعذّرت قراءة إعدادات الصلاة المحفوظة. وحتى تختار من جديد، تُحسب أوقات الصلاة بطريقة رابطة العالم الإسلامي.';
+
+  @override
+  String get settingsPrayer => 'إعدادات الصلاة';
+
+  @override
+  String get settingsNotifications => 'الإشعارات';
+
+  @override
+  String get settingsHijri => 'تعديل التاريخ الهجري';
+
+  @override
+  String get hijriAsCalculated => 'كما حُسب';
+
+  @override
+  String get settingsDigits => 'الأرقام';
+
+  @override
+  String get digitsWestern => 'الأرقام الغربية';
+
+  @override
+  String get digitsArabic => 'الأرقام العربية';
+
+  @override
+  String get settingsTheme => 'المظهر';
+
+  @override
+  String get themeSystem => 'حسب الهاتف';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get settingsHaptics => 'الاهتزاز عند اللمس';
+
+  @override
+  String get settingsCalm => 'الوضع الهادئ';
+
+  @override
+  String get settingsCalmNote =>
+      'يخفي التتابع والاحتفاء، ويوقف الحركة، ولا يُبقي من الإشعارات إلا المهم: الجرعات المهمة والمهام ذات الموعد والأذان.';
+
+  @override
+  String get settingsWellbeing => 'اسألني أحيانًا هل يعينني ميزان أم يضغط عليّ';
+
+  @override
+  String get settingsMuhasabah => 'تذكير هادئ بعد العشاء لمراجعة اليوم';
+
+  @override
+  String get asrTitle => 'بداية وقت العصر';
+
+  @override
+  String get asrStandard => 'الجمهور';
+
+  @override
+  String get asrHanafi => 'الحنفي';
+
+  @override
+  String get asrHanafiNote =>
+      'على المذهب الحنفي يبدأ العصر حين يصير ظل الشيء مثليه، فلا تنطبق نهاية وقت العصر المختار ويمتد وقته إلى المغرب. ويتوقف الجمع بين الصلاتين في السفر.';
+
+  @override
+  String get highLatTitle => 'المناطق البعيدة شمالًا أو جنوبًا';
+
+  @override
+  String get adjustTitle => 'تعديل بالدقائق';
+
+  @override
+  String get adjustEarlier => 'أبكر';
+
+  @override
+  String get adjustLater => 'أبعد';
+
+  @override
+  String get jumuahKeepDhuhr => 'يوم الجمعة، اعرض الظهر بدل الجمعة';
+
+  @override
+  String get travelCombine => 'الجمع بين الصلاتين في الطريق';
+
+  @override
+  String get stayRuleTitle => 'الإقامة في أثناء السفر';
+
+  @override
+  String get stayNoLimit => 'بلا حدّ للأيام (ابن عثيمين)';
+
+  @override
+  String get anchorsOnly => 'استخدم الصلوات مرتكزات فقط، دون تسجيلها';
+
+  @override
+  String get weekStartTitle => 'يبدأ الأسبوع يوم';
+
+  @override
+  String get notificationsOffLine => 'الإشعارات متوقفة من إعدادات الهاتف.';
+
+  @override
+  String get exactNotice =>
+      'قد يختلف وصول الأذان والتذكيرات المهمة بضع دقائق حتى يُسمح بالمنبّهات الدقيقة.';
+
+  @override
+  String get exactAllow => 'السماح بالمنبّهات الدقيقة';
+
+  @override
+  String get adhanTitle => 'الأذان';
+
+  @override
+  String get digestsTitle => 'الملخّصات، بعد';
+
+  @override
+  String get digestsHint => 'حتى ثلاثة في اليوم، يذكر كلٌّ منها ما يحين بعده.';
+
+  @override
+  String get axiomReminder => 'تذكير عند بدء الالتزام';
+
+  @override
+  String get channelCritical => 'التذكيرات المهمة';
+
+  @override
+  String get channelAdhan => 'الأذان';
+
+  @override
+  String get channelTasks => 'المهام';
+
+  @override
+  String get channelDigest => 'الملخّصات';
+
+  @override
+  String get channelAxiom => 'الالتزامات';
+
+  @override
+  String adjustMinutes(String n) {
+    return '$n د';
+  }
+
+  @override
+  String stayIbnBaz(String n) {
+    return 'أكثر من $n أيام تُعدّ إقامة (ابن باز)';
+  }
+
+  @override
+  String highLatRule(String rule) {
+    String _temp0 = intl.Intl.selectLogic(rule, {
+      'recommended': 'الموصى به',
+      'middleOfTheNight': 'منتصف الليل',
+      'seventhOfTheNight': 'سُبع الليل',
+      'twilightAngle': 'زاوية الشفق',
+      'other': 'الموصى به',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String digestMore(String n) {
+    return 'و$n غيرها';
+  }
 }

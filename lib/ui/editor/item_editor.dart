@@ -438,13 +438,15 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     ];
     if (problems.isNotEmpty) return setState(() => _problems = problems);
     _busy = true;
-    // Asked on first need only: no item needed it before this one.
-    final ask =
-        widget.askAlerts &&
-        needsAlerts(item) &&
-        !s.items.values.any((h) => needsAlerts(h.latest));
     final repo = ref.read(itemRepositoryProvider);
+    var ask = false;
     try {
+      // Asked on first need only: nothing asked before (an item,
+      // onboarding, adhan).
+      ask =
+          widget.askAlerts &&
+          needsAlerts(item) &&
+          !await ref.read(settingsRepositoryProvider).notificationsAsked();
       if (s.items[item.id] case final h?) {
         // From today, or from a later revision's day: never before it.
         final since = h.revisions.last.effectiveFrom;

@@ -13,6 +13,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   final _plugin = fln.FlutterLocalNotificationsPlugin();
   final _actions = StreamController<NotificationAction>.broadcast();
   Map<String, String> _labels = const {};
+  Map<NotificationChannel, String> _names = const {};
 
   @override
   bool launchHandled = false;
@@ -29,27 +30,28 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   @override
   Stream<NotificationAction> get actions => _actions.stream;
 
-  // id, name, importance (spec §6.14). ponytail: adhan audio waits for
-  // licensing, so it uses the default sound.
+  // id, importance (spec §6.14); the name comes from init, in the app's
+  // language. ponytail: adhan audio waits for licensing, so it uses the
+  // default sound.
   static const _channels = {
-    NotificationChannel.critical: (
-      'critical',
-      'Critical reminders',
-      fln.Importance.max,
-    ),
-    NotificationChannel.adhan: ('adhan', 'Adhan', fln.Importance.high),
-    NotificationChannel.task: ('tasks', 'Tasks', fln.Importance.high),
-    NotificationChannel.digest: (
-      'digest',
-      'Digest',
-      fln.Importance.defaultImportance,
-    ),
-    NotificationChannel.axiom: ('axiom', 'Day blocks', fln.Importance.low),
+    NotificationChannel.critical: ('critical', fln.Importance.max),
+    NotificationChannel.adhan: ('adhan', fln.Importance.high),
+    NotificationChannel.task: ('tasks', fln.Importance.high),
+    NotificationChannel.digest: ('digest', fln.Importance.defaultImportance),
+    NotificationChannel.axiom: ('axiom', fln.Importance.low),
   };
 
+  String _name(NotificationChannel c) => _names[c] ?? _channels[c]!.$1;
+
+  /// Again on a language change: iOS takes the new categories, and Android
+  /// renames a channel created again under the same id.
   @override
-  Future<void> init({required Map<String, String> actionLabels}) async {
+  Future<void> init({
+    required Map<String, String> actionLabels,
+    required Map<NotificationChannel, String> channelNames,
+  }) async {
     _labels = actionLabels;
+    _names = channelNames;
     fln.DarwinNotificationCategory category(String id, List<String> ids) =>
         fln.DarwinNotificationCategory(
           id,
@@ -80,17 +82,17 @@ class FlutterNotificationPlatform implements NotificationPlatform {
           ],
         ),
       ),
-      onDidReceiveNotificationResponse: (r) {
-        if (r.actionId != null) {
-          _actions.add(NotificationAction(r.actionId!, r.payload));
-        }
-      },
+      // A button, or the notification itself (OPEN).
+      onDidReceiveNotificationResponse: (r) => _actions.add(
+        NotificationAction(r.actionId ?? NotificationAction.open, r.payload),
+      ),
     );
     final android = _android;
     if (android != null) {
-      for (final (id, name, importance) in _channels.values) {
+      for (final MapEntry(key: c, value: (id, importance))
+          in _channels.entries) {
         await android.createNotificationChannel(
-          fln.AndroidNotificationChannel(id, name, importance: importance),
+          fln.AndroidNotificationChannel(id, _name(c), importance: importance),
         );
       }
     }
@@ -100,10 +102,8 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   Future<NotificationAction?> launchAction() async {
     final d = await _plugin.getNotificationAppLaunchDetails();
     final r = d?.notificationResponse;
-    if (d == null || !d.didNotificationLaunchApp || r?.actionId == null) {
-      return null;
-    }
-    return NotificationAction(r!.actionId!, r.payload);
+    if (d == null || !d.didNotificationLaunchApp || r == null) return null;
+    return NotificationAction(r.actionId ?? NotificationAction.open, r.payload);
   }
 
   @override
@@ -135,7 +135,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
 
   @override
   Future<void> schedule(ScheduledNotification n) {
-    final (channelId, channelName, importance) = _channels[n.channel]!;
+    final (channelId, importance) = _channels[n.channel]!;
     final category = n.actionIds.contains(NotificationAction.taken)
         ? 'critical'
         : n.actionIds.isNotEmpty
@@ -145,6 +145,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
       id: n.id,
       scheduledDate: n.at,
       title: n.title,
+      body: n.body,
       payload: n.payload,
       androidScheduleMode: n.exact
           ? fln.AndroidScheduleMode.exactAllowWhileIdle
@@ -152,7 +153,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
       notificationDetails: fln.NotificationDetails(
         android: fln.AndroidNotificationDetails(
           channelId,
-          channelName,
+          _name(n.channel),
           importance: importance,
           priority: switch (importance) {
             fln.Importance.max => fln.Priority.max,

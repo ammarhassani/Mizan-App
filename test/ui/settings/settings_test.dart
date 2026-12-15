@@ -1,0 +1,415 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/notification_scheduler.dart';
+import 'package:mizan/app/providers.dart';
+import 'package:mizan/data/db/database.dart';
+import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/ui/axioms/axiom_list.dart';
+import 'package:mizan/ui/menu_screen.dart';
+import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan/ui/settings/notification_settings.dart';
+import 'package:mizan/ui/settings/prayer_settings.dart';
+import 'package:mizan/ui/settings/settings_screen.dart';
+import 'package:mizan/ui/wall.dart' show BackMark, ComingSoon;
+import 'package:mizan_engine/mizan_engine.dart';
+
+import '../../fakes.dart';
+import '../axioms/axiom_test.dart' show open, press, testAxiom;
+import '../now/now_screen_test.dart' hide main;
+import '../state/state_screen_test.dart' show sunk, words;
+
+const notificationsOff = "Notifications are off in your phone's settings.";
+
+/// Re-plans asked for since the app came up.
+var replans = 0;
+
+/// The real scheduler over a fake platform, counting [runNow].
+class Replans extends NotificationScheduler {
+  Replans(super.service, super.clock);
+
+  @override
+  Future<void> runNow() {
+    replans++;
+    return super.runNow();
+  }
+}
+
+late FakePlatform alerts;
+
+/// The app at noon in Riyadh, notifications on a fake platform: [granted]
+/// or not, exact alarms [exact] or not.
+Future<void> pumpSettings(
+  WidgetTester tester, {
+  String lang = 'en',
+  double scale = 1,
+  Size size = const Size(375, 812),
+  bool granted = true,
+  bool exact = true,
+}) async {
+  replans = 0;
+  alerts = FakePlatform()
+    ..granted = granted
+    ..exactAllowed = exact;
+  await pump(
+    tester,
+    at(12, 0),
+    lang: lang,
+    scale: scale,
+    size: size,
+    extra: [
+      notificationPlatformProvider.overrideWithValue(alerts),
+      notificationSchedulerProvider.overrideWith(
+        (ref) => Replans(
+          ref.watch(notificationServiceProvider),
+          ref.watch(clockProvider),
+        ),
+      ),
+    ],
+  );
+}
+
+SettingsRepository get repo => SettingsRepository(db);
+Future<T> read<T>(WidgetTester tester, Future<T> Function() f) async =>
+    (await tester.runAsync(f)) as T;
+Future<PrayerSettings> savedPrayer(WidgetTester tester) async =>
+    (await read<PrayerSettings?>(tester, repo.prayerSettings))!;
+Future<NotificationPrefs> savedPrefs(WidgetTester tester) =>
+    read(tester, repo.notificationPrefs);
+
+/// [f] pressed: persisted and re-planned.
+Future<void> change(WidgetTester tester, Key k) async {
+  final before = replans;
+  await press(tester, find.byKey(k));
+  expect(replans, greaterThan(before), reason: 'no re-plan after $k');
+}
+
+void main() {
+  setUpAll(loadContentAndFonts);
+
+  group('prayer settings', () {
+    testAxiom('every field has a control; each change persists and '
+        're-plans', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const PrayerSettingsScreen());
+      final checks = <(Key, bool Function(PrayerSettings))>[
+        (
+          methodKey(CalcMethod.egyptian),
+          (s) => s.method == CalcMethod.egyptian,
+        ),
+        (
+          highLatKey(HighLatRule.twilightAngle),
+          (s) => s.highLat == HighLatRule.twilightAngle,
+        ),
+        (adjustKey(PrayerId.fajr, 1), (s) => s.adjustments[PrayerId.fajr] == 1),
+        (adjustKey(PrayerId.fajr, 1), (s) => s.adjustments[PrayerId.fajr] == 2),
+        (
+          adjustKey(PrayerId.isha, -1),
+          (s) => s.adjustments[PrayerId.isha] == -1,
+        ),
+        (jumuahKey, (s) => s.jumuahAsDhuhr),
+        (combineKey, (s) => !s.travelCombining),
+        (
+          stayKey(TravelStayRule.noLimit),
+          (s) => s.travelStayRule == TravelStayRule.noLimit,
+        ),
+        (anchorsOnlyKey, (s) => !s.logPrayers),
+        (quranExcusedKey, (s) => s.quranInExcused),
+        (
+          weekStartKey(DateTime.saturday),
+          (s) => s.weekStart == DateTime.saturday,
+        ),
+        (asrKey(AsrMadhab.hanafi), (s) => s.asr == AsrMadhab.hanafi),
+      ];
+      for (final (k, ok) in checks) {
+        await change(tester, k);
+        expect(ok(await savedPrayer(tester)), isTrue, reason: '$k');
+      }
+      // "Use prayers as anchors only" is a switch: on means not logged.
+      expect(sunk(tester, anchorsOnlyKey), isTrue);
+      expect(find.text('+2 min'), findsOneWidget);
+      expect(find.text('-1 min'), findsOneWidget);
+    });
+
+    testAxiom('Hanafi Asr: combining turns off, and the note says Asr\'s '
+        'chosen end does not apply (D9)', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const PrayerSettingsScreen());
+      expect((await savedPrayer(tester)).travelCombining, isTrue);
+      expect(sunk(tester, combineKey), isTrue);
+      await change(tester, asrKey(AsrMadhab.hanafi));
+      final s = await savedPrayer(tester);
+      expect(s.asr, AsrMadhab.hanafi);
+      expect(s.travelCombining, isFalse);
+      expect(sunk(tester, combineKey), isFalse);
+      final note = find.byKey(hanafiNoteKey);
+      expect(note, findsOneWidget);
+      final text = textOf(tester, hanafiNoteKey);
+      expect(text, contains("Asr's chosen end does not apply"));
+      expect(text, contains('Combining prayers while travelling turns off'));
+    });
+
+    testAxiom('corrupt stored prayer settings: "Review your prayer settings" '
+        'at the top, never MWL in silence', (tester) async {
+      await pumpSettings(tester);
+      await tester.runAsync(
+        () => db
+            .into(db.settingsKv)
+            .insertOnConflictUpdate(
+              SettingsKvCompanion(
+                key: const Value('prayerSettings'),
+                json: const Value('{"method": 7}'),
+              ),
+            ),
+      );
+      await settle(tester);
+      await open(tester, const SettingsScreen());
+      final review = find.text('Review your prayer settings');
+      expect(review, findsOneWidget);
+      for (final other in ['Prayer settings', 'Language', 'Notifications']) {
+        expect(
+          tester.getTopLeft(review).dy,
+          lessThan(tester.getTopLeft(find.text(other)).dy),
+          reason: other,
+        );
+      }
+      await press(tester, find.byKey(reviewPrayerKey));
+      expect(find.byType(PrayerSettingsScreen), findsOneWidget);
+      // What is in use, shown as it is: the fallback, MWL.
+      expect(sunk(tester, methodKey(CalcMethod.muslimWorldLeague)), isTrue);
+      await change(tester, methodKey(CalcMethod.ummAlQura));
+      expect((await savedPrayer(tester)).method, CalcMethod.ummAlQura);
+      await press(tester, find.byType(BackMark).last);
+      expect(find.byType(PrayerSettingsScreen), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Review your prayer settings'), findsNothing);
+    });
+  });
+
+  group('notifications', () {
+    testAxiom('adhan, first need: enabling asks once; denied, the switch '
+        'stays on with one quiet line, and nothing asks again', (tester) async {
+      await pumpSettings(tester, granted: false);
+      await open(tester, const NotificationSettingsScreen());
+      // Never asked yet: nothing to say about it.
+      expect(find.text(notificationsOff), findsNothing);
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect(alerts.permissionRequests, 1);
+      expect(await read(tester, repo.notificationsAsked), isTrue);
+      expect((await savedPrefs(tester)).adhan[PrayerId.fajr], isTrue);
+      expect(sunk(tester, adhanKey(PrayerId.fajr)), isTrue);
+      expect(find.text(notificationsOff), findsOneWidget);
+      expect(badCopy(notificationsOff), isFalse);
+
+      await change(tester, adhanKey(PrayerId.maghrib));
+      expect(alerts.permissionRequests, 1, reason: 'no nagging');
+      expect((await savedPrefs(tester)).adhan[PrayerId.maghrib], isTrue);
+      expect(find.text(notificationsOff), findsOneWidget);
+
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect((await savedPrefs(tester)).adhan[PrayerId.fajr], isFalse);
+    });
+
+    testAxiom('granted: enabling adhan goes through ensurePermission, no '
+        'prompt, no line', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const NotificationSettingsScreen());
+      await change(tester, adhanKey(PrayerId.isha));
+      expect(await read(tester, repo.notificationsAsked), isTrue);
+      expect(alerts.permissionRequests, 0);
+      expect(find.text(notificationsOff), findsNothing);
+    });
+
+    testAxiom('exact alarms not allowed (Android): one notice, its Allow '
+        'exact alarms opens the system setting', (tester) async {
+      await pumpSettings(tester, exact: false);
+      await open(tester, const NotificationSettingsScreen());
+      await change(tester, adhanKey(PrayerId.fajr));
+      await change(tester, adhanKey(PrayerId.dhuhr));
+      expect(find.byKey(exactAlarmsKey), findsOneWidget);
+      expect(find.text('Allow exact alarms'), findsOneWidget);
+      await press(tester, find.byKey(exactAlarmsKey));
+      expect(alerts.exactRequests, 1);
+    });
+
+    testAxiom('exact alarms allowed: no notice', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const NotificationSettingsScreen());
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect(find.byKey(exactAlarmsKey), findsNothing);
+    });
+
+    testAxiom('digests: after which prayers, at most three; the commitment '
+        'reminder', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const NotificationSettingsScreen());
+      List<PrayerId> after() => [
+        for (final p in PrayerId.values)
+          if (sunk(tester, digestKey(p))) p,
+      ];
+      expect(after(), [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib]);
+      await press(tester, find.byKey(digestKey(PrayerId.isha)));
+      expect(after(), [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib]);
+      expect((await savedPrefs(tester)).digestAfter, hasLength(3));
+      await change(tester, digestKey(PrayerId.dhuhr));
+      expect((await savedPrefs(tester)).digestAfter, [
+        PrayerId.fajr,
+        PrayerId.maghrib,
+      ]);
+      await change(tester, digestKey(PrayerId.isha));
+      expect((await savedPrefs(tester)).digestAfter, [
+        PrayerId.fajr,
+        PrayerId.maghrib,
+        PrayerId.isha,
+      ]);
+      expect(after(), [PrayerId.fajr, PrayerId.maghrib, PrayerId.isha]);
+
+      expect((await savedPrefs(tester)).axiomStartReminder, isFalse);
+      await change(tester, axiomReminderKey);
+      expect((await savedPrefs(tester)).axiomStartReminder, isTrue);
+    });
+
+    testAxiom('a tapped muhasabah notification opens the muhasabah screen', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      final c = ProviderScope.containerOf(
+        tester.element(find.byType(NowScreen)),
+      );
+      c.read(notificationOpensProvider).value = 'muhasabah';
+      await settle(tester);
+      // TODO(Task 15): the muhasabah screen, once it is built.
+      expect(find.byType(ComingSoon), findsOneWidget);
+      expect(c.read(notificationOpensProvider).value, isNull);
+    });
+  });
+
+  group('general', () {
+    testAxiom('theme, haptics, Calm mode, wellbeing check, muhasabah '
+        'reminder and the Hijri date each persist', (tester) async {
+      await pumpSettings(tester);
+      await open(tester, const SettingsScreen());
+      expect(sunk(tester, themeKey('system')), isTrue);
+      await press(tester, find.byKey(themeKey('dark')));
+      expect(await read(tester, repo.themeMode), 'dark');
+      expect(sunk(tester, themeKey('dark')), isTrue);
+
+      expect(sunk(tester, hapticsKey), isTrue);
+      await press(tester, find.byKey(hapticsKey));
+      expect(await read(tester, repo.haptics), isFalse);
+      expect(sunk(tester, hapticsKey), isFalse);
+
+      await change(tester, calmKey);
+      expect((await savedPrefs(tester)).calmMode, isTrue);
+      expect(sunk(tester, calmKey), isTrue);
+
+      expect(sunk(tester, wellbeingKey), isTrue);
+      await press(tester, find.byKey(wellbeingKey));
+      expect(await read(tester, repo.wellbeingCheck), isFalse);
+
+      await change(tester, muhasabahKey);
+      expect((await savedPrefs(tester)).muhasabahReminder, isTrue);
+
+      expect(sunk(tester, hijriKey(0)), isTrue);
+      await change(tester, hijriKey(1));
+      expect((await savedPrayer(tester)).hijriOffsetDays, 1);
+      expect(sunk(tester, hijriKey(1)), isTrue);
+    });
+
+    // Review Focus 1.
+    testAxiom('flipping the language deep in Settings flips every string '
+        'and the direction; then Arabic digits flip every number', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      await press(tester, find.byKey(menuKey));
+      await press(tester, find.text('Settings'));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      BuildContext here() => tester.element(find.byType(SettingsScreen));
+      expect(Directionality.of(here()), TextDirection.ltr);
+      final arabicLetter = RegExp('[ء-ي]');
+      expect([
+        for (final w in words(tester))
+          if (arabicLetter.hasMatch(w) && w != 'العربية') w,
+      ], isEmpty);
+
+      await change(tester, languageKey('ar'));
+      expect(await read(tester, repo.languageCode), 'ar');
+      expect(Directionality.of(here()), TextDirection.rtl);
+      final latin = RegExp('[A-Za-z]');
+      expect([
+        for (final w in words(tester))
+          if (latin.hasMatch(w) && w != 'English') w,
+      ], isEmpty);
+      expect(sunk(tester, languageKey('ar')), isTrue);
+
+      await change(tester, digitsKey(true));
+      expect(await read(tester, repo.arabicDigits), isTrue);
+      final all = words(tester);
+      expect([
+        for (final w in all)
+          if (RegExp('[0-9]').hasMatch(w)) w,
+      ], isEmpty);
+      expect(all.where((w) => RegExp('[٠-٩]').hasMatch(w)), isNotEmpty);
+      // The whole app went with it.
+      await press(tester, find.byType(BackMark).last);
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.text('الإعدادات'), findsOneWidget); // the menu's row
+    });
+  });
+
+  group('entry points', () {
+    testAxiom('My commitments lives under Settings, not on the menu', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      await press(tester, find.byKey(menuKey));
+      expect(find.byType(MenuScreen), findsOneWidget);
+      expect(find.text('My commitments'), findsNothing);
+      await press(tester, find.text('Settings'));
+      await press(tester, find.byKey(commitmentsRowKey));
+      expect(find.byType(AxiomList), findsOneWidget);
+    });
+
+    testAxiom('Settings opens prayer settings and notifications', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      await open(tester, const SettingsScreen());
+      await press(tester, find.byKey(prayerRowKey));
+      expect(find.byType(PrayerSettingsScreen), findsOneWidget);
+      await press(tester, find.byType(BackMark).last);
+      await press(tester, find.byKey(notificationsRowKey));
+      expect(find.byType(NotificationSettingsScreen), findsOneWidget);
+    });
+  });
+
+  // Review Focus 5: Arabic, 2x text, a 360x640 phone.
+  group('2x Arabic at 360x640', () {
+    for (final (name, screen, key) in [
+      ('settings', const SettingsScreen() as Widget, prayerRowKey as Key),
+      (
+        'prayer settings',
+        const PrayerSettingsScreen(),
+        methodKey(CalcMethod.egyptian),
+      ),
+      (
+        'notifications',
+        const NotificationSettingsScreen(),
+        adhanKey(PrayerId.fajr),
+      ),
+    ]) {
+      testAxiom('$name: the primary control is reachable', (tester) async {
+        await pumpSettings(
+          tester,
+          lang: 'ar',
+          scale: 2,
+          size: const Size(360, 640),
+        );
+        await open(tester, screen);
+        await press(tester, find.byKey(key));
+      });
+    }
+  });
+}
