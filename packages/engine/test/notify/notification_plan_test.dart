@@ -182,6 +182,27 @@ void main() {
     });
   });
 
+  test('a timed intake whose amounts reach its target raises no digest '
+      '(R18)', () {
+    final shake = item('shake', ItemKind.intake, const [
+      FixedTiming(ClockRef(14, 0)),
+    ]).copyWith(amountType: AmountType.measure, unit: 'ml', target: 500);
+    List<PlannedNotification> digests(List<LogEvent> events) =>
+        plan(from, [shake], events: events)
+            .where((n) => n.channel == NotificationChannel.digest)
+            .where((n) => n.id.startsWith('digest|2026-12-14'))
+            .toList();
+    expect(digests(const []), isNotEmpty);
+    final full = clock.stamp(
+      id: 'sh',
+      at: t(14, 5, 30),
+      ref: const ItemRef.item('shake'),
+      kind: EventKind.amountAdded,
+      amount: 500,
+    );
+    expect(digests([full]), isEmpty);
+  });
+
   test('a habit credited by a bare done raises no digest (R83)', () {
     final wird = item('wird', ItemKind.habit, const [
       AnytimeTiming(AnytimePeriod.day),

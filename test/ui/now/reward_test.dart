@@ -253,6 +253,13 @@ void main() {
             expect(inMoment(find.text(words)), findsOneWidget, reason: name);
         }
         await settle(tester);
+        // At the target the card leaves the wall: a counted day stops
+        // prompting, intake too (R18).
+        expect(
+          find.text(i.name),
+          moment == null ? findsOneWidget : findsNothing,
+          reason: name,
+        );
       }
     });
 

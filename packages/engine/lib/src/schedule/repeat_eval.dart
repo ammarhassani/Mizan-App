@@ -329,6 +329,19 @@ bool creditedOn(
   DayClock clock,
 ) => creditedDays(h, e, clock).contains(d);
 
+/// A counted day stops prompting (spec §6.7): a habit credited on [d], or
+/// a non-critical intake with a target whose amounts reach it (R18).
+/// Critical intake closes only by its own answers.
+bool countedOn(ItemHistory h, CivilDate d, EffectiveEvents e, DayClock clock) {
+  final item = h.at(d);
+  return item != null &&
+      (item.kind == ItemKind.habit ||
+          item.kind == ItemKind.intake &&
+              !item.critical &&
+              item.target != null) &&
+      creditedOn(h, d, e, clock);
+}
+
 /// Every Mizan day [h] gets credit for — the one credit rule: an effective
 /// `done`; `partial`/`amountAdded` summing to the target of that day's
 /// revision (any amount without one); or a make-up of a night item logged

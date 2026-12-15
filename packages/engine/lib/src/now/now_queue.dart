@@ -238,8 +238,9 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
       }
     }
     // Critical intake stays until answered or the Mizan day ends, or until
-    // a later dose of the item, come due, is answered. A counted habit
-    // stops prompting (spec §6.7).
+    // a later dose of the item, come due, is answered. A counted day stops
+    // prompting: a habit, or an intake whose amounts reach its target
+    // (spec §6.7, R18).
     if (!open(o.start!, item.critical ? pd.nextFajr : o.end!) ||
         hidden(o.key, _answered) ||
         deferred(card.level, item.allowedDuring) ||
@@ -251,7 +252,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
               !now.isBefore(x.start!) &&
               answered(x.key),
         ) ||
-        (kind == ItemKind.habit && creditedOn(h, day, events, clock))) {
+        countedOn(h, day, events, clock)) {
       continue;
     }
     cards.add(card);

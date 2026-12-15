@@ -298,8 +298,8 @@ List<PlannedNotification> planNotifications({
       final end = i + 1 < digests.length
           ? digests[i + 1].$2
           : clock.mizanDayWindow(day).end;
-      // Open items by occurrence, in queue order: timed habits (unless the
-      // day is already counted), then timed non-critical intake, then
+      // Open items by occurrence, in queue order: timed habits, then timed
+      // non-critical intake (unless the day is already counted, R18), then
       // Today's list (an axiom-held item is in both, counted once).
       final open = <String, Item>{};
       for (final (o, item)
@@ -309,14 +309,9 @@ List<PlannedNotification> planNotifications({
                 final s = o.start!;
                 return !hidden(item) &&
                     (item.kind == ItemKind.habit &&
-                            item.mode != ItemMode.graduated &&
-                            !creditedOn(
-                              ctx.items[o.ref.id]!,
-                              day,
-                              ctx.events,
-                              clock,
-                            ) ||
+                            item.mode != ItemMode.graduated ||
                         item.kind == ItemKind.intake && !item.critical) &&
+                    !countedOn(ctx.items[o.ref.id]!, day, ctx.events, clock) &&
                     !s.isBefore(t) &&
                     s.isBefore(end) &&
                     !answered(o.key);

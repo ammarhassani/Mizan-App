@@ -242,16 +242,52 @@ void main() {
     ]);
   });
 
+  test('a counted day stops prompting: a timed intake whose amounts reach '
+      'its target leaves the queue; a critical one waits for its answer '
+      '(R18)', () {
+    final shake = item('shake', ItemKind.intake, const [
+      FixedTiming(ClockRef(18, 0)),
+    ]).copyWith(amountType: AmountType.measure, unit: 'ml', target: 500);
+    final dose = shake.copyWith(id: 'dose', name: 'dose', critical: true);
+    LogEvent part(String id, int minute) => ev(
+      t(14, 18, minute),
+      ItemRef.item(id),
+      EventKind.partial,
+      key: key(id),
+      amount: 250,
+    );
+    // Maghrib is open at 18:05 too: the items only.
+    List<String> at(List<LogEvent> events) => [
+      for (final r in refs(
+        queue(t(14, 18, 5), items: [shake, dose], events: events),
+      ))
+        if (r.startsWith('item:')) r,
+    ];
+
+    expect(at(const []), ['item:dose', 'item:shake']);
+    expect(at([part('shake', 1), part('dose', 1)]), [
+      'item:dose',
+      'item:shake',
+    ]);
+    // 250 + 250 of 500 ml: the shake is counted; the dose still asks.
+    expect(
+      at([
+        part('shake', 1),
+        part('shake', 2),
+        part('dose', 1),
+        part('dose', 2),
+      ]),
+      ['item:dose'],
+    );
+  });
+
   test('an anytime critical dose answered Skipped or Not sure is settled, '
       'not done: it is no longer open (R12)', () {
     final iron = item('iron', ItemKind.intake, const [
       AnytimeTiming(AnytimePeriod.day),
     ]).copyWith(critical: true);
-    TodaysList list(List<LogEvent> events) => queue(
-      t(14, 8, 5),
-      items: [iron, creatine],
-      events: events,
-    ).todaysList;
+    TodaysList list(List<LogEvent> events) =>
+        queue(t(14, 8, 5), items: [iron, creatine], events: events).todaysList;
 
     expect(list(const []).openCount, 2);
     expect(list(const []).intake.first.answer, isNull);
