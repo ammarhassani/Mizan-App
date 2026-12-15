@@ -37,6 +37,7 @@ final onboardingDoneProvider = _setting((s) => s.onboardingDone());
 final notificationPrefsProvider = _setting((s) => s.notificationPrefs());
 final hapticsProvider = _setting((s) => s.haptics());
 final wellbeingCheckProvider = _setting((s) => s.wellbeingCheck());
+final stepUpDeclinesProvider = _setting((s) => s.stepUpDeclines());
 
 /// The prayers the user keeps: habit anchors are suggested from these.
 final keptPrayersProvider = _setting((s) => s.keptPrayers());

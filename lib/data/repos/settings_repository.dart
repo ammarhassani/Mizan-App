@@ -110,4 +110,21 @@ class SettingsRepository {
   Future<bool> wellbeingCheck() =>
       _read('wellbeingCheck', true, (j) => j as bool);
   Future<void> saveWellbeingCheck(bool v) => _put('wellbeingCheck', v);
+
+  /// The day each habit's step-up offer was last declined, by item id: the
+  /// offer stays away for 14 days after (spec §6.8).
+  Future<Map<String, CivilDate>> stepUpDeclines() => _read(
+    'stepUpDeclines',
+    const {},
+    (j) => {
+      for (final e in (j as Map).entries)
+        e.key as String: CivilDate.parse(e.value as String),
+    },
+  );
+  Future<void> declineStepUp(String itemId, CivilDate day) async =>
+      _put('stepUpDeclines', {
+        for (final e in (await stepUpDeclines()).entries)
+          e.key: e.value.toIso(),
+        itemId: day.toIso(),
+      });
 }

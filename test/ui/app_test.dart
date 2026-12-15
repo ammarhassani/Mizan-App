@@ -12,6 +12,7 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/day/day_screen.dart';
+import 'package:mizan/ui/habits/habit_library.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
@@ -189,6 +190,8 @@ void main() {
         expect(find.byType(DayScreen), findsOneWidget);
       } else if (label == 'Tasks') {
         expect(find.byType(TaskListScreen), findsOneWidget);
+      } else if (label == 'Habits') {
+        expect(find.byType(HabitLibrary), findsOneWidget);
       } else {
         expect(
           find.text('Coming in this build'),

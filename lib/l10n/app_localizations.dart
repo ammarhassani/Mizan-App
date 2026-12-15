@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// A unit's name for count of it; a unit the user typed shows as written.
   ///
   /// In en, this message translates to:
-  /// **'{unit, select, pages{{count, plural, =1{page} other{pages}}} verses{{count, plural, =1{verse} other{verses}}} rakahs{{count, plural, =1{rak\'ah} other{rak\'ahs}}} sessions{{count, plural, =1{session} other{sessions}}} prayers{{count, plural, =1{prayer} other{prayers}}} fasts{{count, plural, =1{fast} other{fasts}}} visits{{count, plural, =1{visit} other{visits}}} steps{{count, plural, =1{step} other{steps}}} nights{{count, plural, =1{night} other{nights}}} meals{{count, plural, =1{meal} other{meals}}} L{{count, plural, =1{L} other{L}}} ml{ml} mg{mg} g{g} IU{IU} mcg{mcg} tablet{{count, plural, =1{tablet} other{tablets}}} capsule{{count, plural, =1{capsule} other{capsules}}} sachet{{count, plural, =1{sachet} other{sachets}}} pill{{count, plural, =1{pill} other{pills}}} drop{{count, plural, =1{drop} other{drops}}} puff{{count, plural, =1{puff} other{puffs}}} injection{{count, plural, =1{injection} other{injections}}} other{{unit}}}'**
+  /// **'{unit, select, pages{{count, plural, =1{page} other{pages}}} verses{{count, plural, =1{verse} other{verses}}} rakahs{{count, plural, =1{rak\'ah} other{rak\'ahs}}} sessions{{count, plural, =1{session} other{sessions}}} prayers{{count, plural, =1{prayer} other{prayers}}} fasts{{count, plural, =1{fast} other{fasts}}} visits{{count, plural, =1{visit} other{visits}}} steps{{count, plural, =1{step} other{steps}}} nights{{count, plural, =1{night} other{nights}}} meals{{count, plural, =1{meal} other{meals}}} L{{count, plural, =1{L} other{L}}} ml{ml} mg{mg} g{g} IU{IU} mcg{mcg} tablet{{count, plural, =1{tablet} other{tablets}}} capsule{{count, plural, =1{capsule} other{capsules}}} sachet{{count, plural, =1{sachet} other{sachets}}} pill{{count, plural, =1{pill} other{pills}}} drop{{count, plural, =1{drop} other{drops}}} puff{{count, plural, =1{puff} other{puffs}}} injection{{count, plural, =1{injection} other{injections}}} days{{count, plural, =1{day} other{days}}} other{{unit}}}'**
   String unitName(num count, String unit);
 
   /// The khatma card once the user chose to keep their own floor this Ramadan.
@@ -1675,6 +1675,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{day} at {time}'**
   String taskWhen(String day, String time);
+
+  /// Habit library: a habit the user makes up, with a path made for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own habit'**
+  String get ownHabit;
+
+  /// Habit library: the user's habits.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get yourHabits;
+
+  /// Habit library: the paths a habit can start on.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a path'**
+  String get startAPath;
+
+  /// Enrolling: the habit has no time of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get anyTime;
+
+  /// The if-then plan: when, then what the user will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{when}, {what}'**
+  String ifThen(String when, String what);
+
+  /// What the user will do on a path, by path id, at a floor (already written: '1 page', 'once a week').
+  ///
+  /// In en, this message translates to:
+  /// **'{path, select, quran_wird{I will read {floor}} qiyam{I will pray the night prayer with {floor}} rawatib{I will pray {floor} of the Sunnah prayers} duha{I will pray {floor} of Duha} adhkar_morning{I will say the morning adhkar {floor}} adhkar_evening{I will say the evening adhkar {floor}} tasbih_after_prayer{I will say the tasbih after {floor}} fast_mon_thu{I will fast {floor}} ayyam_al_beed_path{I will fast {floor}} gym_visits{I will go to the gym {floor}} walking_steps{I will reach my step goal {floor}} reading_pages{I will read {floor}} sleep_bedtime{I will be in bed on time {floor}} other{I will keep it: {floor}}}'**
+  String habitPlan(String path, String floor);
+
+  /// A floor that is a count in a week or month; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{period, select, week{{count, plural, =1{once a week} other{{n} times a week}}} other{{count, plural, =1{once a month} other{{n} times a month}}}}'**
+  String timesPer(String period, int count, String n);
+
+  /// A floor that is weekdays: their names, listed.
+  ///
+  /// In en, this message translates to:
+  /// **'on {days}'**
+  String onWeekdays(String days);
+
+  /// A floor that is Hijri days of the month, listed as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{on day {days} of each Hijri month} other{on days {days} of each Hijri month}}'**
+  String onHijriDays(int count, String days);
+
+  /// Enrolling: real history already counts on the path's current rung. Numbers as written.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already done {done} of {of}'**
+  String headStart(String done, String of);
+
+  /// A number of a habit's natural units (day, week, month); n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit, select, week{{count, plural, =1{{n} week} other{{n} weeks}}} month{{count, plural, =1{{n} month} other{{n} months}}} other{{count, plural, =1{{n} day} other{{n} days}}}}'**
+  String unitSpan(String unit, int count, String n);
+
+  /// Rolling consistency: done units of the last ones ('21 of the last 28 days').
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of the last {span}'**
+  String consistencyLine(String done, String span);
+
+  /// A habit's reserves left (they keep a run going); neutral, never a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Reserves refill with the next Hijri month} =1{1 reserve left this Hijri month} other{{n} reserves left this Hijri month}}'**
+  String reservesLeft(int count, String n);
+
+  /// A habit's current run, private. Never 'streak'.
+  ///
+  /// In en, this message translates to:
+  /// **'Current run: {span}'**
+  String runNow(String span);
+
+  /// A habit's longest run, private.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest run: {span}'**
+  String runLongest(String span);
+
+  /// Early in a rung: the progress made.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} so far'**
+  String rungSoFar(String amount);
+
+  /// Near a rung's end: what remains.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to go'**
+  String rungToGo(String amount);
+
+  /// Near a rung's end, what remains at the floor in force (per: night or day).
+  ///
+  /// In en, this message translates to:
+  /// **'{per, select, night{{count, plural, =1{At {floor} a night, about {n} night to go} other{At {floor} a night, about {n} nights to go}}} other{{count, plural, =1{At {floor} a day, about {n} day to go} other{At {floor} a day, about {n} days to go}}}}'**
+  String paceLeft(String per, int count, String n, String floor);
+
+  /// A path with every rung reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rung of this path is reached'**
+  String get pathDone;
+
+  /// The quiet step-up offer: the next floor. Never applied without a tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for {floor}?'**
+  String readyFor(String floor);
+
+  /// Accepts the step-up offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, from today'**
+  String get stepUpYes;
+
+  /// The graduation offer, shown only when eligible.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept steadily for weeks. Graduated, its cards stop and it stays on Today\'s list.'**
+  String get graduateWhy;
+
+  /// Accepts graduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduate'**
+  String get graduate;
+
+  /// A graduated habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduated: it lives on Today\'s list'**
+  String get graduatedNote;
+
+  /// Habit screen: its mode.
+  ///
+  /// In en, this message translates to:
+  /// **'How it is kept'**
+  String get habitModeTitle;
+
+  /// Habit mode: normal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get modeNormal;
+
+  /// Habit mode: counts and stats hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Just mark done, no numbers'**
+  String get modeNoNumbers;
+
+  /// Habit mode: paused, no cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get modePaused;
+
+  /// A custom path's rung period.
+  ///
+  /// In en, this message translates to:
+  /// **'a month'**
+  String get aMonth;
+
+  /// Eid taper: choose one habit kept in Ramadan.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one Ramadan habit'**
+  String get taperTitle;
+
+  /// Eid taper: what keeping it does.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays at its smallest size. The others stay as they are.'**
+  String get taperHint;
+
+  /// Eid taper: keeps the chosen habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this one'**
+  String get taperKeep;
 }
 
 class _AppLocalizationsDelegate

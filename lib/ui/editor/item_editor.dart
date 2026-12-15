@@ -28,14 +28,15 @@ ValueKey<String> hasTimeKey(bool yes) => ValueKey('hasTime-$yes');
 
 /// The editor for an intake, a habit or a task (spec §6.1–§6.7, §6.12), a
 /// screen of its own: a new item of [kind] (asked first when null), or the
-/// item [itemId] as it stands.
-Future<void> showItemEditor(
+/// item [itemId] as it stands. Completes with the saved item's id, or null
+/// when left unsaved.
+Future<String?> showItemEditor(
   BuildContext context, {
   ItemKind? kind,
   String? itemId,
-}) => Navigator.push<void>(
+}) => Navigator.push<String>(
   context,
-  ClayRoute<void>(
+  ClayRoute<String>(
     context,
     builder: (_) => ItemEditor(kind: kind, itemId: itemId),
   ),
@@ -463,7 +464,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       }
     }
     if (!mounted) return;
-    if (granted) return Navigator.pop(context);
+    if (granted) return Navigator.pop(context, item.id);
     setState(() => _denied = true);
   }
 
@@ -587,7 +588,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           else if (_denied)
             look.slab(
               l.done,
-              () => Navigator.pop(context),
+              () => Navigator.pop(context, d.id),
               key: editorDoneKey,
               accent: true,
             )

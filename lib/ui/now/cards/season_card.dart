@@ -10,7 +10,7 @@ import '../../../app/ui_providers.dart';
 import '../../../design/look.dart';
 import '../../../design/route.dart';
 import '../../../design/tokens.dart';
-import '../../wall.dart';
+import '../../habits/habit_library.dart';
 import 'card_input.dart';
 
 /// A Hijri-season card: worship, so the habit's frond (no crescent: the
@@ -87,14 +87,19 @@ class SeasonCard extends ConsumerWidget {
         }
       }
     }
-    if (card.ref.id == 'eid_taper') {
-      // ponytail: R2 stub until Task 10's taper choice lands.
+    // Only with a habit kept in Ramadan to choose (spec §6.11).
+    if (card.ref.id == 'eid_taper' &&
+        taperChoices(
+          ctx,
+          content,
+          ref.watch(enrollmentsProvider).value ?? const {},
+        ).isNotEmpty) {
       extra.add(
         look.link(
           l.eidTaperChoose,
           () => Navigator.push(
             context,
-            ClayRoute<void>(context, builder: (_) => const ComingSoon()),
+            ClayRoute<void>(context, builder: (_) => const EidTaperScreen()),
           ),
         ),
       );

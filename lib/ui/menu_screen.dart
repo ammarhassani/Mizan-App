@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import '../app/l10n_ext.dart';
-import '../design/clay/slab.dart';
 import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
 import 'axioms/axiom_list.dart';
 import 'day/day_screen.dart';
+import 'habits/habit_library.dart';
 import 'tasks/task_list_screen.dart';
 import 'wall.dart';
 
@@ -19,13 +19,13 @@ class MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final l = context.l10n;
-    // ponytail: R2 stubs; Tasks 10, 11, 15 and 13 swap in their screens.
+    // ponytail: R2 stubs; Tasks 11, 15 and 13 swap in their screens.
     Widget soon(BuildContext _) => const ComingSoon();
     final groups = [
       [
         (Glyph.opening, l.menuWholeDay, (_) => const DayScreen()),
         (Glyph.pennant, l.menuTasks, (_) => const TaskListScreen()),
-        (Glyph.frond, l.menuHabits, soon),
+        (Glyph.frond, l.menuHabits, (_) => const HabitLibrary()),
         (Glyph.tent, l.menuMyState, soon),
       ],
       [
@@ -43,8 +43,7 @@ class MenuScreen extends StatelessWidget {
         for (final (i, group) in groups.indexed) ...[
           if (i > 0) look.gap(6),
           for (final (glyph, label, screen) in group)
-            _row(
-              look,
+            look.row(
               glyph,
               label,
               () => Navigator.push(
@@ -54,35 +53,6 @@ class MenuScreen extends StatelessWidget {
             ),
         ],
       ],
-    );
-  }
-
-  Widget _row(Look look, Glyph glyph, String label, VoidCallback onTap) {
-    final t = look.t;
-    return Tap(
-      onTap: onTap,
-      focus: look.focus,
-      radius: t.radius,
-      // Pressed, the row sinks into the wall's shade.
-      builder: (context, down) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: down ? look.shade : look.wall,
-          borderRadius: BorderRadius.circular(t.radius),
-        ),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(
-            horizontal: t.space(2),
-            vertical: t.space(3),
-          ),
-          child: Row(
-            children: [
-              look.glyph(glyph),
-              look.gap(4),
-              Expanded(child: look.text(label, t.title)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

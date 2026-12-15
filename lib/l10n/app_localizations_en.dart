@@ -485,7 +485,13 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'injections',
       one: 'injection',
     );
-    String _temp18 = intl.Intl.selectLogic(unit, {
+    String _temp18 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    String _temp19 = intl.Intl.selectLogic(unit, {
       'pages': '$_temp0',
       'verses': '$_temp1',
       'rakahs': '$_temp2',
@@ -509,9 +515,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'drop': '$_temp15',
       'puff': '$_temp16',
       'injection': '$_temp17',
+      'days': '$_temp18',
       'other': '$unit',
     });
-    return '$_temp18';
+    return '$_temp19';
   }
 
   @override
@@ -1188,4 +1195,216 @@ class AppLocalizationsEn extends AppLocalizations {
   String taskWhen(String day, String time) {
     return '$day at $time';
   }
+
+  @override
+  String get ownHabit => 'Your own habit';
+
+  @override
+  String get yourHabits => 'Your habits';
+
+  @override
+  String get startAPath => 'Start a path';
+
+  @override
+  String get anyTime => 'Any time';
+
+  @override
+  String ifThen(String when, String what) {
+    return '$when, $what';
+  }
+
+  @override
+  String habitPlan(String path, String floor) {
+    String _temp0 = intl.Intl.selectLogic(path, {
+      'quran_wird': 'I will read $floor',
+      'qiyam': 'I will pray the night prayer with $floor',
+      'rawatib': 'I will pray $floor of the Sunnah prayers',
+      'duha': 'I will pray $floor of Duha',
+      'adhkar_morning': 'I will say the morning adhkar $floor',
+      'adhkar_evening': 'I will say the evening adhkar $floor',
+      'tasbih_after_prayer': 'I will say the tasbih after $floor',
+      'fast_mon_thu': 'I will fast $floor',
+      'ayyam_al_beed_path': 'I will fast $floor',
+      'gym_visits': 'I will go to the gym $floor',
+      'walking_steps': 'I will reach my step goal $floor',
+      'reading_pages': 'I will read $floor',
+      'sleep_bedtime': 'I will be in bed on time $floor',
+      'other': 'I will keep it: $floor',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String timesPer(String period, int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n times a week',
+      one: 'once a week',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n times a month',
+      one: 'once a month',
+    );
+    String _temp2 = intl.Intl.selectLogic(period, {
+      'week': '$_temp0',
+      'other': '$_temp1',
+    });
+    return '$_temp2';
+  }
+
+  @override
+  String onWeekdays(String days) {
+    return 'on $days';
+  }
+
+  @override
+  String onHijriDays(int count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'on days $days of each Hijri month',
+      one: 'on day $days of each Hijri month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String headStart(String done, String of) {
+    return 'You\'ve already done $done of $of';
+  }
+
+  @override
+  String unitSpan(String unit, int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n weeks',
+      one: '$n week',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n months',
+      one: '$n month',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n days',
+      one: '$n day',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'week': '$_temp0',
+      'month': '$_temp1',
+      'other': '$_temp2',
+    });
+    return '$_temp3';
+  }
+
+  @override
+  String consistencyLine(String done, String span) {
+    return '$done of the last $span';
+  }
+
+  @override
+  String reservesLeft(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n reserves left this Hijri month',
+      one: '1 reserve left this Hijri month',
+      zero: 'Reserves refill with the next Hijri month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String runNow(String span) {
+    return 'Current run: $span';
+  }
+
+  @override
+  String runLongest(String span) {
+    return 'Longest run: $span';
+  }
+
+  @override
+  String rungSoFar(String amount) {
+    return '$amount so far';
+  }
+
+  @override
+  String rungToGo(String amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String paceLeft(String per, int count, String n, String floor) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'At $floor a night, about $n nights to go',
+      one: 'At $floor a night, about $n night to go',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'At $floor a day, about $n days to go',
+      one: 'At $floor a day, about $n day to go',
+    );
+    String _temp2 = intl.Intl.selectLogic(per, {
+      'night': '$_temp0',
+      'other': '$_temp1',
+    });
+    return '$_temp2';
+  }
+
+  @override
+  String get pathDone => 'Every rung of this path is reached';
+
+  @override
+  String readyFor(String floor) {
+    return 'Ready for $floor?';
+  }
+
+  @override
+  String get stepUpYes => 'Yes, from today';
+
+  @override
+  String get graduateWhy =>
+      'Kept steadily for weeks. Graduated, its cards stop and it stays on Today\'s list.';
+
+  @override
+  String get graduate => 'Graduate';
+
+  @override
+  String get graduatedNote => 'Graduated: it lives on Today\'s list';
+
+  @override
+  String get habitModeTitle => 'How it is kept';
+
+  @override
+  String get modeNormal => 'Normal';
+
+  @override
+  String get modeNoNumbers => 'Just mark done, no numbers';
+
+  @override
+  String get modePaused => 'Paused';
+
+  @override
+  String get aMonth => 'a month';
+
+  @override
+  String get taperTitle => 'Keep one Ramadan habit';
+
+  @override
+  String get taperHint =>
+      'It stays at its smallest size. The others stay as they are.';
+
+  @override
+  String get taperKeep => 'Keep this one';
 }

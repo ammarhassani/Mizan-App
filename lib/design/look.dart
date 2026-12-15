@@ -271,6 +271,34 @@ class Look {
     radius: t.radius,
   );
 
+  /// A place to go: [g] cut into the wall, then [label]; pressed, the row
+  /// sinks into the wall's shade.
+  Widget row(Glyph g, String label, VoidCallback onTap, {Key? key}) => Tap(
+    key: key,
+    onTap: onTap,
+    focus: focus,
+    radius: t.radius,
+    builder: (context, down) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: down ? shade : wall,
+        borderRadius: BorderRadius.circular(t.radius),
+      ),
+      child: Padding(
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: t.space(2),
+          vertical: t.space(3),
+        ),
+        child: Row(
+          children: [
+            glyph(g),
+            gap(4),
+            Expanded(child: text(label, t.title)),
+          ],
+        ),
+      ),
+    ),
+  );
+
   /// A quiet link: underlined words, a full-height touch target.
   Widget link(String label, VoidCallback onTap, {Key? key, TypeStep? step}) =>
       Tap(

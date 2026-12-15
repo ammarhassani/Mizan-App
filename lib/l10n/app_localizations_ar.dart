@@ -569,7 +569,16 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'حقنتان',
       one: 'حقنة',
     );
-    String _temp18 = intl.Intl.selectLogic(unit, {
+    String _temp18 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يوم',
+      many: 'يومًا',
+      few: 'أيام',
+      two: 'يومان',
+      one: 'يوم',
+    );
+    String _temp19 = intl.Intl.selectLogic(unit, {
       'pages': '$_temp0',
       'verses': '$_temp1',
       'rakahs': '$_temp2',
@@ -593,9 +602,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'drop': '$_temp15',
       'puff': '$_temp16',
       'injection': '$_temp17',
+      'days': '$_temp18',
       'other': '$unit',
     });
-    return '$_temp18';
+    return '$_temp19';
   }
 
   @override
@@ -1297,4 +1307,245 @@ class AppLocalizationsAr extends AppLocalizations {
   String taskWhen(String day, String time) {
     return '$day، $time';
   }
+
+  @override
+  String get ownHabit => 'عادة من اختيارك';
+
+  @override
+  String get yourHabits => 'عاداتك';
+
+  @override
+  String get startAPath => 'ابدأ مسارًا';
+
+  @override
+  String get anyTime => 'في أي وقت';
+
+  @override
+  String ifThen(String when, String what) {
+    return '$when، $what';
+  }
+
+  @override
+  String habitPlan(String path, String floor) {
+    String _temp0 = intl.Intl.selectLogic(path, {
+      'quran_wird': 'سأقرأ $floor',
+      'qiyam': 'سأقوم الليل بـ$floor',
+      'rawatib': 'سأصلي $floor من السنن الرواتب',
+      'duha': 'سأصلي $floor من الضحى',
+      'adhkar_morning': 'سأقول أذكار الصباح $floor',
+      'adhkar_evening': 'سأقول أذكار المساء $floor',
+      'tasbih_after_prayer': 'سأسبّح بعد $floor',
+      'fast_mon_thu': 'سأصوم $floor',
+      'ayyam_al_beed_path': 'سأصوم $floor',
+      'gym_visits': 'سأذهب إلى النادي الرياضي $floor',
+      'walking_steps': 'سأبلغ هدف خطواتي $floor',
+      'reading_pages': 'سأقرأ $floor',
+      'sleep_bedtime': 'سآوي إلى فراشي في موعدي $floor',
+      'other': 'سأحافظ عليها: $floor',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String timesPer(String period, int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n مرة في الأسبوع',
+      many: '$n مرة في الأسبوع',
+      few: '$n مرات في الأسبوع',
+      two: 'مرتين في الأسبوع',
+      one: 'مرة في الأسبوع',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n مرة في الشهر',
+      many: '$n مرة في الشهر',
+      few: '$n مرات في الشهر',
+      two: 'مرتين في الشهر',
+      one: 'مرة في الشهر',
+    );
+    String _temp2 = intl.Intl.selectLogic(period, {
+      'week': '$_temp0',
+      'other': '$_temp1',
+    });
+    return '$_temp2';
+  }
+
+  @override
+  String onWeekdays(String days) {
+    return 'يوم $days';
+  }
+
+  @override
+  String onHijriDays(int count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'في الأيام $days من كل شهر هجري',
+      many: 'في الأيام $days من كل شهر هجري',
+      few: 'في الأيام $days من كل شهر هجري',
+      two: 'في اليومين $days من كل شهر هجري',
+      one: 'في اليوم $days من كل شهر هجري',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String headStart(String done, String of) {
+    return 'أنجزت من قبل $done من $of';
+  }
+
+  @override
+  String unitSpan(String unit, int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n أسبوع',
+      many: '$n أسبوعًا',
+      few: '$n أسابيع',
+      two: 'أسبوعين',
+      one: 'أسبوع واحد',
+      zero: '$n أسبوع',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n شهر',
+      many: '$n شهرًا',
+      few: '$n أشهر',
+      two: 'شهرين',
+      one: 'شهر واحد',
+      zero: '$n شهر',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n يوم',
+      many: '$n يومًا',
+      few: '$n أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+      zero: '$n يوم',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'week': '$_temp0',
+      'month': '$_temp1',
+      'other': '$_temp2',
+    });
+    return '$_temp3';
+  }
+
+  @override
+  String consistencyLine(String done, String span) {
+    return '$done من آخر $span';
+  }
+
+  @override
+  String reservesLeft(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقي $n يوم احتياط هذا الشهر الهجري',
+      many: 'بقي $n يوم احتياط هذا الشهر الهجري',
+      few: 'بقيت $n أيام احتياط هذا الشهر الهجري',
+      two: 'بقي يوما احتياط هذا الشهر الهجري',
+      one: 'بقي يوم احتياط واحد هذا الشهر الهجري',
+      zero: 'تتجدد أيام الاحتياط مع الشهر الهجري القادم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String runNow(String span) {
+    return 'المواظبة الحالية: $span';
+  }
+
+  @override
+  String runLongest(String span) {
+    return 'أطول مواظبة: $span';
+  }
+
+  @override
+  String rungSoFar(String amount) {
+    return '$amount حتى الآن';
+  }
+
+  @override
+  String rungToGo(String amount) {
+    return 'بقي $amount';
+  }
+
+  @override
+  String paceLeft(String per, int count, String n, String floor) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بمعدل $floor كل ليلة، بقيت $n ليلة تقريبًا',
+      many: 'بمعدل $floor كل ليلة، بقيت $n ليلة تقريبًا',
+      few: 'بمعدل $floor كل ليلة، بقيت $n ليالٍ تقريبًا',
+      two: 'بمعدل $floor كل ليلة، بقيت ليلتان تقريبًا',
+      one: 'بمعدل $floor كل ليلة، بقيت ليلة واحدة تقريبًا',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بمعدل $floor كل يوم، بقي $n يوم تقريبًا',
+      many: 'بمعدل $floor كل يوم، بقي $n يومًا تقريبًا',
+      few: 'بمعدل $floor كل يوم، بقيت $n أيام تقريبًا',
+      two: 'بمعدل $floor كل يوم، بقي يومان تقريبًا',
+      one: 'بمعدل $floor كل يوم، بقي يوم واحد تقريبًا',
+    );
+    String _temp2 = intl.Intl.selectLogic(per, {
+      'night': '$_temp0',
+      'other': '$_temp1',
+    });
+    return '$_temp2';
+  }
+
+  @override
+  String get pathDone => 'بلغت كل مراحل هذا المسار';
+
+  @override
+  String readyFor(String floor) {
+    return 'هل أنت مستعد لـ$floor؟';
+  }
+
+  @override
+  String get stepUpYes => 'نعم، من اليوم';
+
+  @override
+  String get graduateWhy =>
+      'حافظت عليها أسابيع. إن جعلتها عادة راسخة توقفت بطاقاتها وبقيت في قائمة اليوم.';
+
+  @override
+  String get graduate => 'اجعلها عادة راسخة';
+
+  @override
+  String get graduatedNote => 'عادة راسخة: تجدها في قائمة اليوم';
+
+  @override
+  String get habitModeTitle => 'طريقة المتابعة';
+
+  @override
+  String get modeNormal => 'عادية';
+
+  @override
+  String get modeNoNumbers => 'سجّل الإنجاز فقط، بلا أرقام';
+
+  @override
+  String get modePaused => 'متوقفة مؤقتًا';
+
+  @override
+  String get aMonth => 'في الشهر';
+
+  @override
+  String get taperTitle => 'حافظ على عمل واحد من رمضان';
+
+  @override
+  String get taperHint => 'يبقى على أصغر مقدار له، ويبقى غيره كما هو.';
+
+  @override
+  String get taperKeep => 'أحافظ على هذا';
 }

@@ -1345,7 +1345,9 @@ void main() {
       expect(find.textContaining('pages a day'), findsOneWidget);
     });
 
-    testNow('eid_taper opens the taper choice', (tester) async {
+    testNow('eid_taper offers no choice without a Ramadan habit', (
+      tester,
+    ) async {
       final eid = at(12, 0, y: 2027, mo: 3, d: 9); // 1 Shawwal 1448
       await pump(
         tester,
@@ -1360,8 +1362,8 @@ void main() {
         ],
       );
       expect(find.text('Eid al-Fitr'), findsOneWidget);
-      await tap(tester, find.text('Choose a habit to keep'));
-      expect(find.byType(ComingSoon), findsOneWidget); // Task 10 (R2)
+      // The choice itself: test/ui/habits/habits_test.dart.
+      expect(find.text('Choose a habit to keep'), findsNothing);
     });
   });
 
