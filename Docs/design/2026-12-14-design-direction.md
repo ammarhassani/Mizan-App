@@ -2,6 +2,8 @@
 
 Status: proposal for the prototype, 2026-12-14. Plan 04's design system will be built from it once the owner accepts it.
 
+> **Note (2026-12-15):** Clay and Sky is the current look, not a permanent one. The owner has said Claude Design may fully overhaul the design after the engine and wiring are finished. Everything visual lives in `lib/design/`, so it can be replaced as a whole. The behaviour rules hold whatever the look: prayer first, no Material, the red lines, RTL and tokens only.
+
 The previous prototype looked like a stock Material 3 app: pill buttons, the default slider, Material icons and floating rounded cards. This direction replaces all of that. Every choice below comes from a named designer's or maker's work, listed in the references.
 
 ## The idea in one paragraph
