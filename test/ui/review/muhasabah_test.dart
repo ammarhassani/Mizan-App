@@ -144,6 +144,24 @@ void main() {
     );
   });
 
+  testAxiom('the small step names every anchor after "After": sunrise too', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      at(22, 0),
+      items: [
+        ...fixture(),
+        makeItem('duha', 'Duha', ItemKind.habit, const [
+          AfterEventTiming(SunriseAnchor(), deadline: ClockRef(9, 0)),
+        ]),
+      ],
+    );
+    await openMuhasabah(tester);
+    expect(inSection(nextStepKey, find.text('Duha')), findsOneWidget);
+    expect(inSection(nextStepKey, find.text('After sunrise')), findsOneWidget);
+  });
+
   for (final (lang, quote, by) in [
     ('en', 'Take yourselves to account', 'Umar ibn al-Khattab'),
     ('ar', 'حاسبوا أنفسكم', 'عمر بن الخطاب'),

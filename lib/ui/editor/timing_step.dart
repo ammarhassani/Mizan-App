@@ -314,28 +314,26 @@ List<(AnchorRef, String)> anchorChoices(
   bool after = false,
   AnchorRef? current,
 }) {
-  final l = context.l10n;
-  String w(String noun) => after ? l.afterAnchor(noun) : noun;
+  (AnchorRef, String) w(AnchorRef a) => (
+    a,
+    after ? context.afterAnchor(a, s.items) : context.anchorName(a, s.items),
+  );
   bool offered(AnchorRef a, PrayerId p) =>
       !after || d.kind != ItemKind.habit || s.kept.contains(p) || a == current;
   final others = s.others(d.id);
   return [
     for (final p in PrayerId.values) ...[
-      if (PrayerStartAnchor(p) case final a when offered(a, p))
-        (a, w(context.prayerName(p))),
-      if (PrayerEndAnchor(p) case final a when offered(a, p))
-        (a, w(l.anchorPrayerEnds(context.prayerName(p)))),
-      if (p == PrayerId.fajr)
-        (const SunriseAnchor(), after ? l.afterSunrise : l.sunrise),
+      if (PrayerStartAnchor(p) case final a when offered(a, p)) w(a),
+      if (PrayerEndAnchor(p) case final a when offered(a, p)) w(a),
+      if (p == PrayerId.fajr) w(const SunriseAnchor()),
     ],
     for (final x in others)
       if (x.kind == ItemKind.axiom) ...[
-        (AxiomStartAnchor(x.id), w(l.anchorStarts(x.name))),
-        (AxiomEndAnchor(x.id), w(l.anchorEnds(x.name))),
+        w(AxiomStartAnchor(x.id)),
+        w(AxiomEndAnchor(x.id)),
       ],
     if (after)
       for (final x in others)
-        if (x.kind != ItemKind.axiom)
-          (ItemDoneAnchor(x.id), w(l.anchorDone(x.name))),
+        if (x.kind != ItemKind.axiom) w(ItemDoneAnchor(x.id)),
   ];
 }

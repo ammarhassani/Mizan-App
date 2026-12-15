@@ -312,7 +312,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 ))
                   KeyedSubtree(
                     key: planKey(h.id),
-                    child: hint(planWords(context, def, h, e.floor)),
+                    child: hint(
+                      planWords(
+                        context,
+                        def,
+                        h,
+                        e.floor,
+                        ref.watch(itemsProvider).value ?? const {},
+                      ),
+                    ),
                   ),
             ],
             // One to three: past three, no more are offered here.

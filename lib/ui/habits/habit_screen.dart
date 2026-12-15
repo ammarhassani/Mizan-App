@@ -102,23 +102,22 @@ String floorWords(BuildContext context, Item i, double floor, String unit) {
   };
 }
 
-/// "Fajr", "Fajr ends": a prayer anchor in words; null for any other.
-String? anchorWords(BuildContext context, AnchorRef a) => switch (a) {
-  PrayerStartAnchor(:final prayer) => context.prayerName(prayer),
-  PrayerEndAnchor(:final prayer) => context.l10n.anchorPrayerEnds(
-    context.prayerName(prayer),
-  ),
-  _ => null,
-};
-
 /// The if-then plan (spec §6.7): "After Fajr, I will read 1 page", or the
-/// plan alone for a habit with no prayer to come after.
-String planWords(BuildContext context, PathDef def, Item i, double floor) {
+/// plan alone for a habit with nothing to come after; [items] name a
+/// commitment or an item it comes after.
+String planWords(
+  BuildContext context,
+  PathDef def,
+  Item i,
+  double floor,
+  Map<String, ItemHistory> items,
+) {
   final l = context.l10n;
   final what = l.habitPlan(def.id, floorWords(context, i, floor, def.unit));
   final after = [
     for (final t in i.timings)
-      if (t case AfterEventTiming(:final anchor)) ?anchorWords(context, anchor),
+      if (t case AfterEventTiming(:final anchor))
+        context.anchorName(anchor, items),
   ];
   return after.isEmpty
       ? what

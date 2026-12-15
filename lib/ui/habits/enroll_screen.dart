@@ -221,7 +221,7 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
                   a,
                   a == null
                       ? l.anyTime
-                      : l.afterAnchor(anchorWords(context, a)!),
+                      : context.afterAnchor(a, view.ctx.items),
                 ),
             ],
             (a) => a == null
@@ -239,7 +239,10 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
         look.gap(5),
         KeyedSubtree(
           key: ifThenKey,
-          child: look.text(planWords(context, def, item, _floor), t.body),
+          child: look.text(
+            planWords(context, def, item, _floor, view.ctx.items),
+            t.body,
+          ),
         ),
         if (_failed) ...[look.gap(3), look.text(l.errCannotSave, t.body)],
         look.gap(6),

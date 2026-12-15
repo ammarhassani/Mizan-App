@@ -64,16 +64,10 @@ class CardInput {
   /// deadline when that falls before the day ends.
   String? timingPhrase(BuildContext context) {
     final l = context.l10n;
-    String named(AnchorRef a) => switch (a) {
-      PrayerStartAnchor(:final prayer) => context.prayerName(prayer),
-      AxiomEndAnchor(axiomId: final id) ||
-      ItemDoneAnchor(itemId: final id) => ctx.items[id]?.latest.name ?? '',
-      _ => '',
-    };
     String clock(ClockRef c) =>
         context.hm(DateTime(2000, 1, 1, c.hour, c.minute));
     final when = switch (timing) {
-      AfterEventTiming(:final anchor) => l.afterAnchor(named(anchor)),
+      AfterEventTiming(:final anchor) => context.afterAnchor(anchor, ctx.items),
       WindowTiming(start: final ClockRef a, end: final ClockRef b) =>
         l.timeSpan(clock(a), clock(b)),
       FixedTiming(at: final ClockRef a) => clock(a),

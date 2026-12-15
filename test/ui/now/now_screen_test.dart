@@ -1403,6 +1403,22 @@ void main() {
     });
   });
 
+  testNow('a card names its anchor after "After", whatever its kind', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      at(7, 0),
+      items: [
+        makeItem('wird', 'Wird', ItemKind.habit, const [
+          AfterEventTiming(PrayerEndAnchor(PrayerId.fajr)),
+        ]),
+      ],
+      events: const [],
+    );
+    expect(find.textContaining('After Fajr ends'), findsOneWidget);
+  });
+
   group('the end, Then and momentum lines', () {
     testNow('the end card: "Done until Dhuhr, 11:48", no Then line, '
         "Today's list count; it takes no swipe", (tester) async {

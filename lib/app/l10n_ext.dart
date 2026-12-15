@@ -37,6 +37,28 @@ extension L10nX on BuildContext {
   String prayerName(PrayerId p, {bool jumuah = false}) =>
       prayerWord(l10n, p, jumuah: jumuah);
 
+  /// [a] in words, whatever its kind: "Fajr", "Fajr ends", "Sunrise", "Work
+  /// starts", "Work ends", "Gym is done"; [items] name a commitment or an
+  /// item.
+  String anchorName(AnchorRef a, Map<String, ItemHistory> items) {
+    final l = l10n;
+    String name(String id) => items[id]?.latest.name ?? '';
+    return switch (a) {
+      PrayerStartAnchor(:final prayer) => prayerName(prayer),
+      PrayerEndAnchor(:final prayer) => l.anchorPrayerEnds(prayerName(prayer)),
+      SunriseAnchor() => l.sunrise,
+      AxiomStartAnchor(:final axiomId) => l.anchorStarts(name(axiomId)),
+      AxiomEndAnchor(:final axiomId) => l.anchorEnds(name(axiomId)),
+      ItemDoneAnchor(:final itemId) => l.anchorDone(name(itemId)),
+    };
+  }
+
+  /// "After …" for [a], every kind named ([anchorName]).
+  String afterAnchor(AnchorRef a, Map<String, ItemHistory> items) =>
+      a is SunriseAnchor
+      ? l10n.afterSunrise
+      : l10n.afterAnchor(anchorName(a, items));
+
   /// Bundled bilingual content ({en, ar}) in the UI language.
   String pick(Map<String, String> t) =>
       t[Localizations.localeOf(this).languageCode] ?? t['en'] ?? '';

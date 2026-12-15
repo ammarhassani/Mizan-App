@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/l10n_ext.dart';
 import 'package:mizan/l10n/app_localizations.dart';
+import 'package:mizan_engine/mizan_engine.dart';
 
 Future<AppLocalizations> _load(WidgetTester tester, String code) async {
   late AppLocalizations l;
@@ -21,6 +23,8 @@ Future<AppLocalizations> _load(WidgetTester tester, String code) async {
 }
 
 void main() {
+  anchorTests();
+
   testWidgets('Arabic locale loads and is RTL', (tester) async {
     late TextDirection dir;
     await tester.pumpWidget(
@@ -93,4 +97,78 @@ void main() {
     expect(l.moreBefore(3, '٣', 'العشاء'), 'بقيت ٣ أمور قبل العشاء');
     expect(l.moreBefore(11, '١١', 'العشاء'), 'بقي ١١ أمرًا قبل العشاء');
   });
+}
+
+/// Every anchor kind, named after "After" by the one helper the cards, the
+/// enrol screen and the muhasabah use (I4): never "After " alone.
+void anchorTests() {
+  final items = {
+    for (final (id, name, kind) in [
+      ('work', 'Work', ItemKind.axiom),
+      ('gym', 'Gym', ItemKind.habit),
+    ])
+      id: ItemHistory(id, [
+        ItemRevision(
+          const CivilDate(2026, 12, 1),
+          Item(
+            id: id,
+            kind: kind,
+            name: name,
+            timings: const [AnytimeTiming(AnytimePeriod.day)],
+            repeat: const DailyRepeat(),
+            startDate: const CivilDate(2026, 12, 1),
+          ),
+        ),
+      ]),
+  };
+  const anchors = [
+    PrayerStartAnchor(PrayerId.asr),
+    PrayerEndAnchor(PrayerId.fajr),
+    SunriseAnchor(),
+    AxiomStartAnchor('work'),
+    AxiomEndAnchor('work'),
+    ItemDoneAnchor('gym'),
+  ];
+  for (final (code, words) in [
+    (
+      'en',
+      [
+        'After Asr',
+        'After Fajr ends',
+        'After sunrise',
+        'After Work starts',
+        'After Work ends',
+        'After Gym is done',
+      ],
+    ),
+    (
+      'ar',
+      [
+        'بعد العصر',
+        'بعد انتهاء وقت الفجر',
+        'بعد الشروق',
+        'بعد بداية Work',
+        'بعد نهاية Work',
+        'بعد إتمام Gym',
+      ],
+    ),
+  ]) {
+    testWidgets('every anchor named after "After" ($code)', (tester) async {
+      late List<String> got;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(code),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              got = [for (final a in anchors) context.afterAnchor(a, items)];
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(got, words);
+    });
+  }
 }

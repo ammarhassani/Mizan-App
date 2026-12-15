@@ -117,17 +117,7 @@ class MuhasabahScreen extends ConsumerWidget {
     final words = switch (ctx.items[c.ref.id]!
         .at(ctx.mizanDay)!
         .timings[c.index]) {
-      AfterEventTiming(:final anchor) => switch (anchor) {
-        PrayerStartAnchor(:final prayer) => l.afterAnchor(
-          context.prayerName(prayer),
-        ),
-        PrayerEndAnchor(:final prayer) => l.anchorPrayerEnds(
-          context.prayerName(prayer),
-        ),
-        AxiomEndAnchor(axiomId: final id) || ItemDoneAnchor(itemId: final id) =>
-          l.afterAnchor(ctx.items[id]?.latest.name ?? ''),
-        _ => null,
-      },
+      AfterEventTiming(:final anchor) => context.afterAnchor(anchor, ctx.items),
       WindowTiming(start: final ClockRef a, end: final ClockRef b) =>
         l.timeSpan(clock(a), clock(b)),
       FixedTiming(at: final ClockRef a) => clock(a),
