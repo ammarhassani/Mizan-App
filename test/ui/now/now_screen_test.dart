@@ -325,6 +325,16 @@ void main() {
   Future<LogEvent> last(WidgetTester tester) async =>
       (await logged(tester)).last;
 
+  /// The scroll of the wall below the status line.
+  ScrollPosition wall(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(wallKey),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position;
+
   Future<void> moveTo(WidgetTester tester, tz.TZDateTime t) async {
     fake.set(t);
     await settle(tester);
@@ -1786,10 +1796,9 @@ void main() {
       );
     }
 
-    testNow('ar 375x812 1x, Isha with both doses: both answered on screen '
-        'without a scroll, and the prayer still takes its swipe', (
-      tester,
-    ) async {
+    testNow('ar 375x812 1x, Isha with both doses: both answered and Prayed '
+        'on screen without a scroll; the lines below scroll, so the swipe '
+        'is off (R11)', (tester) async {
       await pump(tester, at(20, 5), lang: 'ar');
       final taken = find.text('أخذتها');
       expect(taken, findsNWidgets(2));
@@ -1797,9 +1806,10 @@ void main() {
         onScreenNow(tester, taken.at(i), why: 'dose $i');
       }
       onScreenNow(tester, find.byKey(primaryKey));
+      expect(wall(tester).maxScrollExtent, greaterThan(0));
+      final before = (await logged(tester)).length;
       await fling(tester, find.byKey(cardKey));
-      final e = await last(tester);
-      expect((e.kind, e.ref), (EventKind.done, prayer(PrayerId.isha)));
+      expect(await logged(tester), hasLength(before));
     });
 
     for (final (name, events) in [
@@ -1840,6 +1850,121 @@ void main() {
         await expectOnScreen(tester);
         await tap(tester, find.byKey(primaryKey));
         expect((await last(tester)).kind, EventKind.taken);
+      });
+    }
+  });
+
+  group('the swipe is an extra: only on a wall that cannot scroll (R11)', () {
+    final dhuhrAlone = [...seed(), took('metformin', 0, at(8, 1))];
+    final habit = [
+      ...seed(),
+      prayed(PrayerId.asr, at(14, 50)),
+      took('metformin', 0, at(8, 10)),
+      ev(at(16, 1), item('doctor'), EventKind.done, key: key(item('doctor'))),
+    ];
+    for (final (name, now, events, lang, size, scale, pad) in [
+      (
+        'a prayer, ar 360x640 2x',
+        at(12, 0),
+        dhuhrAlone,
+        'ar',
+        const Size(360, 640),
+        2.0,
+        const FakeViewPadding(top: 24),
+      ),
+      (
+        'a habit, en 375x812 2x',
+        at(16, 5),
+        habit,
+        'en',
+        const Size(375, 812),
+        2.0,
+        const FakeViewPadding(top: 47, bottom: 34),
+      ),
+    ]) {
+      testNow('$name: the wall can scroll, so a fling scrolls it and logs '
+          'nothing', (tester) async {
+        await pump(
+          tester,
+          now,
+          events: events,
+          lang: lang,
+          scale: scale,
+          size: size,
+          padding: pad,
+        );
+        expect(wall(tester).maxScrollExtent, greaterThan(0));
+        expect(wall(tester).pixels, 0);
+        final before = (await logged(tester)).length;
+        await fling(tester, find.byKey(cardKey));
+        expect(await logged(tester), hasLength(before));
+        expect(wall(tester).pixels, greaterThan(0));
+      });
+    }
+
+    testNow('a still wall: a fling on the prayer logs it, on a habit logs '
+        'done', (tester) async {
+      await pump(tester, at(12, 0), events: dhuhrAlone);
+      expect(wall(tester).maxScrollExtent, 0);
+      await fling(tester, find.byKey(cardKey));
+      var e = await last(tester);
+      expect((e.kind, e.ref), (EventKind.done, prayer(PrayerId.dhuhr)));
+
+      await pump(tester, at(16, 5), events: habit);
+      expect(wall(tester).maxScrollExtent, 0);
+      await fling(tester, find.byKey(cardKey));
+      e = await last(tester);
+      expect((e.kind, e.ref), (EventKind.done, item('quran')));
+    });
+
+    testNow('a new head card starts the wall at the top', (tester) async {
+      await pump(
+        tester,
+        at(12, 0),
+        events: dhuhrAlone,
+        lang: 'ar',
+        scale: 2,
+        size: const Size(360, 640),
+        padding: const FakeViewPadding(top: 24),
+      );
+      final w = wall(tester);
+      w.jumpTo(w.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(wall(tester).pixels, greaterThan(0));
+      await tap(tester, find.byKey(primaryKey).hitTestable()); // Prayed
+      expect((await last(tester)).ref, prayer(PrayerId.dhuhr));
+      expect(find.text('تمّ كل شيء حتى العصر، 14:47'), findsOneWidget);
+      expect(wall(tester).pixels, 0);
+    });
+
+    for (final (name, events) in [
+      ('a dose beneath', seed()),
+      ('alone', dhuhrAlone),
+    ]) {
+      testNow('ar 360x640 2x with a 48 dp navigation bar, Dhuhr at work, '
+          '$name: no gesture logs by accident; Prayed is reached by '
+          'scrolling', (tester) async {
+        await pump(
+          tester,
+          at(12, 0),
+          events: events,
+          lang: 'ar',
+          arabicDigits: true,
+          scale: 2,
+          size: const Size(360, 640),
+          padding: const FakeViewPadding(top: 24, bottom: 48),
+        );
+        expect(tester.takeException(), isNull);
+        final before = (await logged(tester)).length;
+        await fling(tester, find.byKey(cardKey));
+        for (final dose in find.byKey(beneathKey).evaluate().toList()) {
+          await fling(tester, find.byWidget(dose.widget));
+        }
+        expect(await logged(tester), hasLength(before));
+        await expectOnScreen(tester); // scrolled to
+        await tap(tester, find.byKey(primaryKey).hitTestable());
+        expect((await last(tester)).ref, prayer(PrayerId.dhuhr));
+        expect(tester.takeException(), isNull);
       });
     }
   });

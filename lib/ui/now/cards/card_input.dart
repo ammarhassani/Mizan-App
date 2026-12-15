@@ -197,8 +197,10 @@ typedef Lift = Widget Function(Widget part, {Key? key});
 /// drag and move together, and anything left unwrapped (the dose beneath a
 /// prayer) neither starts a swipe nor moves with one.
 ///
-/// An item taller than the wall's view takes no swipe: there a drag
-/// scrolls, so scrolling never logs it. Asked at each touch, never stale.
+/// The swipe is an extra (REVIEW 22): only on a wall that cannot scroll
+/// (R11). Wherever the wall scrolls, a drag scrolls and never logs, and
+/// the visible Prayed or Done slab is the action. Asked at each touch, so
+/// never stale.
 class Swipe extends StatefulWidget {
   const Swipe({
     super.key,
@@ -230,12 +232,12 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
 
   double get _h => context.size?.height ?? 1;
 
-  /// Wholly inside the view of the scroll it sits in (or in none).
-  bool _fits() {
+  /// The wall it sits on (if any) cannot scroll.
+  bool _still() {
     final view = context.findAncestorStateOfType<ScrollableState>()?.position;
     return view == null ||
-        !view.hasViewportDimension ||
-        _h <= view.viewportDimension + .5;
+        !view.hasContentDimensions ||
+        (view.minScrollExtent >= 0 && view.maxScrollExtent <= 0);
   }
 
   void _end(DragEndDetails d) {
@@ -278,7 +280,7 @@ class _SwipeState extends State<Swipe> with SingleTickerProviderStateMixin {
       behavior: HitTestBehavior.opaque,
       gestures: {
         _Lifting: GestureRecognizerFactoryWithHandlers<_Lifting>(
-          () => _Lifting(_fits),
+          () => _Lifting(_still),
           (r) => r
             ..onStart = (_) {
               _dy.stop();

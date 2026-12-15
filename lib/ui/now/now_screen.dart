@@ -28,6 +28,9 @@ const momentumKey = ValueKey('momentum');
 const listLineKey = ValueKey('listLine');
 const headKey = ValueKey('head');
 
+/// The wall below the status line, which scrolls as one.
+const wallKey = ValueKey('wall');
+
 const _prayed = {EventKind.done, EventKind.madeUp, EventKind.acknowledged};
 
 /// The home (spec §6.2): one thing at a time written on the wall, by the
@@ -63,6 +66,11 @@ class _NowScreenState extends ConsumerState<NowScreen> {
 
   /// Rows of an "After Dhuhr" card ticked on their own.
   final _ticked = <String>{};
+
+  /// The wall below the status line, and the head card it was last shown
+  /// with: a new head card starts the wall at the top.
+  final _wallScroll = ScrollController();
+  Object? _head;
 
   /// Make-ups and combined prayers already logged from here.
   // ponytail: never pruned; a few keys a day, gone with the screen.
@@ -105,6 +113,12 @@ class _NowScreenState extends ConsumerState<NowScreen> {
       _ticked.retainWhere(live.contains);
       if (q.welcomeBack) _welcomeOwed = true;
     }, fireImmediately: true);
+  }
+
+  @override
+  void dispose() {
+    _wallScroll.dispose();
+    super.dispose();
   }
 
   @override
@@ -370,6 +384,13 @@ class _NowScreenState extends ConsumerState<NowScreen> {
         ];
     final (key: top, card: _, title: _, :build) = deck.first;
     final end = top == 'end';
+    if (top != _head) {
+      _head = top;
+      // After this frame lays the new card out (a jump is no build step).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_wallScroll.hasClients) _wallScroll.jumpTo(0);
+      });
+    }
 
     // The one fact about what comes next: the next card not on the wall,
     // with its own time if still to come, else the next prayer.
@@ -431,6 +452,8 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) => SingleChildScrollView(
+                        key: wallKey,
+                        controller: _wallScroll,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(minHeight: box.maxHeight),
                           child: IntrinsicHeight(
