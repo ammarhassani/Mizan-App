@@ -131,6 +131,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testNow('every row tells screen readers whether it is done (I7)', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, at(8, 5), items: listItems(), events: listDay());
+    // Collapsed: what is left, none done.
+    expect(
+      tester.getSemantics(inList(find.text('Water'))),
+      isSemantics(hasCheckedState: true, isChecked: false),
+    );
+    await tap(tester, find.text('Open the list'));
+    for (final (name, done) in [
+      ('Creatine', true), // done: no tap left
+      ('Walk', true),
+      ('Renew passport', false), // ticked by a tap
+      ('Water', false), // an amount: no tick of its own
+    ]) {
+      expect(
+        tester.getSemantics(inList(find.text(name))),
+        isSemantics(hasCheckedState: true, isChecked: done),
+        reason: name,
+      );
+    }
+    handle.dispose();
+  });
+
   testNow('a plain row is ticked by a tap; the panel never swipes', (
     tester,
   ) async {

@@ -139,7 +139,8 @@ const rowMark = 18.0;
 /// A row with the kind's mark, the name, a [detail] under it ("1.25 of 3
 /// L"), and a carved box for the tick; the tick cut into it once done.
 /// Without [onTap] it is not ticked by a tap: no box, the tick once done.
-/// Ink only: it also sits on shaded panels.
+/// To a screen reader it is one node, checked once done (the tick itself is
+/// a carving, not read). Ink only: it also sits on shaded panels.
 Widget tickRow(
   Look look,
   MizanKind kind,
@@ -180,15 +181,19 @@ Widget tickRow(
       ],
     ),
   );
-  return onTap == null
-      ? row
-      : Tap(
-          onTap: onTap,
-          focus: look.focus,
-          radius: look.t.radius,
-          selected: done,
-          builder: (_, _) => row,
-        );
+  return MergeSemantics(
+    child: Semantics(
+      checked: done,
+      child: onTap == null
+          ? row
+          : Tap(
+              onTap: onTap,
+              focus: look.focus,
+              radius: look.t.radius,
+              builder: (_, _) => row,
+            ),
+    ),
+  );
 }
 
 /// "+250 ml": a quick-add amount; under a litre, litres read as millilitres.
