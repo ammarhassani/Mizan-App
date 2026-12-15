@@ -2696,19 +2696,13 @@ abstract class AppLocalizations {
   /// **'{n} rescheduled'**
   String rescheduledCount(String n);
 
-  /// A recap: done units of a month's units ('24 of 29 days'); compared only with the user's own past.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {span}'**
-  String recapLine(String done, String span);
-
   /// A Hijri month's name, by its code m1 to m12 (m12 is other).
   ///
   /// In en, this message translates to:
   /// **'{month, select, m1{Muharram} m2{Safar} m3{Rabi al-Awwal} m4{Rabi al-Akhir} m5{Jumada al-Ula} m6{Jumada al-Akhirah} m7{Rajab} m8{Shaban} m9{Ramadan} m10{Shawwal} m11{Dhu al-Qadah} other{Dhu al-Hijjah}}'**
   String hijriMonth(String month);
 
-  /// A Hijri month and year ('Ramadan 1447'); year as written.
+  /// A Hijri month and year ('Ramadan 1447'); year as written. A recap after it gives the days kept only ('Ramadan 1447: 22 days'), never 'of' a total: the days Excused hides must not be countable (red line 10).
   ///
   /// In en, this message translates to:
   /// **'{month} {year}'**

@@ -301,9 +301,12 @@ void main() {
   });
 
   testWidgets('carved squares: seven to a row from where reading starts, a '
-      'done unit filled, any other carved', (tester) async {
-    final p = t.light;
-    for (final dir in TextDirection.values) {
+      'done unit filled, any other carved and outlined in ink (on the shade '
+      'only ink reads), both themes', (tester) async {
+    for (final (p, dir) in [
+      for (final p in [t.light, t.dark])
+        for (final dir in TextDirection.values) (p, dir),
+    ]) {
       await tester.pumpWidget(
         Directionality(
           textDirection: dir,
@@ -312,7 +315,6 @@ void main() {
               [true, false, ...List.filled(6, true)],
               fill: p.ink,
               recess: p.wallShade,
-              edge: p.inkSoft,
             ),
           ),
         ),
@@ -328,7 +330,7 @@ void main() {
         paints
           ..rect(rect: at(0, 0), color: p.ink)
           ..rect(rect: at(24, 0), color: p.wallShade)
-          ..rect(rect: at(24, 0).deflate(.5), color: p.inkSoft)
+          ..rect(rect: at(24, 0).deflate(.5), color: p.ink)
           ..rect(rect: at(48, 0), color: p.ink),
       );
     }

@@ -195,7 +195,6 @@ class StatsScreen extends ConsumerWidget {
           cells.sublist(math.max(0, cells.length - kConsistencyWindow)),
           fill: look.ink,
           recess: look.shade,
-          edge: look.muted,
         ),
         look.gap(1),
       ],
@@ -205,14 +204,14 @@ class StatsScreen extends ConsumerWidget {
         for (final w in rungWords(context, def, e, h, ctx, content.copy))
           quiet(w),
       for (final (y, m) in recaps)
-        if (hijriMonthRecap(units, y, m, clock: ctx.clock) case (
-          :final done,
-          :final of,
-        ) when of > 0)
+        // Days kept only, never "of" how many: a denominator would let
+        // the days a state hides (Excused) be counted back (R32).
+        if (hijriMonthRecap(units, y, m, clock: ctx.clock).done case final done
+            when done > 0)
           quiet(
             l.labelled(
               l.hijriMonthYear(l.hijriMonth('m$m'), context.n(y)),
-              l.recapLine(context.n(done), span(of)),
+              span(done),
             ),
           ),
     ]);

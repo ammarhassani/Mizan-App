@@ -1940,11 +1940,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recapLine(String done, String span) {
-    return '$done of $span';
-  }
-
-  @override
   String hijriMonth(String month) {
     String _temp0 = intl.Intl.selectLogic(month, {
       'm1': 'Muharram',

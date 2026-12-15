@@ -1,21 +1,21 @@
 import 'package:flutter/widgets.dart';
 
 /// A heatmap of carved squares: one per unit in [cells], oldest first, seven
-/// to a row from where reading starts. A done unit is filled in [fill]; any
-/// other is a square cut into the wall, [recess] inside an [edge]. Never
-/// red, and never a gap: the caller passes only the units that count.
+/// to a row from where reading starts. A done unit is filled in [fill] (ink);
+/// any other is a square cut into the wall, [recess] (the wall's shade)
+/// outlined in [fill]: on the shade only ink reads. Never red, and never a
+/// gap: the caller passes only the units that count.
 class CarvedSquares extends StatelessWidget {
   const CarvedSquares(
     this.cells, {
     super.key,
     required this.fill,
     required this.recess,
-    required this.edge,
     this.size = 20,
     this.gap = 4,
   });
   final List<bool> cells;
-  final Color fill, recess, edge;
+  final Color fill, recess;
   final double size, gap;
 
   @override
@@ -31,7 +31,6 @@ class CarvedSquares extends StatelessWidget {
           cells,
           fill,
           recess,
-          edge,
           size,
           gap,
           Directionality.maybeOf(context) ?? TextDirection.ltr,
@@ -42,17 +41,9 @@ class CarvedSquares extends StatelessWidget {
 }
 
 class _Squares extends CustomPainter {
-  _Squares(
-    this.cells,
-    this.fill,
-    this.recess,
-    this.edge,
-    this.size,
-    this.gap,
-    this.dir,
-  );
+  _Squares(this.cells, this.fill, this.recess, this.size, this.gap, this.dir);
   final List<bool> cells;
-  final Color fill, recess, edge;
+  final Color fill, recess;
   final double size, gap;
   final TextDirection dir;
 
@@ -74,7 +65,7 @@ class _Squares extends CustomPainter {
           ..drawRect(
             r.deflate(.5),
             Paint()
-              ..color = edge
+              ..color = fill
               ..style = PaintingStyle.stroke,
           );
       }
@@ -86,6 +77,5 @@ class _Squares extends CustomPainter {
       old.cells != cells ||
       old.fill != fill ||
       old.recess != recess ||
-      old.edge != edge ||
       old.dir != dir;
 }

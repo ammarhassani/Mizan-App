@@ -2086,11 +2086,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String recapLine(String done, String span) {
-    return '$done من $span';
-  }
-
-  @override
   String hijriMonth(String month) {
     String _temp0 = intl.Intl.selectLogic(month, {
       'm1': 'محرّم',

@@ -866,10 +866,8 @@
   "@appointmentsKept": {"description": "Stats: timed tasks done on their day; count picks the form, n is the number as written.", "placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}, "x-review": "native-arabic"},
   "rescheduledCount": "أُعيدت جدولة {n}",
   "@rescheduledCount": {"description": "Stats: timed tasks whose time was changed; n is the number as written. Descriptive, never a penalty.", "placeholders": {"n": {"type": "String"}}, "x-review": "native-arabic"},
-  "recapLine": "{done} من {span}",
-  "@recapLine": {"description": "A recap: done units of a month's units ('24 of 29 days'); compared only with the user's own past.", "placeholders": {"done": {"type": "String"}, "span": {"type": "String"}}, "x-review": "native-arabic"},
   "hijriMonth": "{month, select, m1{محرّم} m2{صفر} m3{ربيع الأول} m4{ربيع الآخر} m5{جمادى الأولى} m6{جمادى الآخرة} m7{رجب} m8{شعبان} m9{رمضان} m10{شوّال} m11{ذو القعدة} other{ذو الحجة}}",
   "@hijriMonth": {"description": "A Hijri month's name, by its code m1 to m12 (m12 is other).", "placeholders": {"month": {"type": "String"}}, "x-review": "native-arabic"},
   "hijriMonthYear": "{month} {year}",
-  "@hijriMonthYear": {"description": "A Hijri month and year ('Ramadan 1447'); year as written.", "placeholders": {"month": {"type": "String"}, "year": {"type": "String"}}, "x-review": "native-arabic"}
+  "@hijriMonthYear": {"description": "A Hijri month and year ('Ramadan 1447'); year as written. A recap after it gives the days kept only ('Ramadan 1447: 22 days'), never 'of' a total: the days Excused hides must not be countable (red line 10).", "placeholders": {"month": {"type": "String"}, "year": {"type": "String"}}, "x-review": "native-arabic"}
 }

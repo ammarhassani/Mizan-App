@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/design/clay/carved_squares.dart';
+import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart' show menuKey;
 import 'package:mizan/ui/review/stats_screen.dart';
@@ -7,10 +8,12 @@ import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../axioms/axiom_test.dart' show open, press, testAxiom;
-import '../habits/habits_test.dart' show statsOf, writeSettings;
+import '../habits/habits_test.dart' show ar, en, statsOf, writeSettings;
 import '../now/now_screen_test.dart' hide main;
 import '../state/state_screen_test.dart' show words;
 import 'muhasabah_test.dart' show excused, inSection, noScore;
+
+final palette = MizanTokens.defaults().light;
 
 Future<void> openStats(WidgetTester tester) =>
     open(tester, const StatsScreen());
@@ -65,6 +68,11 @@ void main() {
     );
     expect(squares(tester, 'duha'), hasLength(28));
     expect(squares(tester, 'duha').where((ok) => ok), hasLength(s.done));
+    // Ink on the shade, nothing fainter (CLAUDE.md).
+    final sq = tester.widget<CarvedSquares>(
+      inSection(habitKey('duha'), find.byType(CarvedSquares)),
+    );
+    expect((sq.fill, sq.recess), (palette.ink, palette.wallShade));
     expect(
       inSection(
         habitKey('duha'),
@@ -175,15 +183,15 @@ void main() {
     expect(find.text('0 rescheduled'), findsOneWidget);
   });
 
-  testAxiom('season recaps: this Ramadan vs last Ramadan, and last month', (
-    tester,
-  ) async {
+  testAxiom('season recaps: this Ramadan vs last Ramadan, and last month, '
+      'in days kept only: never "of" a total, so Excused days cannot be '
+      'counted back (R32)', (tester) async {
     final taraweeh = makeItem(
       'taraweeh',
       'Taraweeh',
       ItemKind.habit,
       anytimeDay,
-    ).copyWith(startDate: const CivilDate(2025, 1, 1));
+    ).copyWith(startDate: const CivilDate(2025, 1, 1), tags: {kTagPrayer});
     CivilDate first(int y) => civilOf(HijriDate(y, 9, 1));
     final events = [
       ...seed(),
@@ -196,10 +204,10 @@ void main() {
               EventKind.done,
               key: key(item('taraweeh'), 0, first(y).addDays(i)),
             ),
+      // Excused for five days of this Ramadan.
+      excused(on(first(1447).addDays(10), 12)),
+      excused(on(first(1447).addDays(14), 12), on(first(1447).addDays(14), 12)),
     ];
-    final items = [...fixture(), taraweeh];
-    await pump(tester, at(22, 0), items: items, events: events);
-    await openStats(tester);
     final h = ItemHistory('taraweeh', [
       ItemRevision(taraweeh.startDate, taraweeh),
     ]);
@@ -207,30 +215,61 @@ void main() {
       h,
       day,
       events: EffectiveEvents(events),
-      periods: const [],
+      periods: statePeriodsFrom(EffectiveEvents(events)),
       clock: clock,
       all: {'taraweeh': h},
       weekStart: clock.settings.weekStart,
       quranInExcused: false,
     );
+    final kept = {
+      for (final y in [1446, 1447])
+        y: hijriMonthRecap(units, y, 9, clock: clock),
+    };
+    expect(kept[1447]!.of, lessThan(29), reason: 'Excused days are left out');
+
+    for (final (lang, l) in [('en', en), ('ar', ar)]) {
+      await pump(
+        tester,
+        at(22, 0),
+        items: [...fixture(), taraweeh],
+        events: events,
+        lang: lang,
+      );
+      await openStats(tester);
+      final months = [for (var m = 1; m <= 12; m++) l.hijriMonth('m$m')];
+      final recaps = [
+        for (final w in words(tester))
+          if (months.any(w.startsWith)) w,
+      ];
+      // This Ramadan, last Ramadan, and the Quran wird's last month.
+      expect(recaps, hasLength(3), reason: '$recaps');
+      for (final r in recaps) {
+        expect(r, isNot(contains(lang == 'en' ? ' of ' : 'من')), reason: r);
+      }
+    }
+
+    // English, in full.
+    await pump(
+      tester,
+      at(22, 0),
+      items: [...fixture(), taraweeh],
+      events: events,
+    );
+    await openStats(tester);
     final k = habitKey('taraweeh');
     for (final y in [1446, 1447]) {
-      final r = hijriMonthRecap(units, y, 9, clock: clock);
-      expect(r.of, greaterThan(28));
       expect(
-        inSection(k, find.text('Ramadan $y: ${r.done} of ${r.of} days')),
+        inSection(k, find.text('Ramadan $y: ${kept[y]!.done} days')),
         findsOneWidget,
       );
     }
-    // Last month: Jumada al-Akhirah 1448.
-    final m = hijriMonthRecap(units, 1448, 6, clock: clock);
+    // Last month (Jumada al-Akhirah 1448): the Quran wird on 8 and 9
+    // December. Taraweeh kept none, so it has no line for it.
     expect(
-      inSection(
-        k,
-        find.text('Jumada al-Akhirah 1448: ${m.done} of ${m.of} days'),
-      ),
+      inSection(habitKey('quran'), find.text('Jumada al-Akhirah 1448: 2 days')),
       findsOneWidget,
     );
+    expect(inSection(k, find.textContaining('Jumada')), findsNothing);
     // The Quran wird began in December: no Ramadan of its own.
     expect(
       inSection(habitKey('quran'), find.textContaining('Ramadan')),
