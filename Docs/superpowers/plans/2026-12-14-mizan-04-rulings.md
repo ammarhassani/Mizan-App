@@ -13,7 +13,7 @@ Plan 04 (Design system and screens) was run with subagent-driven development. Ea
 - Screens use only the pieces in `lib/design/`.
 - `Docs/app/screens/` holds the screen inventory for that handoff.
 
-## For the owner to confirm
+## Confirmed by the owner (2026-12-15)
 
 - **R23: "Make this a habit" is not offered on a critical intake.** Spec §6.7 says "any intake". Red line 4 (no game elements on critical intake) was put first.
 - **R32: monthly and Ramadan recaps show only the days kept, without "of N".** A month's shortened total would give away hidden Excused days. A month with none kept gets no line.
@@ -42,7 +42,7 @@ Plan 04 (Design system and screens) was run with subagent-driven development. Ea
 | R18 | The counted-day rule also covers non-critical timed intake with a target. | — |
 | R19, R20 | Owner decisions: screens are functional and on-system, and the design may be overhauled. | — |
 | R21, R22 | "I prayed it" on a past day marks that day's prayer only, and is offered only from the first day with events. | — |
-| R23 | No "Make this a habit" on critical intake. **Owner to confirm.** | One link |
+| R23 | No "Make this a habit" on critical intake. **Confirmed by the owner.** | One link |
 | R24 | A commitment's exception period is undone as one group, by its period id. | — |
 | R25 | Still-open tasks can be marked Done directly. | — |
 | R26 | The Eid taper keeps the enrolment floor, so progress never moves backwards. | — |
@@ -50,7 +50,7 @@ Plan 04 (Design system and screens) was run with subagent-driven development. Ea
 | R28, R29 | A travel stay is judged from arrival (`since`). Switching from on the road to staying is the arrival. | — |
 | R30 | Onboarding asks for no permission. If a critical dose was added, the notification prompt comes once, as onboarding finishes. | — |
 | R31 | On Android, exact alarms are asked for at first need, with a notice and "Allow exact alarms". System settings are never opened unasked. | — |
-| R32 | Recaps show only the days kept, not "of N". **Owner to confirm.** | A wording change |
+| R32 | Recaps show only the days kept, not "of N". **Confirmed by the owner.** | A wording change |
 | Task 16 | Task 16 committed but did not push. The push followed the final review. | — |
 | Final review | Split into two slice reviews because of the diff's size (5.5 MB). | A cross-slice issue missed |
 | Final review | The fix wave included undo, screen-reader "done" and the Isha label fix. | A larger wave |
