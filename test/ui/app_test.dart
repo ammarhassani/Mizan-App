@@ -13,6 +13,7 @@ import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/menu_screen.dart';
+import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
@@ -186,6 +187,8 @@ void main() {
       await tester.pumpAndSettle();
       if (label == 'Whole day') {
         expect(find.byType(DayScreen), findsOneWidget);
+      } else if (label == 'Tasks') {
+        expect(find.byType(TaskListScreen), findsOneWidget);
       } else {
         expect(
           find.text('Coming in this build'),

@@ -1268,4 +1268,33 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get holdForChanges => 'اضغط مطولًا للتغييرات';
+
+  @override
+  String get tasksForToday => 'لليوم';
+
+  @override
+  String get tasksStillOpen => 'ما زال مفتوحًا';
+
+  @override
+  String get tasksComingUp => 'قريبًا';
+
+  @override
+  String get dueToday => 'موعده اليوم';
+
+  @override
+  String get newTask => 'مهمة جديدة';
+
+  @override
+  String get tasksNone => 'لا مهام بعد';
+
+  @override
+  String get pickForToday => 'اختَرها لليوم';
+
+  @override
+  String get notToday => 'ليس اليوم';
+
+  @override
+  String taskWhen(String day, String time) {
+    return '$day، $time';
+  }
 }

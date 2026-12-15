@@ -1159,4 +1159,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get holdForChanges => 'Hold for changes';
+
+  @override
+  String get tasksForToday => 'For today';
+
+  @override
+  String get tasksStillOpen => 'Still open';
+
+  @override
+  String get tasksComingUp => 'Coming up';
+
+  @override
+  String get dueToday => 'Due today';
+
+  @override
+  String get newTask => 'New task';
+
+  @override
+  String get tasksNone => 'No tasks yet';
+
+  @override
+  String get pickForToday => 'Pick for today';
+
+  @override
+  String get notToday => 'Not today';
+
+  @override
+  String taskWhen(String day, String time) {
+    return '$day at $time';
+  }
 }

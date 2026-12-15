@@ -1621,6 +1621,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hold for changes'**
   String get holdForChanges;
+
+  /// Task list section: the picks and what is due.
+  ///
+  /// In en, this message translates to:
+  /// **'For today'**
+  String get tasksForToday;
+
+  /// Task list section: undone untimed tasks; never 'overdue'.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get tasksStillOpen;
+
+  /// Task list section: timed tasks in the next seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get tasksComingUp;
+
+  /// A task whose deadline is today; never 'overdue'.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get dueToday;
+
+  /// Task list: opens the editor on a task.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get newTask;
+
+  /// Task list with nothing on it.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet'**
+  String get tasksNone;
+
+  /// A still-open task: pick it for today.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick for today'**
+  String get pickForToday;
+
+  /// A picked task: take it off today's picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Not today'**
+  String get notToday;
+
+  /// A timed task's day and time; time as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} at {time}'**
+  String taskWhen(String day, String time);
 }
 
 class _AppLocalizationsDelegate

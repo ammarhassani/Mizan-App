@@ -239,24 +239,11 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
   /// [kTaskPicksPerDay]; past that, a quiet "Three for today".
   Widget _adder(Look look) {
     final l = context.l10n, day = _ctx.mizanDay, t = look.t;
-    // An untimed live task, as the engine counts picks.
-    bool untimed(ItemHistory? h) => switch (h?.at(day)) {
-      final i? =>
-        i.kind == ItemKind.task &&
-            i.timings.firstOrNull is AnytimeTiming &&
-            isLiveOn(h!, day),
-      null => false,
-    };
-    final picked = <String>{};
-    for (final e in _ctx.events.onDay(day)) {
-      if (e.kind == EventKind.taskPicked) picked.add(e.ref.id);
-      if (e.kind == EventKind.taskUnpicked) picked.remove(e.ref.id);
-    }
-    picked.retainWhere((id) => untimed(_ctx.items[id]));
+    final picked = pickedToday(_ctx);
     final listed = {for (final e in widget.list.tasks) e.ref.id};
     final open = [
       for (final h in _ctx.items.values)
-        if (untimed(h) &&
+        if (isUntimedTask(h, day) &&
             !picked.contains(h.id) &&
             !listed.contains(h.id) &&
             !_ctx.events
@@ -299,4 +286,24 @@ class _TodaysListPanelState extends State<TodaysListPanel> {
       ],
     );
   }
+}
+
+/// An untimed live task on [day], as the engine counts picks.
+bool isUntimedTask(ItemHistory? h, CivilDate day) => switch (h?.at(day)) {
+  final i? =>
+    i.kind == ItemKind.task &&
+        i.timings.firstOrNull is AnytimeTiming &&
+        isLiveOn(h!, day),
+  null => false,
+};
+
+/// The ids of the tasks picked for today: picks less unpicks, untimed live
+/// tasks only. The engine honours the first [kTaskPicksPerDay].
+Set<String> pickedToday(DayContext ctx) {
+  final day = ctx.mizanDay, picked = <String>{};
+  for (final e in ctx.events.onDay(day)) {
+    if (e.kind == EventKind.taskPicked) picked.add(e.ref.id);
+    if (e.kind == EventKind.taskUnpicked) picked.remove(e.ref.id);
+  }
+  return picked..retainWhere((id) => isUntimedTask(ctx.items[id], day));
 }
