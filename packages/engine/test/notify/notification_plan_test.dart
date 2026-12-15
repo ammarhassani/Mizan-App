@@ -373,6 +373,26 @@ void main() {
     },
   );
 
+  test('at most kMaxDigestsPerDay digests a day, even from prefs restored '
+      'with more (spec 6.14)', () {
+    final names = [for (final p in PrayerId.values) p.name];
+    expect(NotificationPrefs(digestAfter: PrayerId.values).digestAfter, [
+      PrayerId.fajr,
+      PrayerId.dhuhr,
+      PrayerId.asr,
+    ]);
+    final restored = NotificationPrefs.fromJson({'digestAfter': names});
+    expect(restored.digestAfter, hasLength(kMaxDigestsPerDay));
+    final perDay = <String, int>{};
+    for (final n in plan(from, [water], prefs: restored)) {
+      if (n.channel != NotificationChannel.digest) continue;
+      final day = n.id.split('|')[1];
+      perDay[day] = (perDay[day] ?? 0) + 1;
+    }
+    expect(perDay, isNotEmpty);
+    expect(perDay.values, everyElement(lessThanOrEqualTo(3)));
+  });
+
   group('fix round 1', () {
     List<PlannedNotification> digests(List<PlannedNotification> l) =>
         l.where((n) => n.channel == NotificationChannel.digest).toList();

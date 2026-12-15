@@ -1600,7 +1600,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsReviewNote =>
-      'Your saved prayer settings could not be read. Until you choose again, prayer times use the Muslim World League method.';
+      'Your saved prayer settings could not be read, so they are replaced: editing starts from the default settings, and until you choose, prayer times use the Muslim World League method.';
 
   @override
   String get settingsPrayer => 'Prayer settings';
@@ -1760,4 +1760,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String digestMore(String n) {
     return 'and $n more';
   }
+
+  @override
+  String get digestsFull =>
+      'Up to three a day: turn one off to choose another.';
 }

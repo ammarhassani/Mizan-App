@@ -16,7 +16,7 @@ import 'package:mizan/ui/wall.dart' show BackMark, ComingSoon;
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../../fakes.dart';
-import '../axioms/axiom_test.dart' show open, press, testAxiom;
+import '../axioms/axiom_test.dart' show open, press, show, testAxiom;
 import '../now/now_screen_test.dart' hide main;
 import '../state/state_screen_test.dart' show sunk, words;
 
@@ -47,6 +47,7 @@ Future<void> pumpSettings(
   Size size = const Size(375, 812),
   bool granted = true,
   bool exact = true,
+  List<Item>? items,
 }) async {
   replans = 0;
   alerts = FakePlatform()
@@ -55,6 +56,7 @@ Future<void> pumpSettings(
   await pump(
     tester,
     at(12, 0),
+    items: items,
     lang: lang,
     scale: scale,
     size: size,
@@ -69,6 +71,12 @@ Future<void> pumpSettings(
     ],
   );
 }
+
+/// The fixture without its critical intake.
+List<Item> quietItems() => [
+  for (final i in fixture())
+    if (!i.critical) i,
+];
 
 SettingsRepository get repo => SettingsRepository(db);
 Future<T> read<T>(WidgetTester tester, Future<T> Function() f) async =>
@@ -167,6 +175,11 @@ void main() {
       await open(tester, const SettingsScreen());
       final review = find.text('Review your prayer settings');
       expect(review, findsOneWidget);
+      // Honest about what an edit does: it starts from the defaults.
+      expect(
+        find.textContaining('starts from the default settings'),
+        findsOneWidget,
+      );
       for (final other in ['Prayer settings', 'Language', 'Notifications']) {
         expect(
           tester.getTopLeft(review).dy,
@@ -225,12 +238,25 @@ void main() {
         'exact alarms opens the system setting', (tester) async {
       await pumpSettings(tester, exact: false);
       await open(tester, const NotificationSettingsScreen());
+      // A critical intake (the fixture's) is a first need on its own.
+      expect(find.byKey(exactAlarmsKey), findsOneWidget);
+      expect(alerts.exactRequests, 0, reason: 'never opened unasked');
       await change(tester, adhanKey(PrayerId.fajr));
       await change(tester, adhanKey(PrayerId.dhuhr));
       expect(find.byKey(exactAlarmsKey), findsOneWidget);
       expect(find.text('Allow exact alarms'), findsOneWidget);
       await press(tester, find.byKey(exactAlarmsKey));
       expect(alerts.exactRequests, 1);
+    });
+
+    testAxiom('exact alarms not allowed, no critical intake: the notice '
+        'comes with the first adhan', (tester) async {
+      await pumpSettings(tester, exact: false, items: quietItems());
+      await open(tester, const NotificationSettingsScreen());
+      expect(find.byKey(exactAlarmsKey), findsNothing);
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect(find.byKey(exactAlarmsKey), findsOneWidget);
+      expect(alerts.exactRequests, 0, reason: 'never opened unasked');
     });
 
     testAxiom('exact alarms allowed: no notice', (tester) async {
@@ -249,9 +275,16 @@ void main() {
           if (sunk(tester, digestKey(p))) p,
       ];
       expect(after(), [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib]);
+      expect(find.byKey(digestsFullKey), findsNothing);
+      // A fourth: nothing written, one quiet line.
+      final before = replans;
       await press(tester, find.byKey(digestKey(PrayerId.isha)));
+      expect(replans, before, reason: 'a refused fourth writes nothing');
       expect(after(), [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib]);
       expect((await savedPrefs(tester)).digestAfter, hasLength(3));
+      expect(find.byKey(digestsFullKey), findsOneWidget);
+      expect(textOf(tester, digestsFullKey), contains('Up to three'));
+      expect(badCopy(textOf(tester, digestsFullKey)), isFalse);
       await change(tester, digestKey(PrayerId.dhuhr));
       expect((await savedPrefs(tester)).digestAfter, [
         PrayerId.fajr,
@@ -387,20 +420,29 @@ void main() {
 
   // Review Focus 5: Arabic, 2x text, a 360x640 phone.
   group('2x Arabic at 360x640', () {
-    for (final (name, screen, key) in [
-      ('settings', const SettingsScreen() as Widget, prayerRowKey as Key),
+    for (final (name, screen, primary, others) in [
+      (
+        'settings',
+        const SettingsScreen() as Widget,
+        prayerRowKey as Key,
+        [commitmentsRowKey as Key, wellbeingKey],
+      ),
       (
         'prayer settings',
         const PrayerSettingsScreen(),
         methodKey(CalcMethod.egyptian),
+        [adjustKey(PrayerId.isha, 1), weekStartKey(DateTime.monday)],
       ),
       (
         'notifications',
         const NotificationSettingsScreen(),
         adhanKey(PrayerId.fajr),
+        [digestKey(PrayerId.isha), axiomReminderKey],
       ),
     ]) {
-      testAxiom('$name: the primary control is reachable', (tester) async {
+      testAxiom('$name: the primary control, and the last, are reachable', (
+        tester,
+      ) async {
         await pumpSettings(
           tester,
           lang: 'ar',
@@ -408,7 +450,12 @@ void main() {
           size: const Size(360, 640),
         );
         await open(tester, screen);
-        await press(tester, find.byKey(key));
+        // Scrolled into view and hit-testable, down to the last control.
+        for (final k in others) {
+          await show(tester, find.byKey(k));
+          expect(find.byKey(k).hitTestable(), findsOneWidget, reason: '$k');
+        }
+        await press(tester, find.byKey(primary));
       });
     }
   });

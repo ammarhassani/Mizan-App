@@ -2165,7 +2165,7 @@ abstract class AppLocalizations {
   /// Under the review row: why, and what is in use meanwhile.
   ///
   /// In en, this message translates to:
-  /// **'Your saved prayer settings could not be read. Until you choose again, prayer times use the Muslim World League method.'**
+  /// **'Your saved prayer settings could not be read, so they are replaced: editing starts from the default settings, and until you choose, prayer times use the Muslim World League method.'**
   String get settingsReviewNote;
 
   /// Settings row and the prayer settings screen's title (spec 6.4).
@@ -2443,6 +2443,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'and {n} more'**
   String digestMore(String n);
+
+  /// Notifications: a fourth digest was refused; quiet, never a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three a day: turn one off to choose another.'**
+  String get digestsFull;
 }
 
 class _AppLocalizationsDelegate

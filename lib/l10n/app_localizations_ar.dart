@@ -1738,7 +1738,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsReviewNote =>
-      'تعذّرت قراءة إعدادات الصلاة المحفوظة. وحتى تختار من جديد، تُحسب أوقات الصلاة بطريقة رابطة العالم الإسلامي.';
+      'تعذّرت قراءة إعدادات الصلاة المحفوظة، فستُستبدل: يبدأ التعديل من الإعدادات الافتراضية، وحتى تختار تُحسب أوقات الصلاة بطريقة رابطة العالم الإسلامي.';
 
   @override
   String get settingsPrayer => 'إعدادات الصلاة';
@@ -1895,4 +1895,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String digestMore(String n) {
     return 'و$n غيرها';
   }
+
+  @override
+  String get digestsFull => 'حتى ثلاثة في اليوم: أوقف واحدًا لتختار غيره.';
 }

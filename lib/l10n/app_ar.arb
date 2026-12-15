@@ -688,7 +688,7 @@
   "@calcMethod": {"description": "A prayer time calculation method, by the engine's CalcMethod name.", "x-review": "native-arabic"},
   "settingsReview": "راجع إعدادات الصلاة",
   "@settingsReview": {"description": "Settings, at the top when the saved prayer settings cannot be read (plan 02 carry).", "x-review": "native-arabic"},
-  "settingsReviewNote": "تعذّرت قراءة إعدادات الصلاة المحفوظة. وحتى تختار من جديد، تُحسب أوقات الصلاة بطريقة رابطة العالم الإسلامي.",
+  "settingsReviewNote": "تعذّرت قراءة إعدادات الصلاة المحفوظة، فستُستبدل: يبدأ التعديل من الإعدادات الافتراضية، وحتى تختار تُحسب أوقات الصلاة بطريقة رابطة العالم الإسلامي.",
   "@settingsReviewNote": {"description": "Under the review row: why, and what is in use meanwhile.", "x-review": "native-arabic"},
   "settingsPrayer": "إعدادات الصلاة",
   "@settingsPrayer": {"description": "Settings row and the prayer settings screen's title (spec 6.4).", "x-review": "native-arabic"},
@@ -781,5 +781,7 @@
   "highLatRule": "{rule, select, recommended{الموصى به} middleOfTheNight{منتصف الليل} seventhOfTheNight{سُبع الليل} twilightAngle{زاوية الشفق} other{الموصى به}}",
   "@highLatRule": {"description": "A high-latitude rule, by the engine's HighLatRule name.", "x-review": "native-arabic"},
   "digestMore": "و{n} غيرها",
-  "@digestMore": {"description": "The end of a digest's list: how many more are due, in the user's digits.", "x-review": "native-arabic"}
+  "@digestMore": {"description": "The end of a digest's list: how many more are due, in the user's digits.", "x-review": "native-arabic"},
+  "digestsFull": "حتى ثلاثة في اليوم: أوقف واحدًا لتختار غيره.",
+  "@digestsFull": {"description": "Notifications: a fourth digest was refused; quiet, never a warning.", "x-review": "native-arabic"}
 }

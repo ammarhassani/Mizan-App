@@ -485,6 +485,21 @@ void main() {
       await s.dispose();
     });
 
+    test('an empty variant sends no empty body: the title alone', () async {
+      const blank = CopyPack(
+        rotations: {
+          'reminder.generic': [
+            {'en': '  ', 'ar': ''},
+          ],
+        },
+      );
+      await service([
+        metformin(),
+      ], copyOf: () async => blank).reschedule(from: t(6));
+      expect(critical().title, 'Reminder');
+      expect(critical().body, isNull);
+    });
+
     test('content unreadable: the ARB title alone, never a throw', () async {
       await service(
         [metformin()],

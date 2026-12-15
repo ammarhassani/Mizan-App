@@ -309,10 +309,12 @@ class NotificationService {
         if (count > names.length) l.digestMore(digits(count - names.length)),
       ], lang),
     };
-    return (variant[lang] ?? variant['en'] ?? '').replaceAllMapped(
+    final text = (variant[lang] ?? variant['en'] ?? '').replaceAllMapped(
       RegExp(r'\{(\w+)\}'),
       (m) => fill[m[1]] ?? m[0]!,
     );
+    // An empty variant: the title alone, never a blank body.
+    return text.trim().isEmpty ? null : text;
   }
 
   Future<void> _onAction(NotificationAction a) async {

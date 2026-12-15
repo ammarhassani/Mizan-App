@@ -688,7 +688,7 @@
   "@calcMethod": {"description": "A prayer time calculation method, by the engine's CalcMethod name.", "placeholders": {"method": {"type": "String"}}},
   "settingsReview": "Review your prayer settings",
   "@settingsReview": {"description": "Settings, at the top when the saved prayer settings cannot be read (plan 02 carry)."},
-  "settingsReviewNote": "Your saved prayer settings could not be read. Until you choose again, prayer times use the Muslim World League method.",
+  "settingsReviewNote": "Your saved prayer settings could not be read, so they are replaced: editing starts from the default settings, and until you choose, prayer times use the Muslim World League method.",
   "@settingsReviewNote": {"description": "Under the review row: why, and what is in use meanwhile."},
   "settingsPrayer": "Prayer settings",
   "@settingsPrayer": {"description": "Settings row and the prayer settings screen's title (spec 6.4)."},
@@ -781,5 +781,7 @@
   "highLatRule": "{rule, select, recommended{Recommended} middleOfTheNight{Middle of the night} seventhOfTheNight{A seventh of the night} twilightAngle{Twilight angle} other{Recommended}}",
   "@highLatRule": {"description": "A high-latitude rule, by the engine's HighLatRule name.", "placeholders": {"rule": {"type": "String"}}},
   "digestMore": "and {n} more",
-  "@digestMore": {"description": "The end of a digest's list: how many more are due, in the user's digits.", "placeholders": {"n": {"type": "String"}}}
+  "@digestMore": {"description": "The end of a digest's list: how many more are due, in the user's digits.", "placeholders": {"n": {"type": "String"}}},
+  "digestsFull": "Up to three a day: turn one off to choose another.",
+  "@digestsFull": {"description": "Notifications: a fourth digest was refused; quiet, never a warning."}
 }

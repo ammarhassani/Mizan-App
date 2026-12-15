@@ -12,11 +12,9 @@ import 'settings_screen.dart';
 const notificationsOffKey = ValueKey('notifications-off');
 const exactAlarmsKey = ValueKey('notifications-exact');
 const axiomReminderKey = ValueKey('notifications-axiom');
+const digestsFullKey = ValueKey('notifications-digests-full');
 Key adhanKey(PrayerId p) => ValueKey('notifications-adhan-${p.name}');
 Key digestKey(PrayerId p) => ValueKey('notifications-digest-${p.name}');
-
-/// At most this many digests a day (spec §6.14).
-const maxDigests = 3;
 
 /// Notifications (spec §6.14): adhan per prayer, the digests and the
 /// commitment reminder. The first adhan switched on asks for notifications
@@ -34,6 +32,9 @@ class NotificationSettingsScreen extends ConsumerStatefulWidget {
 class _NotificationSettingsState
     extends ConsumerState<NotificationSettingsScreen> {
   var _granted = true, _exact = true, _asked = false;
+
+  /// A fourth digest was refused: one quiet line says why.
+  var _full = false;
 
   /// Back from the system settings, the state may have changed.
   late final _life = AppLifecycleListener(onResume: _refresh);
@@ -88,17 +89,23 @@ class _NotificationSettingsState
     await _refresh();
   }
 
-  /// A digest after [p] on or off; a fourth is not added.
-  void _digest(PrayerId p) => editPrefs(ref, (x) {
-    final on = !x.digestAfter.contains(p);
-    if (on && x.digestAfter.length >= maxDigests) return x;
-    return x.copyWith(
-      digestAfter: [
-        for (final q in PrayerId.values)
-          if (q == p ? on : x.digestAfter.contains(q)) q,
-      ],
+  /// A digest after [p] on or off. A fourth is refused: nothing written,
+  /// one quiet line.
+  void _digest(PrayerId p, NotificationPrefs shown) {
+    final on = !shown.digestAfter.contains(p);
+    final full = on && shown.digestAfter.length >= kMaxDigestsPerDay;
+    setState(() => _full = full);
+    if (full) return;
+    editPrefs(
+      ref,
+      (x) => x.copyWith(
+        digestAfter: [
+          for (final q in PrayerId.values)
+            if (q == p ? on : x.digestAfter.contains(q)) q,
+        ],
+      ),
     );
-  });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,10 +166,11 @@ class _NotificationSettingsState
             look.toggle(
               context.prayerName(p),
               prefs.digestAfter.contains(p),
-              () => _digest(p),
+              () => _digest(p, prefs),
               key: digestKey(p),
             ),
         ]),
+        if (_full) ...[look.gap(2), quiet(l.digestsFull, key: digestsFullKey)],
         look.gap(6),
         look.toggle(
           l.axiomReminder,

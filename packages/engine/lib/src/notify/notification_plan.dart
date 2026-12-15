@@ -77,7 +77,8 @@ final class PlannedNotification {
 final class NotificationPrefs {
   final Map<PrayerId, bool> adhan;
 
-  /// Unique, in the order given (R90).
+  /// Unique, in the order given (R90), at most [kMaxDigestsPerDay]: a
+  /// longer list (a backup) keeps its first ones.
   final List<PrayerId> digestAfter;
   final bool axiomStartReminder, calmMode;
 
@@ -91,10 +92,12 @@ final class NotificationPrefs {
     this.calmMode = false,
     this.muhasabahReminder = false,
   }) : adhan = {for (final p in PrayerId.values) p: adhan[p] ?? false},
-       digestAfter = List.unmodifiable({
-         ...digestAfter ??
-             const [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib],
-       });
+       digestAfter = List.unmodifiable(
+         {
+           ...digestAfter ??
+               const [PrayerId.fajr, PrayerId.dhuhr, PrayerId.maghrib],
+         }.take(kMaxDigestsPerDay),
+       );
 
   factory NotificationPrefs.defaults() => NotificationPrefs();
 
