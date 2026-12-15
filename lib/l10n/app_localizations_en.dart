@@ -1967,4 +1967,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String doneUntil(String time) {
     return 'Done until $time';
   }
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get undoLog => 'Undo';
+
+  @override
+  String get stopItem => 'Stop';
+
+  @override
+  String get stopNote =>
+      'Stop it from today? The days before stay as they are.';
+
+  @override
+  String get stopFromToday => 'Stop from today';
+
+  @override
+  String get keepIt => 'Keep it';
 }

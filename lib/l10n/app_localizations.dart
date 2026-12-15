@@ -758,7 +758,7 @@ abstract class AppLocalizations {
   /// **'I prayed it'**
   String get iPrayedIt;
 
-  /// Screen-reader hint of a long press on a habit in the day view: choose a new time.
+  /// A habit's line action in the day view: choose a new time, just today or from now on.
   ///
   /// In en, this message translates to:
   /// **'Move'**
@@ -2713,6 +2713,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done until {time}'**
   String doneUntil(String time);
+
+  /// Opens an item's or a commitment's editor, from its line in the day view or a task's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// Takes back the latest log of one line (a mis-tap): written as an undo, nothing deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoLog;
+
+  /// A quiet link in an editor or a habit's screen: asks once, then stops the item from today.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopItem;
+
+  /// The one confirmation before an item stops: it leaves from today; its past stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop it from today? The days before stay as they are.'**
+  String get stopNote;
+
+  /// Confirms stopping an item from today.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop from today'**
+  String get stopFromToday;
+
+  /// Cancels stopping an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get keepIt;
 }
 
 class _AppLocalizationsDelegate

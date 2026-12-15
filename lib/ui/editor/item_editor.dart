@@ -14,6 +14,7 @@ import '../wall.dart';
 import 'kind_fields.dart';
 import 'preset_picker.dart';
 import 'repeat_step.dart';
+import 'stop_link.dart';
 import 'timing_step.dart';
 
 const editorNextKey = ValueKey('editorNext');
@@ -28,8 +29,8 @@ ValueKey<String> hasTimeKey(bool yes) => ValueKey('hasTime-$yes');
 
 /// The editor for an intake, a habit or a task (spec §6.1–§6.7, §6.12), a
 /// screen of its own: a new item of [kind] (asked first when null), or the
-/// item [itemId] as it stands. Completes with the saved item's id, or null
-/// when left unsaved. Without [askAlerts] (onboarding: no permission wall)
+/// item [itemId] as it stands, which can also be stopped from today.
+/// Completes with the saved item's id, or null when left unsaved. Without [askAlerts] (onboarding: no permission wall)
 /// saving never asks for notifications; whoever opened it asks later.
 Future<String?> showItemEditor(
   BuildContext context, {
@@ -602,6 +603,17 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
             )
           else
             look.slab(l.save, () => _save(s), key: editorSaveKey, accent: true),
+          // An item as it stands can be stopped from today, on the page an
+          // edit opens on.
+          if (id != null && _step == _firstStep) ...[
+            look.gap(5),
+            StopLink(
+              onStop: () async {
+                await stopItem(ref, items[id]!, s.today);
+                if (context.mounted) Navigator.pop(context);
+              },
+            ),
+          ],
         ],
       ),
     );

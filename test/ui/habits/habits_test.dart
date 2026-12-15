@@ -7,6 +7,7 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/design/clay/slab.dart';
 import 'package:mizan/l10n/app_localizations.dart';
 import 'package:mizan/ui/editor/item_editor.dart';
+import 'package:mizan/ui/editor/stop_link.dart';
 import 'package:mizan/ui/habits/enroll_screen.dart';
 import 'package:mizan/ui/habits/habit_library.dart';
 import 'package:mizan/ui/habits/habit_screen.dart';
@@ -496,6 +497,20 @@ void main() {
       expect((await stored(tester))['quran']!.latest.mode, ItemMode.paused);
       final h = (await stored(tester))['quran']!;
       expect(h.revisions.last.effectiveFrom, day);
+    });
+
+    testAxiom('Stop asks once, then stops the habit from today; its past '
+        'stays', (tester) async {
+      await pump(tester, at(8, 5));
+      await open(tester, const HabitScreen('quran'));
+      await press(tester, find.byKey(stopKey));
+      expect((await stored(tester))['quran']!.revisions, hasLength(1));
+      await press(tester, find.byKey(stopConfirmKey));
+      expect(find.byType(HabitScreen), findsNothing);
+      final h = (await stored(tester))['quran']!;
+      expect(h.latest.archived, isTrue);
+      expect(h.revisions.last.effectiveFrom, day);
+      expect(h.at(day.addDays(-1))!.archived, isFalse);
     });
 
     testAxiom('Calm mode hides the runs', (tester) async {

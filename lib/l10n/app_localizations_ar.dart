@@ -2113,4 +2113,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String doneUntil(String time) {
     return 'تمّ كل شيء حتى $time';
   }
+
+  @override
+  String get edit => 'تعديل';
+
+  @override
+  String get undoLog => 'تراجع';
+
+  @override
+  String get stopItem => 'إيقاف';
+
+  @override
+  String get stopNote => 'أتوقفه من اليوم؟ تبقى الأيام السابقة كما هي.';
+
+  @override
+  String get stopFromToday => 'أوقفه من اليوم';
+
+  @override
+  String get keepIt => 'أبقِه';
 }

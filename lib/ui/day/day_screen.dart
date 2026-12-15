@@ -9,13 +9,16 @@ import '../../app/now_controller.dart';
 import '../../app/providers.dart';
 import '../../app/ui_providers.dart';
 import '../../design/clay/edges.dart';
+import '../../design/clay/slab.dart';
 import '../../design/clay/sun_arc.dart';
 import '../../design/clay/sun_band.dart';
 import '../../design/look.dart';
 import '../../design/route.dart';
 import '../../design/tokens.dart';
 import '../../l10n/app_localizations.dart';
-import '../now/cards/item_cards.dart' show tickRow;
+import '../axioms/axiom_list.dart' show showAxiomEditor;
+import '../editor/item_editor.dart' show showItemEditor;
+import '../now/cards/item_cards.dart' show rowMark, tickRow;
 import '../wall.dart';
 import 'plan.dart';
 
@@ -32,12 +35,31 @@ Key periodHeadKey(Object id) => ValueKey<Object>(('head', id));
 const _prayed = {EventKind.done, EventKind.madeUp, EventKind.acknowledged};
 final _arabic = lookupAppLocalizations(const Locale('ar'));
 
+/// An occurrence's answers: once one is logged, the line offers no other.
+const _answers = {
+  EventKind.done,
+  EventKind.taken,
+  EventKind.doseSkipped,
+  EventKind.notSure,
+};
+
+/// The logs a line's Undo takes back, the latest first.
+const _undoable = {
+  ..._answers,
+  EventKind.partial,
+  EventKind.amountAdded,
+  EventKind.skipped,
+  EventKind.moved,
+};
+
 /// The whole Mizan day, from Now and the menu (spec §6.3): the sun's path
 /// across the top, then the day as a list, period by period between the
 /// prayers, the night one period; Today's list at its foot. The links under
-/// the date step to the day before or after. A long press moves a habit,
-/// just today or from now on; a missed one-off appointment offers a new
-/// time; a prayer past its whole time with nothing logged, "I prayed it".
+/// the date step to the day before or after. A tap on a line (or a row of
+/// Today's list) opens its actions in place: log it today, undo its latest
+/// log, move a habit just today or from now on, edit the item or the
+/// commitment. A missed one-off appointment offers a new time; a prayer
+/// past its whole time with nothing logged, "I prayed it".
 class DayScreen extends ConsumerStatefulWidget {
   const DayScreen({super.key, this.day});
 
@@ -122,6 +144,12 @@ class _DayState extends ConsumerState<_Day> {
   /// scheduled for its item.
   Object? _laterChange;
 
+  /// The line (or Today's list row) whose actions are open.
+  Object? _open;
+
+  /// An action's write under way: one at a time.
+  var _writing = false;
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -158,6 +186,72 @@ class _DayState extends ConsumerState<_Day> {
   }
 
   Future<LogActions> get _actions => ref.read(logActionsProvider.future);
+
+  /// One write from a line's actions; the notifications follow the log.
+  Future<void> _write(Future<void> Function(LogActions) write) async {
+    if (_writing) return;
+    _writing = true;
+    try {
+      await write(await _actions);
+    } catch (e) {
+      debugPrint('Mizan: a day view action failed: $e');
+    } finally {
+      _writing = false;
+    }
+  }
+
+  void _toggle(Object id) => setState(() => _open = _open == id ? null : id);
+
+  /// What can be done with item [id] here, under its line or row: with
+  /// occurrence [key], [log] it today while it has no answer (a dose's
+  /// three, else Done), and Undo its latest log (an `undo`, never a
+  /// delete); [move] for a habit; and Edit, the commitment's editor for a
+  /// [commitment].
+  Widget _actionsFor(
+    Look look,
+    String id, {
+    String? key,
+    bool log = true,
+    DayLine? move,
+    bool commitment = false,
+  }) {
+    final l = context.l10n, ctx = widget.ctx, h = ctx.items[id]!;
+    final item = h.at(ctx.mizanDay) ?? h.latest;
+    final ref = ItemRef.item(id);
+    final logs = key == null
+        ? const <LogEvent>[]
+        : ctx.events.forOccurrence(key);
+    final last = logs.where((e) => _undoable.contains(e.kind)).lastOrNull;
+    final today = ctx.mizanDay == widget.view.ctx.mizanDay;
+    Widget act(String label, Future<void> Function(LogActions) write) =>
+        look.link(label, () => _write(write));
+    return Wrap(
+      spacing: look.t.space(4),
+      children: [
+        if (key != null &&
+            log &&
+            today &&
+            !logs.any((e) => _answers.contains(e.kind)))
+          for (final (label, kind)
+              in item.critical
+                  ? [
+                      (l.taken, EventKind.taken),
+                      (l.skipped, EventKind.doseSkipped),
+                      (l.notSure, EventKind.notSure),
+                    ]
+                  : [(l.done, EventKind.done)])
+            act(label, (a) => a.log(kind, ref: ref, occurrenceKey: key)),
+        if (last != null) act(l.undoLog, (a) => a.undo(last.id)),
+        if (move != null) look.link(l.moveIt, () => _move(move)),
+        look.link(
+          l.edit,
+          () => commitment
+              ? showAxiomEditor(context, itemId: id)
+              : showItemEditor(context, itemId: id),
+        ),
+      ],
+    );
+  }
 
   Future<void> _madeUp(PrayerId p) async {
     if (!_sent.add(p)) return;
@@ -342,7 +436,7 @@ class _DayState extends ConsumerState<_Day> {
 
     Widget line(DayLine x) {
       final quiet = x.kind == null;
-      final color = quiet || x.done ? look.muted : look.ink;
+      final color = quiet || x.done || x.answer != null ? look.muted : look.ink;
       Widget row = Padding(
         padding: EdgeInsetsDirectional.symmetric(vertical: t.space(1) + 2),
         child: Row(
@@ -367,6 +461,13 @@ class _DayState extends ConsumerState<_Day> {
                   look.text(x.name, quiet ? t.secondary : t.body, color: color),
                   if (x.until case final until?)
                     look.text(until, t.label, color: look.muted),
+                  // A dose answered without Taken: said plainly, no verdict.
+                  if (x.answer case final a?)
+                    look.text(
+                      a == EventKind.doseSkipped ? l.skipped : l.notSure,
+                      t.label,
+                      color: look.muted,
+                    ),
                   if (missed(x)) look.link(l.pickNewTime, () => _reschedule(x)),
                   if (_laterChange == x.id)
                     look.text(l.laterChange, t.secondary, color: look.muted),
@@ -377,18 +478,37 @@ class _DayState extends ConsumerState<_Day> {
           ],
         ),
       );
-      // A habit moves today or later; a past day is as it was.
-      if (x.kind == MizanKind.habit && day.compareTo(today) >= 0) {
-        row = Semantics(
-          onLongPressHint: l.moveIt,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onLongPress: () => _move(x),
-            child: row,
-          ),
-        );
-      }
-      return KeyedSubtree(key: lineKey(x.id), child: row);
+      final id = x.itemId;
+      if (id == null) return KeyedSubtree(key: lineKey(x.id), child: row);
+      final axiom = x.kind == MizanKind.axiom;
+      return KeyedSubtree(
+        key: lineKey(x.id),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _tapRow(look, x.id, row, done: axiom ? null : x.done),
+            if (_open == x.id)
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: col + 20 + t.space(3),
+                ),
+                child: _actionsFor(
+                  look,
+                  id,
+                  key: x.occurrence?.key,
+                  commitment: axiom,
+                  // A habit moves today or later; a past day is as it was.
+                  move:
+                      x.kind == MizanKind.habit &&
+                          !x.done &&
+                          day.compareTo(today) >= 0
+                      ? x
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      );
     }
 
     Widget head(DayPeriod p) {
@@ -440,7 +560,10 @@ class _DayState extends ConsumerState<_Day> {
                   // Logged for this day, a carved tick: no verdict on it.
                   if (logged(prayer)) ...[
                     look.gap(2),
-                    look.glyph(Glyph.tick, size: 20),
+                    Semantics(
+                      checked: true,
+                      child: look.glyph(Glyph.tick, size: 20),
+                    ),
                   ],
                 ] else if (p.prayer == null)
                   Expanded(
@@ -666,22 +789,77 @@ class _DayState extends ConsumerState<_Day> {
             ],
           ),
           for (final (kind, e) in entries)
-            tickRow(
-              look,
-              kind,
-              item(e).name,
-              e.done,
-              null,
-              detail: switch (e.target) {
-                final target? => l.amountOf(
-                  context.qty(e.logged),
-                  context.qty(target),
-                  l.unitName(target, item(e).unit ?? ''),
-                ),
-                null => null,
-              },
+            KeyedSubtree(
+              key: lineKey(e.occurrenceKey),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _tapRow(
+                    look,
+                    e.occurrenceKey,
+                    tickRow(
+                      look,
+                      kind,
+                      item(e).name,
+                      e.done,
+                      null,
+                      detail: switch (e.target) {
+                        final target? => l.amountOf(
+                          context.qty(e.logged),
+                          context.qty(target),
+                          l.unitName(target, item(e).unit ?? ''),
+                        ),
+                        null => null,
+                      },
+                    ),
+                    onShade: true,
+                  ),
+                  if (_open == e.occurrenceKey)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: rowMark + t.space(3),
+                      ),
+                      child: _actionsFor(
+                        look,
+                        e.ref.id,
+                        key: e.occurrenceKey,
+                        // An amount toward a target is added on Now.
+                        log:
+                            item(e).amountType != AmountType.measure ||
+                            e.target == null,
+                      ),
+                    ),
+                ],
+              ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// [row] as one tap that opens (or closes) the actions of [id], told to
+  /// screen readers as one node, ticked when [done] (none for a
+  /// commitment). Pressed it shows the other plaster: the shade on the
+  /// wall, the wall on [onShade] (Today's list's recess).
+  Widget _tapRow(
+    Look look,
+    Object id,
+    Widget row, {
+    bool? done,
+    bool onShade = false,
+  }) {
+    return MergeSemantics(
+      child: Semantics(
+        checked: done,
+        child: Tap(
+          onTap: () => _toggle(id),
+          focus: look.focus,
+          radius: look.t.radius,
+          builder: (_, down) => ColoredBox(
+            color: down == onShade ? look.wall : look.shade,
+            child: row,
+          ),
+        ),
       ),
     );
   }

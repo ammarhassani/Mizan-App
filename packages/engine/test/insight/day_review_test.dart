@@ -189,6 +189,46 @@ void main() {
     expect(habit(r), isEmpty);
   });
 
+  test('by the one counted-day rule: amounts reaching the target are done, '
+      'never open', () {
+    final water = item(
+      'water',
+      ItemKind.intake,
+      const WindowTiming(ClockRef(8, 0), ClockRef(11, 0)),
+    ).copyWith(amountType: AmountType.measure, unit: 'L', target: 1);
+    final pages = item(
+      'pages',
+      ItemKind.habit,
+      const WindowTiming(ClockRef(9, 0), ClockRef(10, 0)),
+    ).copyWith(amountType: AmountType.count, unit: 'pages', target: 4);
+    final r = dayReview(
+      DayContext(
+        clock: clock,
+        mizanDay: d,
+        items: {
+          for (final i in [water, pages])
+            i.id: ItemHistory(i.id, [ItemRevision(i.startDate, i)]),
+        },
+        events: EffectiveEvents([
+          for (final (at, id, amount) in [
+            (t(8, 30), 'water', .5),
+            (t(9, 10), 'pages', 2.0),
+            (t(9, 40), 'pages', 2.0),
+            (t(10, 30), 'water', .5),
+          ])
+            ev(at, ItemRef.item(id), EventKind.partial, amount: amount),
+        ]),
+        seasons: pack,
+      ),
+      t(22),
+    );
+    expect(
+      r.done,
+      unorderedEquals(const [ItemRef.item('water'), ItemRef.item('pages')]),
+    );
+    expect(r.open.where((c) => c.ref.type == RefType.item), isEmpty);
+  });
+
   test('a prayer logged before Excused began that day is in neither', () {
     final r = review([
       ev(t(5, 30), ItemRef.prayer(PrayerId.fajr), EventKind.done),

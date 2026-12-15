@@ -17,11 +17,13 @@ const newTaskKey = ValueKey('newTask');
 ValueKey<String> pickKey(String id) => ValueKey('pick-$id');
 ValueKey<String> unpickKey(String id) => ValueKey('unpick-$id');
 ValueKey<String> timedKey(String id) => ValueKey('timed-$id');
+ValueKey<String> editTaskKey(String id) => ValueKey('editTask-$id');
 
 /// Tasks: what is for today (the picks, at most three, and whatever is due),
 /// what is still open (rolling forward quietly, oldest first) and the timed
 /// ones in the next seven days. Done is written with the occurrence key the
-/// Now queue holds for it.
+/// Now queue holds for it. Each task's Edit opens its editor (where it can
+/// be stopped).
 class TaskListScreen extends ConsumerStatefulWidget {
   const TaskListScreen({super.key});
 
@@ -109,6 +111,21 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
       padding: EdgeInsetsDirectional.only(top: t.space(5), bottom: t.space(1)),
       child: look.text(title, t.secondary, weight: FontWeight.w600),
     );
+    // Under a task's row, past its mark: [links], then Edit.
+    Widget under(String id, [List<Widget> links = const []]) => Padding(
+      padding: EdgeInsetsDirectional.only(start: inset),
+      child: Wrap(
+        spacing: t.space(4),
+        children: [
+          ...links,
+          look.link(
+            l.edit,
+            () => showItemEditor(context, itemId: id),
+            key: editTaskKey(id),
+          ),
+        ],
+      ),
+    );
 
     return WallScreen(
       children: [
@@ -129,15 +146,14 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                       ? l.dueToday
                       : null,
                 ),
-                if (!e.done && picked.contains(e.ref.id))
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(start: inset),
-                    child: look.link(
+                under(e.ref.id, [
+                  if (!e.done && picked.contains(e.ref.id))
+                    look.link(
                       l.notToday,
                       () => _write(EventKind.taskUnpicked, e.ref.id),
                       key: unpickKey(e.ref.id),
                     ),
-                  ),
+                ]),
               ],
             ),
         ],
@@ -155,21 +171,20 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                   // The key the engine gives an untimed task today.
                   () => _done(i.id, occurrenceKey(ItemRef.item(i.id), day, 0)),
                 ),
-                Padding(
-                  padding: EdgeInsetsDirectional.only(start: inset),
-                  child: look.link(
+                under(i.id, [
+                  look.link(
                     l.pickForToday,
                     () => _pick(i.id, picked),
                     key: pickKey(i.id),
                   ),
-                ),
+                ]),
               ],
             ),
           if (_full) look.text(l.threeForToday, t.secondary, color: look.muted),
         ],
         if (soon.isNotEmpty) ...[
           section(l.tasksComingUp),
-          for (final (o, name) in soon)
+          for (final (o, name) in soon) ...[
             tickRow(
               look,
               MizanKind.task,
@@ -178,6 +193,8 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
               cards.contains(o.key) ? () => _done(o.ref.id, o.key) : null,
               detail: _when(ctx, o),
             ).keyed(timedKey(o.ref.id)),
+            under(o.ref.id),
+          ],
         ],
         if (entries.isEmpty && open.isEmpty && soon.isEmpty) ...[
           look.gap(3),

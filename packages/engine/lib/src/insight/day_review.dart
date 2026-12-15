@@ -42,11 +42,13 @@ const _answered = {
 
 /// [ctx]'s day as of [now]. [DayReview.done]: each prayer, item and season
 /// card completed that day (`done`, `taken`, `madeUp`; a habit only once
-/// credited, so not a share of its timings), in the order logged. [DayReview.open]: prayers whose whole time ended
-/// unlogged (none when prayers are not logged), then timed items whose
-/// window ended unanswered, by start. Never open: a skipped item, a counted
-/// habit, a graduated or covered one, a season card. A prayer hidden by a
-/// state (Excused) is in neither list, even one logged before it began.
+/// credited, so not a share of its timings), in the order logged, then
+/// whatever the counted-day rule ([countedOn]) counts by its amounts.
+/// [DayReview.open]: prayers whose whole time ended unlogged (none when
+/// prayers are not logged), then timed items whose window ended
+/// unanswered, by start. Never open: a skipped item, a counted one, a
+/// graduated or covered one, a season card. A prayer hidden by a state
+/// (Excused) is in neither list, even one logged before it began.
 DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   final DayContext(:clock, mizanDay: day, :events) = ctx;
   final settings = clock.settings;
@@ -54,6 +56,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   final road = onTheRoad(now, periods);
   final pd = clock.prayerDay(day);
   bool credited(ItemHistory h) => creditedOn(h, day, events, clock);
+  bool counted(ItemHistory h) => countedOn(h, day, events, clock);
   bool hidden(PrayerId p) =>
       coverageForPrayer(p, day, periods, clock) == Coverage.hidden;
   // A habit is done once credited for the day (a share of its timings is
@@ -81,7 +84,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
               hidden(PrayerId.values.byName(e.ref.id))))
         e.ref,
     for (final h in ctx.items.values)
-      if (h.at(day)?.kind == ItemKind.habit && credited(h)) ItemRef.item(h.id),
+      if (counted(h)) ItemRef.item(h.id),
   };
 
   final open = <NowCard>[];
@@ -133,7 +136,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   for (final o in items..sort((a, b) => a.start!.compareTo(b.start!))) {
     final h = ctx.items[o.ref.id]!, item = h.at(day)!;
     if (item.mode == ItemMode.graduated ||
-        (item.kind == ItemKind.habit && credited(h)) ||
+        counted(h) ||
         coverageForItem(
               item,
               day,

@@ -147,6 +147,46 @@ void main() {
     expect(conns.first.uses, oldUses, reason: 'old connection used');
   });
 
+  test('an edit, an undo, a stop and a location change each re-plan the '
+      'notifications, as a log does', () async {
+    await seed();
+    final items = c.read(itemRepositoryProvider);
+    final call = item(
+      'call',
+      ItemKind.task,
+      const ClockRef(14, 0),
+    ).copyWith(repeat: const OnceRepeat(day));
+    await items.create(call, from);
+    await c.read(notificationSchedulerProvider).runNow();
+    expect(titles(), contains('Coming up: call'));
+    Future<void> until(bool Function(List<String>) ok) =>
+        eventually(() => ok(titles()) ? true : null);
+
+    await items.update(call.copyWith(name: 'ring'), day);
+    await until((t) => t.contains('Coming up: ring'));
+    final log = await c.read(logActionsProvider.future);
+    final done = await log.log(
+      EventKind.done,
+      ref: const ItemRef.item('call'),
+      occurrenceKey: occurrenceKey(const ItemRef.item('call'), day, 0),
+    );
+    await until((t) => !t.contains('Coming up: ring'));
+    await log.undo(done.id);
+    await until((t) => t.contains('Coming up: ring'));
+    await items.archive('call', day);
+    await until((t) => !t.contains('Coming up: ring'));
+
+    final cancels = platform.cancels;
+    await c
+        .read(settingsRepositoryProvider)
+        .saveLocation(
+          const GeoLocation(21.4225, 39.8262, 'Asia/Riyadh'),
+          cityLabel: 'Makkah',
+        );
+    await eventually(() => platform.cancels > cancels ? true : null);
+    expect(titles(), isNotEmpty);
+  });
+
   test('delete all: the next scheduler run cancels every alarm and '
       'schedules nothing; no copies are left', () async {
     await seed();

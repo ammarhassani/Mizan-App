@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/ui/editor/item_editor.dart';
+import 'package:mizan/ui/editor/stop_link.dart';
 import 'package:mizan/ui/now/now_screen.dart' show menuKey;
 import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -189,6 +190,21 @@ void main() {
       tester.widget<ItemEditor>(find.byType(ItemEditor)).kind,
       ItemKind.task,
     );
+  });
+
+  testAxiom('every task opens its editor from Edit; Stop there takes it '
+      'off the list from today', (tester) async {
+    await pump(tester, at(8, 5), items: items());
+    await open(tester, const TaskListScreen());
+    for (final id in ['passport', 'car', 'doctor']) {
+      expect(find.byKey(editTaskKey(id)), findsOneWidget, reason: id);
+    }
+    await press(tester, find.byKey(editTaskKey('car')));
+    expect(tester.widget<ItemEditor>(find.byType(ItemEditor)).itemId, 'car');
+    await press(tester, find.byKey(stopKey));
+    await press(tester, find.byKey(stopConfirmKey));
+    expect(find.byType(TaskListScreen), findsOneWidget);
+    expect(find.text('Wash the car'), findsNothing);
   });
 
   testAxiom('the menu leads to the task list', (tester) async {

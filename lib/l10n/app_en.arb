@@ -221,7 +221,7 @@
   "iPrayedIt": "I prayed it",
   "@iPrayedIt": {"description": "A prayer past its whole time with nothing logged: logs it as made up (Muslim 684). No verdict, no time."},
   "moveIt": "Move",
-  "@moveIt": {"description": "Screen-reader hint of a long press on a habit in the day view: choose a new time."},
+  "@moveIt": {"description": "A habit's line action in the day view: choose a new time, just today or from now on."},
   "newTime": "New time",
   "@newTime": {"description": "Screen-reader label of the sun dragged to choose a time."},
   "justToday": "Just today",
@@ -871,5 +871,17 @@
   "hijriMonthYear": "{month} {year}",
   "@hijriMonthYear": {"description": "A Hijri month and year ('Ramadan 1447'); year as written. A recap after it gives the days kept only ('Ramadan 1447: 22 days'), never 'of' a total: the days Excused hides must not be countable (red line 10).", "placeholders": {"month": {"type": "String"}, "year": {"type": "String"}}},
   "doneUntil": "Done until {time}",
-  "@doneUntil": {"description": "End of the Now queue while prayers are hidden (Excused): the next prayer's time only, never its name (red line 10).", "placeholders": {"time": {"type": "String"}}}
+  "@doneUntil": {"description": "End of the Now queue while prayers are hidden (Excused): the next prayer's time only, never its name (red line 10).", "placeholders": {"time": {"type": "String"}}},
+  "edit": "Edit",
+  "@edit": {"description": "Opens an item's or a commitment's editor, from its line in the day view or a task's row."},
+  "undoLog": "Undo",
+  "@undoLog": {"description": "Takes back the latest log of one line (a mis-tap): written as an undo, nothing deleted."},
+  "stopItem": "Stop",
+  "@stopItem": {"description": "A quiet link in an editor or a habit's screen: asks once, then stops the item from today."},
+  "stopNote": "Stop it from today? The days before stay as they are.",
+  "@stopNote": {"description": "The one confirmation before an item stops: it leaves from today; its past stays."},
+  "stopFromToday": "Stop from today",
+  "@stopFromToday": {"description": "Confirms stopping an item from today."},
+  "keepIt": "Keep it",
+  "@keepIt": {"description": "Cancels stopping an item."}
 }

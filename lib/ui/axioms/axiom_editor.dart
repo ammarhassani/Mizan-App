@@ -10,6 +10,7 @@ import '../../design/look.dart';
 import '../day/plan.dart' show shifted;
 import '../editor/item_editor.dart';
 import '../editor/repeat_step.dart' show weekdayCodes;
+import '../editor/stop_link.dart';
 import '../editor/timing_step.dart';
 import '../wall.dart';
 
@@ -122,7 +123,8 @@ Item axiomItem(AxiomDraft a) {
 }
 
 /// A fixed commitment (work, study, school) made or changed on one screen:
-/// name, weekdays, hours, travel time and prayer breaks, then Save.
+/// name, weekdays, hours, travel time and prayer breaks, then Save; one
+/// already made can be stopped from today.
 class AxiomEditor extends ConsumerStatefulWidget {
   const AxiomEditor({super.key, this.itemId});
   final String? itemId;
@@ -336,6 +338,15 @@ class _AxiomEditorState extends ConsumerState<AxiomEditor> {
           key: axiomSaveKey,
           accent: true,
         ),
+        if (id != null) ...[
+          look.gap(5),
+          StopLink(
+            onStop: () async {
+              await stopItem(ref, items[id]!, s.today);
+              if (context.mounted) Navigator.pop(context);
+            },
+          ),
+        ],
       ],
     );
   }

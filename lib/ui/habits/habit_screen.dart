@@ -10,6 +10,7 @@ import '../../app/ui_providers.dart';
 import '../../design/look.dart';
 import '../editor/item_editor.dart';
 import '../editor/repeat_step.dart' show weekdayCodes;
+import '../editor/stop_link.dart';
 import '../wall.dart';
 
 const graduateKey = ValueKey('graduate');
@@ -234,8 +235,8 @@ Future<void> keepAtFloor(
 
 /// One habit (spec §6.7–§6.10): rolling consistency with its reserves, the
 /// runs (not in Calm mode), where it stands on its path, a quiet step-up
-/// offer, the graduation offer when earned, and its mode. "Just mark done,
-/// no numbers" hides every count.
+/// offer, the graduation offer when earned, its mode, and Stop. "Just mark
+/// done, no numbers" hides every count.
 class HabitScreen extends ConsumerStatefulWidget {
   const HabitScreen(this.itemId, {super.key});
   final String itemId;
@@ -436,6 +437,13 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
             }
           },
           keyOf: modeKey,
+        ),
+        look.gap(5),
+        StopLink(
+          onStop: () async {
+            await stopItem(ref, h, today);
+            if (context.mounted) Navigator.pop(context);
+          },
         ),
       ],
     );

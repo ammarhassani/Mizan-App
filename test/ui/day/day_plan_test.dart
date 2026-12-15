@@ -289,6 +289,65 @@ void main() {
     expect(find(p, key(item('doctor'))).$2.done, isFalse);
   });
 
+  test('done by the engine\'s counted-day rule, as on Now: amounts that '
+      'reach the target, and every timing of a credited habit', () {
+    final pages = habit(
+      'pages',
+      const WindowTiming(ClockRef(9, 0), ClockRef(10, 0)),
+    ).copyWith(amountType: AmountType.count, unit: 'pages', target: 4);
+    final tasbih = makeItem('tasbih', 'Tasbih', ItemKind.habit, const [
+      AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+      AfterEventTiming(PrayerStartAnchor(PrayerId.dhuhr)),
+    ]).copyWith(amountType: AmountType.count, unit: 'times', target: 33);
+    final p = planned(
+      more: [pages, tasbih],
+      events: [
+        for (final m in [10, 20])
+          ev(
+            at(9, m),
+            item('pages'),
+            EventKind.partial,
+            key: key(item('pages')),
+            amount: 2,
+          ),
+        ev(
+          at(5, 30),
+          item('tasbih'),
+          EventKind.done,
+          key: key(item('tasbih')),
+          amount: 33,
+        ),
+      ],
+    );
+    expect(find(p, key(item('pages'))).$2.done, isTrue);
+    expect(find(p, key(item('tasbih'))).$2.done, isTrue);
+    expect(find(p, key(item('tasbih'), 1)).$2.done, isTrue);
+  });
+
+  test('a dose answered Skipped or Not sure is answered, not done', () {
+    final p = planned(
+      events: [
+        ev(
+          at(8, 30),
+          item('metformin'),
+          EventKind.doseSkipped,
+          key: key(item('metformin')),
+        ),
+      ],
+    );
+    final line = find(p, key(item('metformin'))).$2;
+    expect(line.done, isFalse);
+    expect(line.answer, EventKind.doseSkipped);
+    expect(find(p, key(item('metformin'), 1)).$2.answer, isNull);
+  });
+
+  test('every item line knows its item; a commitment piece its commitment', () {
+    final p = planned();
+    expect(find(p, key(item('quran'))).$2.itemId, 'quran');
+    expect(axioms(p).first.$2.itemId, 'work');
+    expect(find(p, 'asrEnd').$2.itemId, isNull);
+  });
+
   test('a moved occurrence sits at its new time', () {
     final p = planned(
       events: [

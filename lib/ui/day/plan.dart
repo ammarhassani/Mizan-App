@@ -16,7 +16,9 @@ class DayLine {
     this.kind,
     this.until,
     this.done = false,
+    this.answer,
     this.occurrence,
+    this.itemId,
   });
   final Object id;
   final tz.TZDateTime at;
@@ -25,11 +27,19 @@ class DayLine {
 
   /// Where a span ends, in words: "until Maghrib", "until 11:00".
   final String? until;
+
+  /// Done by the engine's counted-day rule, as Now counts it.
   final bool done;
+
+  /// A dose answered without being taken: Skipped or Not sure. Neutral.
+  final EventKind? answer;
 
   /// The item occurrence this line is; null for a commitment's piece or a
   /// marker.
   final Occurrence? occurrence;
+
+  /// The item, or the commitment a piece is of; null for a marker.
+  final String? itemId;
 }
 
 /// The stretch of the day from one prayer (or sunrise) to the next, and
@@ -67,6 +77,7 @@ class DayPlan {
 }
 
 const _done = {EventKind.done, EventKind.taken};
+const _doseAnswers = {EventKind.doseSkipped, EventKind.notSure};
 const _weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const _months = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun', //
@@ -186,6 +197,7 @@ DayPlan planDay(
         w.start,
         name(seg.axiomId),
         kind: MizanKind.axiom,
+        itemId: seg.axiomId,
         until: until(w.end.isAfter(day.end) ? day.end : w.end),
       ),
     );
@@ -200,7 +212,7 @@ DayPlan planDay(
     travelling: travelling,
     coveredBySick: sick,
   )) {
-    final item = ctx.items[o.ref.id]!.at(today)!;
+    final h = ctx.items[o.ref.id]!, item = h.at(today)!;
     final (start, end, timing) = (o.start, o.end, o.timing);
     if (timing is AnytimeTiming) plan.anytime.add(o.key);
     if (start == null ||
@@ -223,6 +235,12 @@ DayPlan planDay(
     if (!day.contains(own)) continue;
     // A fixed moment has no span; a window or "after X" says where it ends.
     final span = timing is! FixedTiming || timing.duration != null;
+    // Its own done, or the day counted by the engine's one rule (a habit's
+    // credit, amounts reaching a target), as Now has it.
+    final logs = events.forOccurrence(o.key);
+    final done =
+        logs.any((e) => _done.contains(e.kind)) ||
+        countedOn(h, today, events, clock);
     add(
       DayLine(
         o.key,
@@ -234,8 +252,12 @@ DayPlan planDay(
           _ => MizanKind.intake,
         },
         until: span ? until(end) : null,
-        done: events.forOccurrence(o.key).any((e) => _done.contains(e.kind)),
+        done: done,
+        answer: done
+            ? null
+            : logs.where((e) => _doseAnswers.contains(e.kind)).lastOrNull?.kind,
         occurrence: o,
+        itemId: o.ref.id,
       ),
     );
   }

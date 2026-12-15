@@ -4,10 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/ui_providers.dart';
 import 'package:mizan/data/repos/item_repository.dart';
 import 'package:mizan/design/clay/marks.dart';
+import 'package:mizan/design/clay/slab.dart' show Tap;
 import 'package:mizan/design/clay/sun_arc.dart';
 import 'package:mizan/design/clay/sun_band.dart';
 import 'package:mizan/design/tokens.dart';
+import 'package:mizan/ui/axioms/axiom_editor.dart';
 import 'package:mizan/ui/day/day_screen.dart';
+import 'package:mizan/ui/editor/item_editor.dart';
+import 'package:mizan/ui/editor/stop_link.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -144,6 +148,18 @@ Future<void> step(WidgetTester tester, int n) async {
     tester.widget<SunArc>(find.byType(SunArc)).onStep(n.sign);
     await tester.pump();
   }
+}
+
+/// Opens line [id]'s actions (unless open) and taps [action] there.
+Future<void> act(WidgetTester tester, Object id, String action) async {
+  final button = inLine(id, find.text(action));
+  if (button.evaluate().isEmpty) {
+    final row = inLine(id, find.byType(Tap)).first;
+    await tester.ensureVisible(row);
+    await tap(tester, row);
+  }
+  await tester.ensureVisible(button);
+  await tap(tester, button);
 }
 
 Future<List<ItemRevision>> revisions(WidgetTester tester, String id) async =>
@@ -390,10 +406,7 @@ void main() {
   testNow('moving a habit "Just today" logs moved; it sits at its new time '
       'today only', (tester) async {
     await openDay(tester, at(12, 0));
-    final quran = lineKey(key(item('quran')));
-    await tester.ensureVisible(find.byKey(quran));
-    await tester.longPress(find.byKey(quran));
-    await settle(tester);
+    await act(tester, key(item('quran')), 'Move');
     expect(find.byType(SunArc), findsOneWidget);
     expect(find.text('Just today'), findsOneWidget);
     expect(find.text('From now on'), findsOneWidget);
@@ -427,10 +440,7 @@ void main() {
         ]),
       ],
     );
-    final line = lineKey(key(item('stretch')));
-    await tester.ensureVisible(find.byKey(line));
-    await tester.longPress(find.byKey(line));
-    await settle(tester);
+    await act(tester, key(item('stretch')), 'Move');
     await step(tester, 6);
     await tap(tester, find.text('From now on'));
     final revs = await revisions(tester, 'stretch');
@@ -586,10 +596,7 @@ void main() {
       ),
     );
     await settle(tester);
-    final line = lineKey(key(item('stretch')));
-    await tester.ensureVisible(find.byKey(line));
-    await tester.longPress(find.byKey(line));
-    await settle(tester);
+    await act(tester, key(item('stretch')), 'Move');
     await step(tester, 6);
     await tap(tester, find.text('From now on'));
     expect(await revisions(tester, 'stretch'), hasLength(2));
@@ -719,6 +726,183 @@ void main() {
     await tap(tester, back);
     expect(find.byType(DayScreen), findsNothing);
     expect(find.byType(NowScreen), findsOneWidget);
+  });
+
+  group('a line\'s actions (C1, I3, I6)', () {
+    testNow('a tap opens them in place: Done logs it; Undo takes it back '
+        'as an undo event, nothing deleted', (tester) async {
+      await openDay(tester, at(12, 0));
+      final vit = key(item('vitamin_d'));
+      expect(inLine(vit, find.text('Edit')), findsNothing);
+      await act(tester, vit, 'Done');
+      final done = await last(tester);
+      expect(
+        (done.kind, done.ref, done.occurrenceKey),
+        (EventKind.done, item('vitamin_d'), vit),
+      );
+      expect(tick(vit), findsOneWidget);
+      // Answered: no second log, and no move for an intake.
+      expect(inLine(vit, find.text('Done')), findsNothing);
+      expect(inLine(vit, find.text('Move')), findsNothing);
+      final before = (await logged(tester)).length;
+      await act(tester, vit, 'Undo');
+      final undo = await last(tester);
+      expect(undo.kind, EventKind.undo);
+      expect(undo.payload, {'eventId': done.id});
+      expect(await logged(tester), hasLength(before + 1));
+      expect(tick(vit), findsNothing);
+      expect(inLine(vit, find.text('Done')), findsOneWidget);
+      // Tapped again, the line closes.
+      await tester.ensureVisible(inLine(vit, find.byType(Tap)).first);
+      await tap(tester, inLine(vit, find.byType(Tap)).first);
+      expect(inLine(vit, find.text('Edit')), findsNothing);
+    });
+
+    testNow('a dose has its three answers; Skipped reads plainly, with no '
+        'tick, and Undo opens it again', (tester) async {
+      await openDay(tester, at(12, 0));
+      final dose = key(item('metformin'));
+      await act(tester, dose, 'Skipped');
+      final e = await last(tester);
+      expect((e.kind, e.occurrenceKey), (EventKind.doseSkipped, dose));
+      expect(inLine(dose, find.text('Taken')), findsNothing);
+      expect(inLine(dose, find.text('Skipped')), findsOneWidget); // the word
+      expect(tick(dose), findsNothing);
+      expect(words(tester).where(badCopy), isEmpty);
+      await act(tester, dose, 'Undo');
+      expect(inLine(dose, find.text('Taken')), findsOneWidget);
+      expect(inLine(dose, find.text('Not sure')), findsOneWidget);
+    });
+
+    testNow('done by the counted-day rule, as on Now: a credited habit\'s '
+        'other timing is ticked, moves no more, and can still be logged', (
+      tester,
+    ) async {
+      final tasbih = makeItem('tasbih', 'Tasbih', ItemKind.habit, const [
+        AfterEventTiming(PrayerStartAnchor(PrayerId.fajr)),
+        AfterEventTiming(PrayerStartAnchor(PrayerId.asr)),
+      ]).copyWith(amountType: AmountType.count, unit: 'times', target: 33);
+      await openDay(
+        tester,
+        at(12, 0),
+        items: [...fixture(), tasbih],
+        events: [
+          ...seed(),
+          ev(
+            at(5, 30),
+            item('tasbih'),
+            EventKind.done,
+            key: key(item('tasbih')),
+            amount: 33,
+          ),
+        ],
+      );
+      final asr = key(item('tasbih'), 1);
+      expect(tick(asr), findsOneWidget);
+      await act(tester, asr, 'Done');
+      expect(inLine(asr, find.text('Move')), findsNothing);
+      expect((await last(tester)).occurrenceKey, asr);
+    });
+
+    testNow('Edit opens the item\'s editor; its Stop asks once, then stops '
+        'it from today: the line goes, the past stays', (tester) async {
+      await openDay(tester, at(12, 0));
+      final evening = key(item('metformin'), 1);
+      await act(tester, evening, 'Edit');
+      expect(find.byType(ItemEditor), findsOneWidget);
+      expect(find.text('Metformin'), findsWidgets);
+      final events = (await logged(tester)).length;
+      await tap(tester, find.byKey(stopKey));
+      expect(
+        find.text(
+          'Stop it from today? The days before stay as they '
+          'are.',
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Keep it'));
+      expect(find.byKey(stopConfirmKey), findsNothing);
+      expect(await revisions(tester, 'metformin'), hasLength(1));
+      await tap(tester, find.byKey(stopKey));
+      await tap(tester, find.byKey(stopConfirmKey));
+      expect(find.byType(ItemEditor), findsNothing);
+      expect(find.byType(DayScreen), findsOneWidget);
+      final revs = await revisions(tester, 'metformin');
+      expect(revs, hasLength(2));
+      expect((revs.last.effectiveFrom, revs.last.item.archived), (day, true));
+      expect(find.byKey(lineKey(evening)), findsNothing);
+      expect(await logged(tester), hasLength(events));
+      // Yesterday it is still there.
+      await tap(tester, find.text('Previous day'));
+      expect(
+        find.byKey(lineKey(key(item('metformin'), 1, day.addDays(-1)))),
+        findsOneWidget,
+      );
+    });
+
+    testNow('a commitment\'s piece opens its editor, where it can be '
+        'stopped from today', (tester) async {
+      await openDay(tester, at(12, 0));
+      final piece = workPieces(tester).first;
+      expect(inLine(piece, find.text('Done')), findsNothing);
+      await act(tester, piece, 'Edit');
+      expect(find.byType(AxiomEditor), findsOneWidget);
+      await tester.ensureVisible(find.byKey(stopKey));
+      await tap(tester, find.byKey(stopKey));
+      await tester.ensureVisible(find.byKey(stopConfirmKey));
+      await tap(tester, find.byKey(stopConfirmKey));
+      expect(find.byType(DayScreen), findsOneWidget);
+      expect((await revisions(tester, 'work')).last.item.archived, isTrue);
+      expect(find.byKey(lineKey(piece)), findsNothing);
+    });
+
+    testNow("a row of Today's list opens Edit and Undo too", (tester) async {
+      await openDay(
+        tester,
+        at(12, 0),
+        events: [
+          ...seed(),
+          ev(
+            at(9, 0),
+            item('creatine'),
+            EventKind.done,
+            key: key(item('creatine')),
+          ),
+        ],
+      );
+      final creatine = key(item('creatine'));
+      await act(tester, creatine, 'Undo');
+      expect((await last(tester)).kind, EventKind.undo);
+      expect(inLine(creatine, find.text('Done')), findsOneWidget);
+      expect(inLine(creatine, find.text('Edit')), findsOneWidget);
+    });
+
+    testNow('a done line tells screen readers it is done (I7)', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openDay(
+        tester,
+        at(12, 0),
+        events: [
+          ...seed(),
+          ev(
+            at(9, 0),
+            item('vitamin_d'),
+            EventKind.done,
+            key: key(item('vitamin_d')),
+          ),
+        ],
+      );
+      Finder row(Object id) => inLine(id, find.byType(Tap)).first;
+      expect(
+        tester.getSemantics(row(key(item('vitamin_d')))),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      expect(
+        tester.getSemantics(row(key(item('quran')))),
+        isSemantics(hasCheckedState: true, isChecked: false),
+      );
+      handle.dispose();
+    });
   });
 
   testNow('the menu\'s "Whole day" opens the day view', (tester) async {
