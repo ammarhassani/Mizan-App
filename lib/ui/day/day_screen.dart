@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../axioms/axiom_list.dart' show showAxiomEditor;
 import '../editor/item_editor.dart' show showItemEditor;
 import '../now/cards/item_cards.dart' show rowMark, tickRow;
+import '../settings/data_screen.dart' show filePortsProvider;
 import '../wall.dart';
 import 'plan.dart';
 
@@ -104,6 +105,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
       }(),
       (AsyncError(), _) || (_, AsyncError()) => RecoveryScreen(
         exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
+        share: ref.read(filePortsProvider).share,
         retry: () => ref.invalidate(dayContextLoaderProvider),
       ),
       _ => const WallScreen(children: []),

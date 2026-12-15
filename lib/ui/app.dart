@@ -16,6 +16,7 @@ import '../services/backup_service.dart';
 import 'now/now_screen.dart';
 import 'onboarding/onboarding_flow.dart';
 import 'review/muhasabah_screen.dart';
+import 'settings/data_screen.dart' show filePortsProvider;
 import 'wall.dart';
 
 export 'wall.dart';
@@ -81,6 +82,7 @@ Future<MizanServices?> launch(
         home: RecoveryScreen(
           exportRaw: export,
           asFile: s == null,
+          share: s?.container.read(filePortsProvider).share,
           retry: () {
             s?.dispose();
             unawaited(
@@ -151,6 +153,7 @@ class HomeGate extends ConsumerWidget {
         // Unreadable even after the retries: never a bare wall.
         AsyncError() => RecoveryScreen(
           exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
+          share: ref.read(filePortsProvider).share,
           retry: () => ref.invalidate(onboardingDoneProvider),
         ),
         AsyncData(value: false) => const OnboardingFlow(),

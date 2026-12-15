@@ -13,6 +13,7 @@ import '../../design/route.dart';
 import '../../design/tokens.dart';
 import '../day/day_screen.dart';
 import '../editor/item_editor.dart';
+import '../settings/data_screen.dart' show filePortsProvider;
 import '../wall.dart';
 import '../menu_screen.dart';
 import 'cards/card_input.dart';
@@ -193,6 +194,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
       // wall.
       (AsyncError(), _) || (_, AsyncError()) => RecoveryScreen(
         exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
+        share: ref.read(filePortsProvider).share,
         retry: () => ref
           ..invalidate(contentProvider)
           ..invalidate(nowViewProvider),

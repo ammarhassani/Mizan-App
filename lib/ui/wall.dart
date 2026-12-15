@@ -6,6 +6,7 @@ import '../app/l10n_ext.dart';
 import '../design/clay/slab.dart';
 import '../design/look.dart';
 import '../design/tokens.dart';
+import 'settings/data_screen.dart' show PluginFilePorts;
 
 /// A screen: the plaster wall inside the safe area, scrolling when the words
 /// outgrow it, with the back mark on any screen pushed over another.
@@ -75,14 +76,20 @@ class BackMark extends StatelessWidget {
 }
 
 /// Shown when the app cannot start or its data cannot be read. Nothing is
-/// deleted here: it offers a raw export of every row, then another try.
+/// deleted here: it offers a raw export of every row, handed to the share
+/// sheet (the app's own folder is out of the user's reach), then another
+/// try.
 class RecoveryScreen extends StatefulWidget {
   const RecoveryScreen({
     super.key,
     required this.exportRaw,
     required this.retry,
     this.asFile = false,
+    this.share,
   });
+
+  /// Offers the exported file to the user; null, the phone's share sheet.
+  final Future<void> Function(File)? share;
 
   /// Writes the raw data to a file. Null when there is nothing on disk to
   /// export.
@@ -101,16 +108,24 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
   var _failed = false;
 
   Future<void> _export() async {
+    final File f;
     try {
-      final f = await widget.exportRaw!();
-      if (!mounted) return;
-      setState(() {
-        _path = f.path;
-        _failed = false;
-      });
+      f = await widget.exportRaw!();
     } catch (e) {
       debugPrint('Mizan raw export failed: $e');
       if (mounted) setState(() => _failed = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _path = f.path;
+      _failed = false;
+    });
+    try {
+      await (widget.share ?? const PluginFilePorts().share)(f);
+    } catch (e) {
+      // The path stays on screen if the sheet cannot open.
+      debugPrint('Mizan: sharing the raw export failed: $e');
     }
   }
 

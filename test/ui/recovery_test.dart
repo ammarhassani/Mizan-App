@@ -13,10 +13,12 @@ import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/onboarding/onboarding_flow.dart';
+import 'package:mizan/ui/settings/data_screen.dart' show filePortsProvider;
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../fakes.dart';
+import 'settings/data_screen_test.dart' show FakePorts;
 
 class _Zone extends DeviceTimeZone {
   @override
@@ -27,7 +29,9 @@ void main() {
   late Directory dir;
   late File file;
   late Directory exports;
+  late FakePorts ports;
   setUp(() {
+    ports = FakePorts();
     initEngineTimeZones();
     dir = Directory.systemTemp.createTempSync('mizan_recovery');
     file = File('${dir.path}/mizan.sqlite');
@@ -42,6 +46,7 @@ void main() {
     ),
     notificationPlatformProvider.overrideWithValue(FakePlatform()),
     deviceTimeZoneProvider.overrideWith(_Zone.new),
+    filePortsProvider.overrideWithValue(ports),
   ];
 
   /// Real time passes and frames pump until [done]: the database answers
@@ -64,7 +69,9 @@ void main() {
   }
 
   testWidgets('a corrupt event row: launch shows the recovery screen, whose '
-      'Export raw data writes every row, the corrupt one too', (tester) async {
+      'Export raw data writes every row, the corrupt one too, and shares it', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       final db = MizanDatabase(NativeDatabase(file));
       await db.customStatement(
@@ -93,6 +100,8 @@ void main() {
       await tester.tap(find.text('Export raw data'));
       await until(tester, () => find.text(raw.path).evaluate().isNotEmpty);
       expect(find.text('Exported to:'), findsOneWidget);
+      // Out of the app's private folder: to the share sheet.
+      expect([for (final f in ports.shared) f.path], [raw.path]);
       final json = jsonDecode(raw.readAsStringSync()) as Map<String, dynamic>;
       expect(
         json.keys,
