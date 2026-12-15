@@ -29,16 +29,19 @@ ValueKey<String> hasTimeKey(bool yes) => ValueKey('hasTime-$yes');
 /// The editor for an intake, a habit or a task (spec §6.1–§6.7, §6.12), a
 /// screen of its own: a new item of [kind] (asked first when null), or the
 /// item [itemId] as it stands. Completes with the saved item's id, or null
-/// when left unsaved.
+/// when left unsaved. Without [askAlerts] (onboarding: no permission wall)
+/// saving never asks for notifications; whoever opened it asks later.
 Future<String?> showItemEditor(
   BuildContext context, {
   ItemKind? kind,
   String? itemId,
+  bool askAlerts = true,
 }) => Navigator.push<String>(
   context,
   ClayRoute<String>(
     context,
-    builder: (_) => ItemEditor(kind: kind, itemId: itemId),
+    builder: (_) =>
+        ItemEditor(kind: kind, itemId: itemId, askAlerts: askAlerts),
   ),
 );
 
@@ -388,9 +391,10 @@ enum _Step { kind, name, hasTime, timing, repeat, fields }
 /// the timing, the repeat, then the kind's own fields and Save. The back
 /// mark goes a step back.
 class ItemEditor extends ConsumerStatefulWidget {
-  const ItemEditor({super.key, this.kind, this.itemId});
+  const ItemEditor({super.key, this.kind, this.itemId, this.askAlerts = true});
   final ItemKind? kind;
   final String? itemId;
+  final bool askAlerts;
 
   @override
   ConsumerState<ItemEditor> createState() => _ItemEditorState();
@@ -436,7 +440,9 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     _busy = true;
     // Asked on first need only: no item needed it before this one.
     final ask =
-        needsAlerts(item) && !s.items.values.any((h) => needsAlerts(h.latest));
+        widget.askAlerts &&
+        needsAlerts(item) &&
+        !s.items.values.any((h) => needsAlerts(h.latest));
     final repo = ref.read(itemRepositoryProvider);
     try {
       if (s.items[item.id] case final h?) {

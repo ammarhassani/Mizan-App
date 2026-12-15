@@ -12,6 +12,7 @@ import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/ui/app.dart';
+import 'package:mizan/ui/onboarding/onboarding_flow.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -145,7 +146,10 @@ void main() {
     await tester.tap(find.text('Try again'));
     await until(tester, () => shown.length > 1);
     await tester.pumpWidget(shown.last);
-    await until(tester, () => find.byType(ComingSoon).evaluate().isNotEmpty);
+    await until(
+      tester,
+      () => find.byType(OnboardingFlow).evaluate().isNotEmpty,
+    );
     expect(find.byType(MizanApp), findsOneWidget);
     expect(find.byType(RecoveryScreen), findsNothing);
     final c = ProviderScope.containerOf(tester.element(find.byType(MizanApp)));

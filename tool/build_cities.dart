@@ -1,4 +1,5 @@
-// Dev tool, run once on the build machine; the output CSV is committed:
+// Dev tool, run once on the build machine, then tool/cities_arabic.dart (it
+// adds the Arabic names); the output CSV is committed:
 //   dart run tool/build_cities.dart
 // City data © GeoNames, CC BY 4.0 (https://www.geonames.org).
 import 'dart:convert';

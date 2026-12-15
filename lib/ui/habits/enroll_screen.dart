@@ -41,6 +41,7 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
     PresetPack pack,
     DayContext ctx,
     Map<String, PathEnrollment> enrolled,
+    Set<PrayerId> kept,
   ) {
     _existing = ctx.items.values
         .where(
@@ -61,6 +62,16 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
             lang: Localizations.localeOf(context).languageCode,
           )
         : (EditorDraft.of(_existing!.latest)..presetId = p.id);
+    // A new habit never starts after a prayer the user does not keep.
+    if (_existing == null &&
+        d.timings.any(
+          (t) => t is AfterEventTiming && _unkept(t.anchor, kept),
+        )) {
+      d
+        ..timed = false
+        ..timings = []
+        ..period = AnytimePeriod.day;
+    }
     return d..setFloor(pack, _floor);
   }
 
@@ -118,7 +129,7 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
       return WallScreen(children: [title]);
     }
     final ctx = view.ctx, pack = content.presets;
-    final d = _draft ??= _start(p, pack, ctx, enrolled);
+    final d = _draft ??= _start(p, pack, ctx, enrolled, kept);
     final item = buildItem(d);
 
     Widget label(String v) => look.text(v, t.secondary, color: look.muted);
@@ -152,12 +163,14 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
       }
     }
 
-    // After a prayer the user keeps, the path's own suggestion, or any time.
+    // After a prayer the user keeps, the path's own suggestion unless it is
+    // a prayer they do not keep (spec §6.7), or any time.
     final anchors = <AnchorRef?>[
       for (final x in PrayerId.values)
         if (kept.contains(x)) PrayerStartAnchor(x),
     ];
-    if (p.suggestedAnchor case final a? when !anchors.contains(a)) {
+    if (p.suggestedAnchor case final a?
+        when !anchors.contains(a) && !_unkept(a, kept)) {
       anchors.add(a);
     }
     anchors.add(null);
@@ -240,3 +253,10 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> {
     );
   }
 }
+
+/// [a] is a prayer's start or end, and the user does not keep that prayer.
+bool _unkept(AnchorRef a, Set<PrayerId> kept) => switch (a) {
+  PrayerStartAnchor(:final prayer) ||
+  PrayerEndAnchor(:final prayer) => !kept.contains(prayer),
+  _ => false,
+};

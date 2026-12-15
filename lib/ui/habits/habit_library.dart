@@ -30,38 +30,38 @@ class HabitLibrary extends ConsumerStatefulWidget {
   ConsumerState<HabitLibrary> createState() => _HabitLibraryState();
 }
 
+/// "Your own habit": the editor, then the new habit on the path it was made
+/// from, or on a path generated for it.
+Future<void> addOwnHabit(BuildContext context, WidgetRef ref) async {
+  final id = await showItemEditor(context, kind: ItemKind.habit);
+  if (id == null || !context.mounted) return;
+  try {
+    final content = await ref.read(contentProvider.future);
+    final i = (await ref.read(itemRepositoryProvider).loadAll())[id]?.latest;
+    if (i == null || i.kind != ItemKind.habit) return;
+    final def = content.paths[i.details['pathId']];
+    await ref
+        .read(enrollmentRepositoryProvider)
+        .enroll(
+          PathEnrollment(
+            itemId: id,
+            pathId: def?.id ?? kCustomPath,
+            contentVersion: def?.version ?? 1,
+            floor: def == null
+                ? customFloor(i)
+                : EditorDraft.of(i, presets: content.presets).floor ??
+                      def.floors.first,
+            startedOn: i.startDate,
+          ),
+        );
+  } catch (e) {
+    debugPrint('Mizan: putting $id on a path failed: $e');
+  }
+}
+
 class _HabitLibraryState extends ConsumerState<HabitLibrary> {
   void _go(Widget screen) =>
       Navigator.push(context, ClayRoute<void>(context, builder: (_) => screen));
-
-  /// The editor, then the new habit on the path it was made from, or on a
-  /// path generated for it.
-  Future<void> _own() async {
-    final id = await showItemEditor(context, kind: ItemKind.habit);
-    if (id == null || !mounted) return;
-    try {
-      final content = await ref.read(contentProvider.future);
-      final i = (await ref.read(itemRepositoryProvider).loadAll())[id]?.latest;
-      if (i == null || i.kind != ItemKind.habit) return;
-      final def = content.paths[i.details['pathId']];
-      await ref
-          .read(enrollmentRepositoryProvider)
-          .enroll(
-            PathEnrollment(
-              itemId: id,
-              pathId: def?.id ?? kCustomPath,
-              contentVersion: def?.version ?? 1,
-              floor: def == null
-                  ? customFloor(i)
-                  : EditorDraft.of(i, presets: content.presets).floor ??
-                        def.floors.first,
-              startedOn: i.startDate,
-            ),
-          );
-    } catch (e) {
-      debugPrint('Mizan: putting $id on a path failed: $e');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +118,12 @@ class _HabitLibraryState extends ConsumerState<HabitLibrary> {
         section(l.classLife),
         ...paths(HabitClass.life),
         look.gap(5),
-        look.row(Glyph.plus, l.ownHabit, _own, key: ownHabitKey),
+        look.row(
+          Glyph.plus,
+          l.ownHabit,
+          () => addOwnHabit(context, ref),
+          key: ownHabitKey,
+        ),
       ],
     );
   }

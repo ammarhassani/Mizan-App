@@ -13,6 +13,7 @@ import '../design/tokens.dart';
 import '../l10n/app_localizations.dart';
 import '../services/backup_service.dart';
 import 'now/now_screen.dart';
+import 'onboarding/onboarding_flow.dart';
 import 'wall.dart';
 
 export 'wall.dart';
@@ -150,8 +151,7 @@ class HomeGate extends ConsumerWidget {
           exportRaw: () => ref.read(backupServiceProvider).exportRawRows(),
           retry: () => ref.invalidate(onboardingDoneProvider),
         ),
-        // ponytail: Task 12 puts OnboardingFlow here.
-        AsyncData(value: false) => const ComingSoon(),
+        AsyncData(value: false) => const OnboardingFlow(),
         AsyncData(value: true) => const NowScreen(),
         _ => const WallScreen(children: []), // settings still loading
       };

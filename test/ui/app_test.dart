@@ -17,6 +17,7 @@ import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/state/state_screen.dart';
 import 'package:mizan/ui/tasks/task_list_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan/ui/onboarding/onboarding_flow.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 const _en = [
@@ -100,12 +101,12 @@ void main() {
   ) async {
     await tester.runAsync(() => settings.saveLanguageCode('en'));
     await pumpApp(tester);
-    expect(find.text('Coming in this build'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget); // onboarding
     expect(Directionality.of(home(tester)), TextDirection.ltr);
 
     await write(tester, () => settings.saveLanguageCode('ar'));
-    expect(find.text('قريبًا في هذا الإصدار'), findsOneWidget);
-    expect(find.text('Coming in this build'), findsNothing);
+    expect(find.text('اللغة'), findsOneWidget);
+    expect(find.text('Language'), findsNothing);
     expect(Directionality.of(home(tester)), TextDirection.rtl);
   });
 
@@ -160,6 +161,7 @@ void main() {
       await settings.saveLocation(riyadh);
     });
     await pumpApp(tester);
+    expect(find.byType(OnboardingFlow), findsOneWidget);
     expect(find.byType(NowScreen), findsNothing);
 
     await write(tester, settings.setOnboardingDone);

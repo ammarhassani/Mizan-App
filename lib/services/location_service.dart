@@ -13,7 +13,42 @@ class City {
   final double lat;
   final double lng;
   final String tzName;
-  const City(this.name, this.countryCode, this.lat, this.lng, this.tzName);
+
+  /// GeoNames' Arabic name (isolanguage=ar), when it has one.
+  final String? arabicName;
+  const City(
+    this.name,
+    this.countryCode,
+    this.lat,
+    this.lng,
+    this.tzName, [
+    this.arabicName,
+  ]);
+}
+
+/// What asking the phone for its location came to.
+sealed class LocationResult {
+  const LocationResult();
+}
+
+final class Located extends LocationResult {
+  const Located(this.location);
+  final GeoLocation location;
+}
+
+/// Refused this time; asking again may still show the prompt.
+final class Denied extends LocationResult {
+  const Denied();
+}
+
+/// Refused for good: only the phone's settings can allow it now.
+final class DeniedForever extends LocationResult {
+  const DeniedForever();
+}
+
+/// Allowed, but no fix: location off, a timeout or an error.
+final class Unavailable extends LocationResult {
+  const Unavailable();
 }
 
 enum GeoPermission { denied, deniedForever, granted }
@@ -30,6 +65,8 @@ abstract class GeoPositionSource {
 
   /// Low accuracy, 10 s timeout; throws on failure.
   Future<GeoPoint> getCurrentPosition();
+
+  Future<bool> openAppSettings();
 }
 
 class GeolocatorSource implements GeoPositionSource {
@@ -58,14 +95,34 @@ class GeolocatorSource implements GeoPositionSource {
     );
     return GeoPoint(p.latitude, p.longitude);
   }
+
+  @override
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
 }
+
+/// Arabic as typed, folded for search: harakat and tatweel dropped, alef
+/// and hamza forms to their bare letter, taa marbuta to haa, alef maqsura
+/// to yaa. Latin passes through.
+String foldArabic(String s) => s
+    .replaceAll(RegExp('[\u064B-\u0652\u0670\u0640]'), '')
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll('ؤ', 'و')
+    .replaceAll('ئ', 'ي')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه');
 
 class _Row {
   final City city;
   final int population;
   final String key; // lowercased name
   final String asciiKey; // lowercased ASCII name
-  _Row(this.city, this.population, this.key, this.asciiKey);
+  final String arKey; // folded Arabic name, or empty
+  _Row(this.city, this.population, this.key, this.asciiKey, this.arKey);
+
+  bool startsWith(String q) =>
+      key.startsWith(q) || asciiKey.startsWith(q) || arKey.startsWith(q);
+  bool contains(String q) =>
+      key.contains(q) || asciiKey.contains(q) || arKey.contains(q);
 }
 
 class LocationService {
@@ -87,17 +144,22 @@ class LocationService {
       suggestedMethod(countryCode);
 
   /// Asks for when-in-use permission (first need), then reads one position.
-  /// Null on denial, timeout or any error.
-  Future<GeoLocation?> fromDevice() async {
+  Future<LocationResult> fromDevice() async {
     try {
       var p = await _source.checkPermission();
       if (p == GeoPermission.denied) p = await _source.requestPermission();
-      if (p != GeoPermission.granted) return null;
-      return await _read();
+      return switch (p) {
+        GeoPermission.denied => const Denied(),
+        GeoPermission.deniedForever => const DeniedForever(),
+        GeoPermission.granted => Located(await _read()),
+      };
     } catch (_) {
-      return null;
+      return const Unavailable();
     }
   }
+
+  /// The phone's settings for this app: where a refusal for good is undone.
+  Future<void> openSettings() => _source.openAppSettings();
 
   Future<GeoLocation> _read() async {
     final pos = await _source.getCurrentPosition();
@@ -143,12 +205,14 @@ class LocationService {
     for (final line in lines.skip(1)) {
       final f = line.trim().split(',');
       if (f.length < 6) continue;
+      final ar = f.length > 7 && f[7].isNotEmpty ? f[7] : null;
       final city = City(
         f[0],
         f[1],
         double.parse(f[2]),
         double.parse(f[3]),
         f[4],
+        ar,
       );
       final ascii = f.length > 6 && f[6].isNotEmpty ? f[6] : f[0];
       rows.add(
@@ -157,6 +221,7 @@ class LocationService {
           int.tryParse(f[5]) ?? 0,
           f[0].toLowerCase(),
           ascii.toLowerCase(),
+          ar == null ? '' : foldArabic(ar),
         ),
       );
     }
@@ -164,14 +229,16 @@ class LocationService {
   }
 
   /// Prefix matches first, then substring; each by population, then name.
+  /// Latin matches the name or its ASCII form; Arabic, the folded Arabic
+  /// name ([foldArabic]).
   Future<List<City>> search(String query, {int limit = 20}) async {
-    final q = query.trim().toLowerCase();
+    final q = foldArabic(query.trim().toLowerCase());
     if (q.isEmpty) return [];
     final prefix = <_Row>[], contains = <_Row>[];
     for (final r in await _load()) {
-      if (r.key.startsWith(q) || r.asciiKey.startsWith(q)) {
+      if (r.startsWith(q)) {
         prefix.add(r);
-      } else if (r.key.contains(q) || r.asciiKey.contains(q)) {
+      } else if (r.contains(q)) {
         contains.add(r);
       }
     }
@@ -182,6 +249,19 @@ class LocationService {
       ...prefix..sort(order),
       ...contains..sort(order),
     ]).take(limit).map((r) => r.city).toList();
+  }
+
+  /// The city in the file closest to [at]: its country suggests the prayer
+  /// time method for a location read from the phone.
+  // ponytail: a linear scan of ~34k rows, once per GPS fix.
+  Future<City?> nearest(GeoLocation at) async {
+    City? best;
+    var d = double.infinity;
+    for (final r in await _load()) {
+      final k = _km(at.lat, at.lng, r.city.lat, r.city.lng);
+      if (k < d) (best, d) = (r.city, k);
+    }
+    return best;
   }
 
   static double _km(double lat1, double lng1, double lat2, double lng2) {

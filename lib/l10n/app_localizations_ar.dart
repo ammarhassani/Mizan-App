@@ -1613,4 +1613,123 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stateFromTomorrow => 'من الغد';
+
+  @override
+  String get onboardingLanguageTitle => 'اللغة';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get onboardingLocationTitle => 'أين أنت؟';
+
+  @override
+  String get onboardingLocationHint => 'تُحسب مواقيت الصلاة لهذا المكان.';
+
+  @override
+  String get useMyLocation => 'استخدم موقعي';
+
+  @override
+  String get locating => 'جارٍ تحديد موقعك…';
+
+  @override
+  String get locationFound => 'يُستخدم موقع هذا الهاتف.';
+
+  @override
+  String get locationDenied =>
+      'الموقع غير مسموح لميزان. ابحث عن مدينتك بدلًا من ذلك.';
+
+  @override
+  String get locationUnavailable =>
+      'تعذّرت قراءة موقعك. ابحث عن مدينتك بدلًا من ذلك.';
+
+  @override
+  String get openSettings => 'فتح الإعدادات';
+
+  @override
+  String get searchCity => 'ابحث عن مدينتك';
+
+  @override
+  String get noCityFound => 'لا مدينة بهذا الاسم';
+
+  @override
+  String get chooseLocation => 'اختر مدينة أو استخدم موقعك.';
+
+  @override
+  String get onboardingMethodTitle => 'طريقة حساب مواقيت الصلاة';
+
+  @override
+  String get methodSuggested => 'الأولى هي المقترحة لمكانك، ويمكنك تغييرها.';
+
+  @override
+  String get keptPrayersTitle => 'ما الصلوات التي تحافظ عليها بانتظام؟';
+
+  @override
+  String get keptPrayersHint => 'تُقترح العادات الجديدة بعد هذه الصلوات.';
+
+  @override
+  String get commitmentsTitle => 'هل تعمل أو تدرس أو تذهب إلى المدرسة؟';
+
+  @override
+  String get commitmentsHint => 'أضف الأيام والساعات، وسيخطّط ميزان حولها.';
+
+  @override
+  String get skip => 'تخطي';
+
+  @override
+  String get habitsTitle => 'اختر من عادة إلى ثلاث عادات';
+
+  @override
+  String get habitsHint =>
+      'تبدأ كلٌّ منها بأصغر مقدار، ويمكنك إضافة المزيد لاحقًا.';
+
+  @override
+  String get extrasTitle => 'هل تريد إضافة شيء آخر؟';
+
+  @override
+  String get extrasHint =>
+      'يمكنك إضافة الأدوية والمكمّلات والمهام الآن أو لاحقًا.';
+
+  @override
+  String get honestTitle => 'قبل أن تبدأ';
+
+  @override
+  String get honestHabits =>
+      'تحتاج معظم العادات من شهرين إلى خمسة أشهر، وانقطاع يومٍ لن يمحو تقدّمك.';
+
+  @override
+  String get privacyLine => 'كل شيء يبقى على هذا الهاتف.';
+
+  @override
+  String calcMethod(String method) {
+    String _temp0 = intl.Intl.selectLogic(method, {
+      'ummAlQura': 'أم القرى، مكة المكرمة',
+      'muslimWorldLeague': 'رابطة العالم الإسلامي',
+      'egyptian': 'الهيئة المصرية العامة للمساحة',
+      'karachi': 'جامعة العلوم الإسلامية، كراتشي',
+      'northAmerica': 'الجمعية الإسلامية لأمريكا الشمالية',
+      'moonsightingCommittee': 'لجنة رؤية الهلال',
+      'dubai': 'دبي',
+      'gulfRegion': 'منطقة الخليج',
+      'kuwait': 'الكويت',
+      'qatar': 'قطر',
+      'singapore': 'سنغافورة',
+      'indonesian': 'إندونيسيا',
+      'turkiye': 'تركيا (رئاسة الشؤون الدينية)',
+      'tehran': 'معهد الجيوفيزياء، طهران',
+      'jafari': 'الشيعة الإثنا عشرية (معهد ليفا، قم)',
+      'jordan': 'الأردن',
+      'morocco': 'المغرب',
+      'algerian': 'الجزائر',
+      'tunisia': 'تونس',
+      'france': 'فرنسا (UOIF)',
+      'russia': 'روسيا',
+      'portugal': 'البرتغال',
+      'other': 'رابطة العالم الإسلامي',
+    });
+    return '$_temp0';
+  }
 }

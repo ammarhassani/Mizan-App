@@ -1981,6 +1981,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From tomorrow'**
   String get stateFromTomorrow;
+
+  /// Onboarding, page 1: the app's language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get onboardingLanguageTitle;
+
+  /// The Arabic choice, written in Arabic in both languages.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
+
+  /// The English choice, written in English in both languages.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// Onboarding, page 2: the location prayer times are worked out for.
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you?'**
+  String get onboardingLocationTitle;
+
+  /// Onboarding location page: why it is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times are worked out for this place.'**
+  String get onboardingLocationHint;
+
+  /// Onboarding: read the phone's location (asks for location permission, only here).
+  ///
+  /// In en, this message translates to:
+  /// **'Use my location'**
+  String get useMyLocation;
+
+  /// Onboarding: while the phone's location is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get locating;
+
+  /// Onboarding: the phone's location was read and saved; it follows the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Using this phone\'s location.'**
+  String get locationFound;
+
+  /// Onboarding: location permission refused. One line; never blocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off for Mizan. Search for your city instead.'**
+  String get locationDenied;
+
+  /// Onboarding: allowed, but no position (location off, timeout).
+  ///
+  /// In en, this message translates to:
+  /// **'Your location could not be read. Search for your city instead.'**
+  String get locationUnavailable;
+
+  /// Onboarding: location refused for good; opens the phone's settings for the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// Onboarding: the city search field's label. Arabic or Latin names.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for your city'**
+  String get searchCity;
+
+  /// Onboarding: the city search found nothing. Quiet.
+  ///
+  /// In en, this message translates to:
+  /// **'No city by that name'**
+  String get noCityFound;
+
+  /// Onboarding: Next tapped before a place was chosen. Quiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a city or use your location.'**
+  String get chooseLocation;
+
+  /// Onboarding, page 3: the calculation method.
+  ///
+  /// In en, this message translates to:
+  /// **'How prayer times are calculated'**
+  String get onboardingMethodTitle;
+
+  /// Onboarding method page: the suggestion comes first.
+  ///
+  /// In en, this message translates to:
+  /// **'The first is suggested for where you are. You can change it.'**
+  String get methodSuggested;
+
+  /// Onboarding, page 4 (spec 6.16), as written. Only shapes which prayers habits are suggested after; never counted or shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Which prayers do you already pray regularly?'**
+  String get keptPrayersTitle;
+
+  /// Onboarding kept-prayers page: what the answer is for.
+  ///
+  /// In en, this message translates to:
+  /// **'New habits are suggested after these prayers.'**
+  String get keptPrayersHint;
+
+  /// Onboarding, page 5: fixed commitments (skippable).
+  ///
+  /// In en, this message translates to:
+  /// **'Do you work, study or go to school?'**
+  String get commitmentsTitle;
+
+  /// Onboarding commitments page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the days and hours, and Mizan plans around them.'**
+  String get commitmentsHint;
+
+  /// Onboarding: go on without adding anything on this page.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// Onboarding, page 6: 1-3 habits from the library or the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one to three habits'**
+  String get habitsTitle;
+
+  /// Onboarding habits page: the smallest floor is pre-selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Each starts at its smallest size. You can add more later.'**
+  String get habitsHint;
+
+  /// Onboarding, page 7: optional intake and tasks, now or later.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else to add?'**
+  String get extrasTitle;
+
+  /// Onboarding extras page.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine, supplements and tasks can go in now, or later.'**
+  String get extrasHint;
+
+  /// Onboarding, last page: the honest copy and the privacy line.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get honestTitle;
+
+  /// Spec 6.16, as written. Never '21 days', no streak or identity claims.
+  ///
+  /// In en, this message translates to:
+  /// **'Most habits take two to five months; missing a day won\'t undo your progress.'**
+  String get honestHabits;
+
+  /// Spec 6.16: the privacy statement. Nothing leaves the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything stays on this phone.'**
+  String get privacyLine;
+
+  /// A prayer time calculation method, by the engine's CalcMethod name.
+  ///
+  /// In en, this message translates to:
+  /// **'{method, select, ummAlQura{Umm al-Qura, Makkah} muslimWorldLeague{Muslim World League} egyptian{Egyptian General Authority of Survey} karachi{University of Islamic Sciences, Karachi} northAmerica{Islamic Society of North America} moonsightingCommittee{Moonsighting Committee} dubai{Dubai} gulfRegion{Gulf region} kuwait{Kuwait} qatar{Qatar} singapore{Singapore} indonesian{Indonesia} turkiye{Türkiye (Diyanet)} tehran{Institute of Geophysics, Tehran} jafari{Shia Ithna Ashari (Leva Institute, Qum)} jordan{Jordan} morocco{Morocco} algerian{Algeria} tunisia{Tunisia} france{France (UOIF)} russia{Russia} portugal{Portugal} other{Muslim World League}}'**
+  String calcMethod(String method);
 }
 
 class _AppLocalizationsDelegate

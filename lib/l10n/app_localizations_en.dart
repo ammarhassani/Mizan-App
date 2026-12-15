@@ -1472,4 +1472,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stateFromTomorrow => 'From tomorrow';
+
+  @override
+  String get onboardingLanguageTitle => 'Language';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get onboardingLocationTitle => 'Where are you?';
+
+  @override
+  String get onboardingLocationHint =>
+      'Prayer times are worked out for this place.';
+
+  @override
+  String get useMyLocation => 'Use my location';
+
+  @override
+  String get locating => 'Finding your location…';
+
+  @override
+  String get locationFound => 'Using this phone\'s location.';
+
+  @override
+  String get locationDenied =>
+      'Location is off for Mizan. Search for your city instead.';
+
+  @override
+  String get locationUnavailable =>
+      'Your location could not be read. Search for your city instead.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get searchCity => 'Search for your city';
+
+  @override
+  String get noCityFound => 'No city by that name';
+
+  @override
+  String get chooseLocation => 'Choose a city or use your location.';
+
+  @override
+  String get onboardingMethodTitle => 'How prayer times are calculated';
+
+  @override
+  String get methodSuggested =>
+      'The first is suggested for where you are. You can change it.';
+
+  @override
+  String get keptPrayersTitle => 'Which prayers do you already pray regularly?';
+
+  @override
+  String get keptPrayersHint => 'New habits are suggested after these prayers.';
+
+  @override
+  String get commitmentsTitle => 'Do you work, study or go to school?';
+
+  @override
+  String get commitmentsHint =>
+      'Add the days and hours, and Mizan plans around them.';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get habitsTitle => 'Pick one to three habits';
+
+  @override
+  String get habitsHint =>
+      'Each starts at its smallest size. You can add more later.';
+
+  @override
+  String get extrasTitle => 'Anything else to add?';
+
+  @override
+  String get extrasHint =>
+      'Medicine, supplements and tasks can go in now, or later.';
+
+  @override
+  String get honestTitle => 'Before you start';
+
+  @override
+  String get honestHabits =>
+      'Most habits take two to five months; missing a day won\'t undo your progress.';
+
+  @override
+  String get privacyLine => 'Everything stays on this phone.';
+
+  @override
+  String calcMethod(String method) {
+    String _temp0 = intl.Intl.selectLogic(method, {
+      'ummAlQura': 'Umm al-Qura, Makkah',
+      'muslimWorldLeague': 'Muslim World League',
+      'egyptian': 'Egyptian General Authority of Survey',
+      'karachi': 'University of Islamic Sciences, Karachi',
+      'northAmerica': 'Islamic Society of North America',
+      'moonsightingCommittee': 'Moonsighting Committee',
+      'dubai': 'Dubai',
+      'gulfRegion': 'Gulf region',
+      'kuwait': 'Kuwait',
+      'qatar': 'Qatar',
+      'singapore': 'Singapore',
+      'indonesian': 'Indonesia',
+      'turkiye': 'Türkiye (Diyanet)',
+      'tehran': 'Institute of Geophysics, Tehran',
+      'jafari': 'Shia Ithna Ashari (Leva Institute, Qum)',
+      'jordan': 'Jordan',
+      'morocco': 'Morocco',
+      'algerian': 'Algeria',
+      'tunisia': 'Tunisia',
+      'france': 'France (UOIF)',
+      'russia': 'Russia',
+      'portugal': 'Portugal',
+      'other': 'Muslim World League',
+    });
+    return '$_temp0';
+  }
 }

@@ -1,0 +1,2 @@
+/* The location-permission purpose (Info.plist), in Arabic. */
+"NSLocationWhenInUseUsageDescription" = "يستخدم ميزان موقعك على هذا الهاتف فقط لحساب مواقيت الصلاة، ولا يُرسَل إلى أي مكان.";
