@@ -67,7 +67,7 @@ class CardInput {
     String clock(ClockRef c) =>
         context.hm(DateTime(2000, 1, 1, c.hour, c.minute));
     final when = switch (timing) {
-      AfterEventTiming(:final anchor) => context.afterAnchor(anchor, ctx.items),
+      AfterEventTiming(:final anchor) => context.afterOn(anchor, ctx),
       WindowTiming(start: final ClockRef a, end: final ClockRef b) =>
         l.timeSpan(clock(a), clock(b)),
       FixedTiming(at: final ClockRef a) => clock(a),

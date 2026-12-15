@@ -139,6 +139,32 @@ Map<String, PathEnrollment> stretchOnPath({
 void main() {
   setUpAll(loadContentAndFonts);
 
+  testWidgets('the if-then plan words its anchor as the shared helper does: '
+      '"After sunrise", not "After Sunrise"', (tester) async {
+    late String plan;
+    await tester.pumpWidget(
+      Localizations(
+        locale: const Locale('en'),
+        delegates: AppLocalizations.localizationsDelegates,
+        child: Builder(
+          builder: (context) {
+            plan = planWords(
+              context,
+              content.paths['duha']!,
+              makeItem('duha', 'Duha', ItemKind.habit, const [
+                AfterEventTiming(SunriseAnchor()),
+              ]),
+              2,
+              const {},
+            );
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(plan, startsWith('After sunrise, '));
+  });
+
   group('pure', () {
     test('a floor change keeps the preset and applies its repeat', () {
       final gym = content.presets

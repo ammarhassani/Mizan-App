@@ -51,6 +51,24 @@ bool sunk(WidgetTester tester, Key k) =>
 Future<void> openState(WidgetTester tester) =>
     open(tester, const StateScreen());
 
+/// Fails on any prayer's name, in either language, among the words on
+/// screen (or [within]).
+void scanPrayerNames(WidgetTester tester, String where, {Finder? within}) {
+  const names = [
+    'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', "Jumu'ah", //
+    'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء', 'الجمعة',
+  ];
+  final texts = within == null
+      ? find.byType(Text)
+      : find.descendant(of: within, matching: find.byType(Text));
+  for (final t in tester.widgetList<Text>(texts)) {
+    final w = t.data ?? t.textSpan?.toPlainText() ?? '';
+    for (final n in names) {
+      expect(w.contains(n), isFalse, reason: '$where: $w');
+    }
+  }
+}
+
 /// Every word on screen (onstage).
 List<String> words(WidgetTester tester) => [
   for (final t in tester.widgetList<Text>(find.byType(Text)))
@@ -719,17 +737,7 @@ void main() {
 
       testState("while Excused, Now's lines and end card name no prayer, "
           'only its time ($lang)', (tester) async {
-        const names = [
-          'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', "Jumu'ah", //
-          'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء', 'الجمعة',
-        ];
-        void scan(String where) {
-          for (final w in words(tester)) {
-            for (final n in names) {
-              expect(w.contains(n), isFalse, reason: '$where: $w');
-            }
-          }
-        }
+        void scan(String where) => scanPrayerNames(tester, where);
 
         await pump(
           tester,
@@ -758,6 +766,50 @@ void main() {
           findsOneWidget,
         );
         scan('end');
+      });
+
+      testState('while Excused, an item after a prayer gives its time, on '
+          "Now's cards and Then line and in the muhasabah's small step, "
+          'never its name ($lang)', (tester) async {
+        void scan(String where, [Finder? within]) =>
+            scanPrayerNames(tester, where, within: within);
+        Item after(String id, String name, AnchorRef a, [TimeRef? until]) =>
+            makeItem(id, name, ItemKind.habit, [
+              AfterEventTiming(a, deadline: until),
+            ]);
+        await pump(
+          tester,
+          at(15, 0),
+          items: [
+            after(
+              'wird',
+              'Wird',
+              const PrayerEndAnchor(PrayerId.fajr),
+              const ClockRef(16, 0),
+            ),
+            after('tasbih', 'Tasbih', const PrayerStartAnchor(PrayerId.asr)),
+            after('adhkar', 'Adhkar', const PrayerStartAnchor(PrayerId.asr)),
+          ],
+          events: [state('excused')],
+          lang: lang,
+        );
+        // The wird's card ("After 06:29"), and the Then line naming the
+        // card after it, grouped after Asr ("After 14:47").
+        expect(find.textContaining('06:29'), findsOneWidget);
+        expect(find.textContaining('14:47'), findsOneWidget);
+        scan('card and Then line');
+        // The wird's time over: the group is on the wall, by its time.
+        await moveTo(tester, at(16, 30));
+        expect(find.text('Tasbih'), findsOneWidget);
+        expect(find.textContaining('14:47'), findsOneWidget);
+        scan('the after-Asr card');
+        // The evening: the small step for tomorrow, the wird, by its time.
+        await moveTo(tester, at(22, 0));
+        await open(tester, const MuhasabahScreen());
+        expect(find.byKey(nextStepKey), findsOneWidget);
+        for (final k in [nextStepKey, returnKey]) {
+          scan('muhasabah', find.byKey(k));
+        }
       });
     }
   });

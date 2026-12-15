@@ -59,6 +59,34 @@ extension L10nX on BuildContext {
       ? l10n.afterSunrise
       : l10n.afterAnchor(anchorName(a, items));
 
+  /// "After …" for [a] where [ctx]'s day is shown (Now, the muhasabah): as
+  /// [afterAnchor], but while a state hides prayers (Excused) a prayer
+  /// anchor is its time on [day] (by default [ctx]'s), "After 14:47",
+  /// never the prayer's name (red line 10), as the day view has it.
+  String afterOn(AnchorRef a, DayContext ctx, {CivilDate? day}) {
+    final p = switch (a) {
+      PrayerStartAnchor(:final prayer) ||
+      PrayerEndAnchor(:final prayer) => prayer,
+      _ => null,
+    };
+    if (p == null ||
+        coverageForPrayer(
+              p,
+              ctx.mizanDay,
+              statePeriodsFrom(ctx.events),
+              ctx.clock,
+            ) !=
+            Coverage.hidden) {
+      return afterAnchor(a, ctx.items);
+    }
+    final at = TimeResolver(
+      ctx.clock,
+      day ?? ctx.mizanDay,
+    ).anchored(a, Duration.zero)?.$1;
+    // ponytail: a prayer's time always resolves; '' only guards the type.
+    return l10n.afterAnchor(at == null ? '' : hm(at));
+  }
+
   /// Bundled bilingual content ({en, ar}) in the UI language.
   String pick(Map<String, String> t) =>
       t[Localizations.localeOf(this).languageCode] ?? t['en'] ?? '';

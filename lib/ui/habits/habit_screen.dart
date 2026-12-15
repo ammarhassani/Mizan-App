@@ -116,12 +116,19 @@ String planWords(
   final what = l.habitPlan(def.id, floorWords(context, i, floor, def.unit));
   final after = [
     for (final t in i.timings)
-      if (t case AfterEventTiming(:final anchor))
-        context.anchorName(anchor, items),
+      if (t case AfterEventTiming(:final anchor)) anchor,
   ];
-  return after.isEmpty
-      ? what
-      : l.ifThen(l.afterAnchor(context.joinList(after)), what);
+  return switch (after) {
+    [] => what,
+    // One anchor as the shared helper words it ("After sunrise").
+    [final a] => l.ifThen(context.afterAnchor(a, items), what),
+    _ => l.ifThen(
+      l.afterAnchor(
+        context.joinList([for (final a in after) context.anchorName(a, items)]),
+      ),
+      what,
+    ),
+  };
 }
 
 /// [r]'s title; a custom path's from the bundled copy, counted in days.

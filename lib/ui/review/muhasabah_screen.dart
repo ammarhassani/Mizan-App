@@ -117,7 +117,11 @@ class MuhasabahScreen extends ConsumerWidget {
     final words = switch (ctx.items[c.ref.id]!
         .at(ctx.mizanDay)!
         .timings[c.index]) {
-      AfterEventTiming(:final anchor) => context.afterAnchor(anchor, ctx.items),
+      AfterEventTiming(:final anchor) => context.afterOn(
+        anchor,
+        ctx,
+        day: ctx.mizanDay.addDays(1),
+      ),
       WindowTiming(start: final ClockRef a, end: final ClockRef b) =>
         l.timeSpan(clock(a), clock(b)),
       FixedTiming(at: final ClockRef a) => clock(a),

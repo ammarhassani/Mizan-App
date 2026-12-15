@@ -121,7 +121,7 @@ class AfterPrayerCard extends StatelessWidget {
       input: input,
       body: look.body(
         look.mark(MizanKind.habit),
-        context.l10n.afterAnchor(context.prayerName(prayer)),
+        context.afterOn(PrayerStartAnchor(prayer), input.ctx),
         const [],
         extra: [
           look.gap(3),

@@ -877,6 +877,34 @@ void main() {
       expect(inLine(creatine, find.text('Edit')), findsOneWidget);
     });
 
+    testNow('pressed, a line sits on the shade in ink only', (tester) async {
+      await openDay(tester, at(12, 0));
+      final row = inLine(key(item('vitamin_d')), find.byType(Tap)).first;
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      final p = MizanTokens.defaults().light;
+      List<Color?> inks() => [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(of: row, matching: find.byType(Text)),
+        ))
+          t.style?.color,
+      ];
+      expect(inks(), contains(p.inkSoft)); // the time and "until 11:00"
+      final press = await tester.startGesture(tester.getCenter(row));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        tester
+            .widget<ColoredBox>(
+              find.descendant(of: row, matching: find.byType(ColoredBox)),
+            )
+            .color,
+        p.wallShade,
+      );
+      expect(inks(), everyElement(p.ink));
+      await press.cancel();
+      await tester.pumpAndSettle();
+    });
+
     testNow('a done line tells screen readers it is done (I7)', (tester) async {
       final handle = tester.ensureSemantics();
       await openDay(

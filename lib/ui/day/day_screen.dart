@@ -438,50 +438,62 @@ class _DayState extends ConsumerState<_Day> {
 
     Widget line(DayLine x) {
       final quiet = x.kind == null;
-      final color = quiet || x.done || x.answer != null ? look.muted : look.ink;
-      Widget row = Padding(
-        padding: EdgeInsetsDirectional.symmetric(vertical: t.space(1) + 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: col,
-              child: look.text(context.hm(x.at), t.label, color: look.muted),
-            ),
-            SizedBox.square(
-              dimension: 20,
-              child: switch (x.kind) {
-                final k? => look.mark(k, size: 18, color: color),
-                null => null,
-              },
-            ),
-            look.gap(3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  look.text(x.name, quiet ? t.secondary : t.body, color: color),
-                  if (x.until case final until?)
-                    look.text(until, t.label, color: look.muted),
-                  // A dose answered without Taken: said plainly, no verdict.
-                  if (x.answer case final a?)
-                    look.text(
-                      a == EventKind.doseSkipped ? l.skipped : l.notSure,
-                      t.label,
-                      color: look.muted,
-                    ),
-                  if (missed(x)) look.link(l.pickNewTime, () => _reschedule(x)),
-                  if (_laterChange == x.id)
-                    look.text(l.laterChange, t.secondary, color: look.muted),
-                ],
+      // Pressed, the line sits on the shade, where only ink reads.
+      Widget row(bool down) {
+        final soft = down ? look.ink : look.muted;
+        final color = quiet || x.done || x.answer != null ? soft : look.ink;
+        return Padding(
+          padding: EdgeInsetsDirectional.symmetric(vertical: t.space(1) + 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: col,
+                child: look.text(context.hm(x.at), t.label, color: soft),
               ),
-            ),
-            if (x.done) ...[look.gap(2), look.glyph(Glyph.tick, size: 20)],
-          ],
-        ),
-      );
+              SizedBox.square(
+                dimension: 20,
+                child: switch (x.kind) {
+                  final k? => look.mark(k, size: 18, color: color),
+                  null => null,
+                },
+              ),
+              look.gap(3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    look.text(
+                      x.name,
+                      quiet ? t.secondary : t.body,
+                      color: color,
+                    ),
+                    if (x.until case final until?)
+                      look.text(until, t.label, color: soft),
+                    // A dose answered without Taken: said plainly, no verdict.
+                    if (x.answer case final a?)
+                      look.text(
+                        a == EventKind.doseSkipped ? l.skipped : l.notSure,
+                        t.label,
+                        color: soft,
+                      ),
+                    if (missed(x))
+                      look.link(l.pickNewTime, () => _reschedule(x)),
+                    if (_laterChange == x.id)
+                      look.text(l.laterChange, t.secondary, color: soft),
+                  ],
+                ),
+              ),
+              if (x.done) ...[look.gap(2), look.glyph(Glyph.tick, size: 20)],
+            ],
+          ),
+        );
+      }
+
       final id = x.itemId;
-      if (id == null) return KeyedSubtree(key: lineKey(x.id), child: row);
+      if (id == null) {
+        return KeyedSubtree(key: lineKey(x.id), child: row(false));
+      }
       final axiom = x.kind == MizanKind.axiom;
       return KeyedSubtree(
         key: lineKey(x.id),
@@ -799,7 +811,8 @@ class _DayState extends ConsumerState<_Day> {
                   _tapRow(
                     look,
                     e.occurrenceKey,
-                    tickRow(
+                    // Ink only: it reads on the shade and, pressed, the wall.
+                    (_) => tickRow(
                       look,
                       kind,
                       item(e).name,
@@ -842,11 +855,12 @@ class _DayState extends ConsumerState<_Day> {
   /// [row] as one tap that opens (or closes) the actions of [id], told to
   /// screen readers as one node, ticked when [done] (none for a
   /// commitment). Pressed it shows the other plaster: the shade on the
-  /// wall, the wall on [onShade] (Today's list's recess).
+  /// wall, the wall on [onShade] (Today's list's recess); [row] is told
+  /// when it is pressed, to write in ink only on the shade.
   Widget _tapRow(
     Look look,
     Object id,
-    Widget row, {
+    Widget Function(bool down) row, {
     bool? done,
     bool onShade = false,
   }) {
@@ -859,7 +873,7 @@ class _DayState extends ConsumerState<_Day> {
           radius: look.t.radius,
           builder: (_, down) => ColoredBox(
             color: down == onShade ? look.wall : look.shade,
-            child: row,
+            child: row(down),
           ),
         ),
       ),

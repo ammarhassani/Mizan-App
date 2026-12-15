@@ -457,7 +457,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
               card: e.lead,
               title: e.after == null
                   ? null
-                  : l.afterAnchor(context.prayerName(e.after!)),
+                  : context.afterOn(PrayerStartAnchor(e.after!), ctx),
               build: () => _card(v, e),
             ),
           // The last card before the end, while anything on it is left.

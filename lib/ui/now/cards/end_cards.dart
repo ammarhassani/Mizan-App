@@ -8,8 +8,9 @@ import '../../../design/tokens.dart';
 import 'card_input.dart';
 
 /// The queue ends here: "Done until Dhuhr, 11:48" (while Excused, "Done
-/// until 11:48"), and nothing behind it (§6.2, red line 9). No Then line repeats it (REVIEW 3). [ask] is the
-/// occasional wellbeing question, here and nowhere else.
+/// until 11:48"), and nothing behind it (§6.2, red line 9). No Then line
+/// repeats it (REVIEW 3). [ask] is the occasional wellbeing question, here
+/// and nowhere else.
 class EndCard extends StatelessWidget {
   const EndCard(this.queue, {super.key, this.ask});
   final NowQueue queue;

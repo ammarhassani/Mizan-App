@@ -30,8 +30,9 @@ ValueKey<String> hasTimeKey(bool yes) => ValueKey('hasTime-$yes');
 /// The editor for an intake, a habit or a task (spec §6.1–§6.7, §6.12), a
 /// screen of its own: a new item of [kind] (asked first when null), or the
 /// item [itemId] as it stands, which can also be stopped from today.
-/// Completes with the saved item's id, or null when left unsaved. Without [askAlerts] (onboarding: no permission wall)
-/// saving never asks for notifications; whoever opened it asks later.
+/// Completes with the saved item's id, or null when left unsaved. Without
+/// [askAlerts] (onboarding: no permission wall) saving never asks for
+/// notifications; whoever opened it asks later.
 Future<String?> showItemEditor(
   BuildContext context, {
   ItemKind? kind,
