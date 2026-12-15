@@ -10,6 +10,7 @@ import '../../app/ui_providers.dart';
 import '../../design/clay/edges.dart';
 import '../../design/look.dart';
 import '../../design/route.dart';
+import '../../design/tokens.dart';
 import '../wall.dart';
 import '../menu_screen.dart';
 import 'cards/card_input.dart';
@@ -18,15 +19,22 @@ import 'cards/end_cards.dart';
 import 'cards/item_cards.dart';
 import 'cards/prayer_card.dart';
 import 'cards/season_card.dart';
+import 'reward_moment.dart';
 import 'status_line.dart';
+import 'todays_list.dart';
 
 export 'cards/card_input.dart' show beneathKey, cardKey, primaryKey, skyKey;
+export 'reward_moment.dart' show momentKey;
 export 'status_line.dart' show addKey, menuKey;
+export 'todays_list.dart' show addTaskKey;
 
 const nextKey = ValueKey('nextLine');
 const momentumKey = ValueKey('momentum');
 const listLineKey = ValueKey('listLine');
 const headKey = ValueKey('head');
+
+/// The last habit fact, a quiet line above the card (REVIEW 8).
+const factKey = ValueKey('fact');
 
 /// The wall below the status line, which scrolls as one.
 const wallKey = ValueKey('wall');
@@ -36,7 +44,8 @@ const _prayed = {EventKind.done, EventKind.madeUp, EventKind.acknowledged};
 /// The home (spec §6.2): one thing at a time written on the wall, by the
 /// priority ladder, then the end, with nothing behind it. Under the Sadu
 /// band: one fact about what comes next, how many more before the next
-/// prayer, what is left on Today's list, and the whole day.
+/// prayer, what is left on Today's list, and the whole day. Each action
+/// has its haptic, and a completion its moment (§6.10), none in Calm mode.
 class NowScreen extends ConsumerStatefulWidget {
   const NowScreen({super.key});
 
@@ -56,7 +65,23 @@ class _Entry {
   final PrayerId? after;
 }
 
-class _NowScreenState extends ConsumerState<NowScreen> {
+class _NowScreenState extends ConsumerState<NowScreen>
+    with SingleTickerProviderStateMixin {
+  /// The moment's whole life, hold included: at most one second. Preserve:
+  /// under reduce motion Flutter would run it at 5% and the words would
+  /// never be seen.
+  late final AnimationController _moment;
+  Moment? _shown;
+
+  /// The last habit fact, shown above the card until the next action.
+  String? _fact;
+
+  /// Today's list set aside ("Not now") until the next card; opened.
+  var _listAside = false, _listOpen = false;
+
+  /// The wellbeing question answered from here: one answer.
+  var _answered = false;
+
   /// Welcome back is owed from the first open after a gap until "Let's
   /// begin", even once a prayer ahead of it is logged.
   var _welcomeOwed = false, _welcomed = false;
@@ -76,21 +101,50 @@ class _NowScreenState extends ConsumerState<NowScreen> {
   // ponytail: never pruned; a few keys a day, gone with the screen.
   final _offered = <String>{};
 
-  Future<void> _write(
-    ItemRef r,
-    String? key,
+  /// One action: [kind] logged for every target, then its haptic, and for
+  /// a completion its moment and fact line (Calm mode: neither). The fact
+  /// line before it goes: this is the next action.
+  Future<void> _log(
+    List<(ItemRef, String?)> targets,
     EventKind kind, {
     double? amount,
     Map<String, Object?> payload = const {},
+    bool inList = false,
   }) async {
+    if (_fact != null) setState(() => _fact = null);
     final actions = await ref.read(logActionsProvider.future);
-    await actions.log(
-      kind,
-      ref: r,
-      occurrenceKey: key,
-      amount: amount,
-      payload: payload,
+    final batch = [
+      for (final (r, k) in targets)
+        await actions.log(
+          kind,
+          ref: r,
+          occurrenceKey: k,
+          amount: amount,
+          payload: payload,
+        ),
+    ];
+    if (!mounted || batch.isEmpty) return;
+    if (ref.read(hapticsProvider).value ?? true) haptic(kind);
+    final v = ref.read(nowViewProvider).value;
+    final content = ref.read(contentProvider).value;
+    final calm = ref.read(notificationPrefsProvider).value?.calmMode ?? false;
+    if (v == null || content == null || calm) return;
+    final m = momentFor(
+      context,
+      batch,
+      ctx: v.ctx,
+      content: content,
+      enrolled: ref.read(enrollmentsProvider).value ?? const {},
+      inList: inList,
     );
+    if (m == null) return;
+    setState(() {
+      _shown = m;
+      _fact = m.fact;
+    });
+    _moment
+      ..duration = context.tokens.reward
+      ..forward(from: 0);
   }
 
   void _push(WidgetBuilder screen) =>
@@ -103,6 +157,10 @@ class _NowScreenState extends ConsumerState<NowScreen> {
   @override
   void initState() {
     super.initState();
+    _moment = AnimationController(
+      vsync: this,
+      animationBehavior: AnimationBehavior.preserve,
+    );
     // Bookkeeping as each view arrives, never during a build.
     ref.listenManual(nowViewProvider, (_, next) {
       final q = next.value?.queue;
@@ -112,12 +170,15 @@ class _NowScreenState extends ConsumerState<NowScreen> {
       _claimed.retainWhere(live.contains);
       _ticked.retainWhere(live.contains);
       if (q.welcomeBack) _welcomeOwed = true;
+      // Set aside until the next card.
+      if (q.cards.isNotEmpty) _listAside = false;
     }, fireImmediately: true);
   }
 
   @override
   void dispose() {
     _wallScroll.dispose();
+    _moment.dispose();
     super.dispose();
   }
 
@@ -152,19 +213,17 @@ class _NowScreenState extends ConsumerState<NowScreen> {
       now: v.now,
       claim: () => _claimed.add(lead.occurrenceKey),
       log: e.after == null
-          ? (kind, {amount, payload = const {}}) async {
-              for (final (r, k) in targets) {
-                await _write(r, k, kind, amount: amount, payload: payload);
-              }
-            }
+          ? (kind, {amount, payload = const {}}) =>
+                _log(targets, kind, amount: amount, payload: payload)
           // A group logs every row not already ticked on its own.
-          : (kind, {amount, payload = const {}}) async {
-              for (final c in [lead, ...e.others]) {
-                if (_ticked.add(c.occurrenceKey)) {
-                  await _write(c.ref, c.occurrenceKey, kind, amount: amount);
-                }
-              }
-            },
+          : (kind, {amount, payload = const {}}) => _log(
+              [
+                for (final c in [lead, ...e.others])
+                  if (_ticked.add(c.occurrenceKey)) (c.ref, c.occurrenceKey),
+              ],
+              kind,
+              amount: amount,
+            ),
     );
   }
 
@@ -268,7 +327,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                   return;
                 }
                 setState(() {});
-                _write(c.ref, c.occurrenceKey, EventKind.done);
+                _log([(c.ref, c.occurrenceKey)], EventKind.done);
               },
             ),
         ],
@@ -316,11 +375,9 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     final key = occurrenceKey(r, ctx.mizanDay, 0);
     return look.link(context.l10n.prayedWithIt(context.prayerName(target)), () {
       if (_offered.add(key)) {
-        _write(
-          r,
-          key,
-          c.acknowledgeOnly ? EventKind.acknowledged : EventKind.done,
-        );
+        _log([
+          (r, key),
+        ], c.acknowledgeOnly ? EventKind.acknowledged : EventKind.done);
       }
     });
   }
@@ -328,7 +385,20 @@ class _NowScreenState extends ConsumerState<NowScreen> {
   Widget _wall(NowView v, ContentBundle content) {
     final look = Look.of(context), t = look.t, l = context.l10n;
     final enrolled = ref.watch(enrollmentsProvider).value ?? const {};
+    // Watched so [_log] reads them loaded.
+    ref.watch(hapticsProvider);
+    final calm = ref.watch(notificationPrefsProvider).value?.calmMode ?? false;
     final q = v.queue, ctx = v.ctx, now = v.now;
+    final left = leftOn(q.todaysList, ctx);
+    // On, and none answered in the last 28 days.
+    final ask =
+        (ref.watch(wellbeingCheckProvider).value ?? false) &&
+        !_answered &&
+        !ctx.events.events.any(
+          (e) =>
+              e.kind == EventKind.wellbeingCheck &&
+              e.mizanDay.daysUntil(ctx.mizanDay) < 28,
+        );
 
     final prayers = [
       for (final c in q.cards)
@@ -380,7 +450,46 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                   : l.afterAnchor(context.prayerName(e.after!)),
               build: () => _card(v, e),
             ),
-          (key: 'end', card: null, title: null, build: () => EndCard(q)),
+          // The last card before the end, while anything on it is left.
+          if (left > 0 && !_listAside)
+            (
+              key: 'list',
+              card: null,
+              title: null,
+              build: () => TodaysListPanel(
+                list: q.todaysList,
+                ctx: ctx,
+                open: _listOpen,
+                onToggle: () => setState(() => _listOpen = !_listOpen),
+                onLater: () => setState(() {
+                  _listAside = true;
+                  _listOpen = false;
+                }),
+                log: (r, k, kind, {amount}) =>
+                    _log([(r, k)], kind, amount: amount, inList: true),
+              ),
+            ),
+          (
+            key: 'end',
+            card: null,
+            title: null,
+            build: () => EndCard(
+              q,
+              ask: ask
+                  ? WellbeingQuestion(
+                      onAnswer: (a) {
+                        if (_answered) return;
+                        setState(() => _answered = true);
+                        _log(
+                          [(const ItemRef.none(), null)],
+                          EventKind.wellbeingCheck,
+                          payload: {'answer': a},
+                        );
+                      },
+                    )
+                  : null,
+            ),
+          ),
         ];
     final (key: top, card: _, title: _, :build) = deck.first;
     final end = top == 'end';
@@ -415,7 +524,6 @@ class _NowScreenState extends ConsumerState<NowScreen> {
         .skip(1)
         .where((s) => s.card != null && s.card!.level != Ladder.prayer)
         .length;
-    final open = q.todaysList.openCount;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     Widget line(Key key, String text) => KeyedSubtree(
@@ -450,91 +558,140 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                   // it outgrows that, the wall scrolls as one, the card
                   // first and the lines after it (REVIEW 13).
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) => SingleChildScrollView(
-                        key: wallKey,
-                        controller: _wallScroll,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(minHeight: box.maxHeight),
-                          child: IntrinsicHeight(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: AnimatedSwitcher(
-                                    key: headKey,
-                                    // Reduce motion: a plain crossfade.
-                                    duration: reduce ? t.quick : t.standard,
-                                    layoutBuilder: (current, previous) => Stack(
-                                      fit: StackFit.expand,
-                                      children: [...previous, ?current],
-                                    ),
-                                    transitionBuilder: (child, a) => reduce
-                                        ? FadeTransition(
-                                            opacity: a,
-                                            child: child,
-                                          )
-                                        : _WriteIn(a, rtl: rtl, child: child),
-                                    child: KeyedSubtree(
-                                      key: ValueKey(top),
-                                      child: build(),
-                                    ),
-                                  ),
-                                ),
-                                // Last night's night wird, after the current card (Muslim
-                                // 747): a quiet line, never a card of its own.
-                                for (final m in q.makeUps)
-                                  Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: look.link(
-                                      l.makeUpLastNight(
-                                        ctx.items[m.ref.id]!.latest.name,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            key: wallKey,
+                            controller: _wallScroll,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: box.maxHeight,
+                              ),
+                              child: IntrinsicHeight(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (_fact case final f? when !calm) ...[
+                                      KeyedSubtree(
+                                        key: factKey,
+                                        child: look.text(
+                                          f,
+                                          t.secondary,
+                                          color: look.muted,
+                                        ),
                                       ),
-                                      () {
-                                        final day = m.missedDay.toIso();
-                                        if (_offered.add('${m.ref.key}|$day')) {
-                                          _write(
-                                            m.ref,
-                                            null,
-                                            EventKind.madeUp,
-                                            payload: {'targetMizanDay': day},
-                                          );
-                                        }
-                                      },
+                                      look.gap(2),
+                                    ],
+                                    Expanded(
+                                      child: AnimatedSwitcher(
+                                        key: headKey,
+                                        // Reduce motion: a plain crossfade.
+                                        duration: reduce ? t.quick : t.standard,
+                                        layoutBuilder: (current, previous) =>
+                                            Stack(
+                                              fit: StackFit.expand,
+                                              children: [...previous, ?current],
+                                            ),
+                                        transitionBuilder: (child, a) => reduce
+                                            ? FadeTransition(
+                                                opacity: a,
+                                                child: child,
+                                              )
+                                            : _WriteIn(
+                                                a,
+                                                rtl: rtl,
+                                                child: child,
+                                              ),
+                                        child: KeyedSubtree(
+                                          key: ValueKey(top),
+                                          child: build(),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                look.gap(4),
-                                SaduBand(look.muted),
-                                look.gap(2),
-                                // The end card says it all already (REVIEW 3).
-                                if (!end) line(nextKey, then),
-                                if (more >= 2)
-                                  line(
-                                    momentumKey,
-                                    l.moreBefore(
-                                      more,
-                                      context.n(more),
-                                      context.prayerName(q.nextPrayer),
+                                    // Last night's night wird, after the current card (Muslim
+                                    // 747): a quiet line, never a card of its own.
+                                    for (final m in q.makeUps)
+                                      Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: look.link(
+                                          l.makeUpLastNight(
+                                            ctx.items[m.ref.id]!.latest.name,
+                                          ),
+                                          () {
+                                            final day = m.missedDay.toIso();
+                                            if (_offered.add(
+                                              '${m.ref.key}|$day',
+                                            )) {
+                                              _log(
+                                                [(m.ref, null)],
+                                                EventKind.madeUp,
+                                                payload: {
+                                                  'targetMizanDay': day,
+                                                },
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    look.gap(4),
+                                    SaduBand(look.muted),
+                                    look.gap(2),
+                                    // The end card says it all already (REVIEW 3).
+                                    if (!end) line(nextKey, then),
+                                    if (more >= 2)
+                                      line(
+                                        momentumKey,
+                                        l.moreBefore(
+                                          more,
+                                          context.n(more),
+                                          context.prayerName(q.nextPrayer),
+                                        ),
+                                      ),
+                                    // At the end the line opens the list.
+                                    if (left > 0 && end)
+                                      KeyedSubtree(
+                                        key: listLineKey,
+                                        child: Align(
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          child: look.link(
+                                            l.listLeft(context.n(left)),
+                                            () => setState(() {
+                                              _listAside = false;
+                                              _listOpen = true;
+                                            }),
+                                            key: primaryKey,
+                                          ),
+                                        ),
+                                      )
+                                    else if (left > 0 && top != 'list')
+                                      line(
+                                        listLineKey,
+                                        l.listLeft(context.n(left)),
+                                      ),
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: look.link(
+                                        l.seeWholeDay,
+                                        _soon,
+                                        key: end && left == 0
+                                            ? primaryKey
+                                            : null,
+                                      ),
                                     ),
-                                  ),
-                                if (open > 0)
-                                  line(
-                                    listLineKey,
-                                    l.listLeft(context.n(open)),
-                                  ),
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: look.link(
-                                    l.seeWholeDay,
-                                    _soon,
-                                    key: end ? primaryKey : null,
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        RewardMoment(controller: _moment, moment: _shown),
+                      ],
                     ),
                   ),
                 ],

@@ -472,4 +472,57 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get todaysList => 'Today\'s list';
+
+  @override
+  String listLeftOf(String open, String all) {
+    return '$open of $all left';
+  }
+
+  @override
+  String get listIntake => 'Intake';
+
+  @override
+  String get listHabits => 'Habits';
+
+  @override
+  String get listTasks => 'Tasks';
+
+  @override
+  String get openList => 'Open the list';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get addTaskToday => 'Add a task for today';
+
+  @override
+  String get threeForToday => 'Three for today';
+
+  @override
+  String get noOpenTasks => 'No open tasks';
+
+  @override
+  String get logged => 'Logged';
+
+  @override
+  String get welcomeBackLife => 'Welcome back.';
+
+  @override
+  String get welcomeBackWorship => 'Welcome back. Alhamdulillah.';
+
+  @override
+  String get wellbeingQuestion => 'Is Mizan helping you or pressuring you?';
+
+  @override
+  String get wellbeingHelps => 'Helping me';
+
+  @override
+  String get wellbeingPressures => 'Pressuring me';
 }

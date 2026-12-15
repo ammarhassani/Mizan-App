@@ -595,6 +595,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Your pace: {pages} page a day} other{Your pace: {pages} pages a day}}'**
   String yourPace(int count, String pages);
+
+  /// Title of Today's list on the Now screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s list'**
+  String get todaysList;
+
+  /// Today's list, collapsed: how many are still open of all on it; numbers as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} of {all} left'**
+  String listLeftOf(String open, String all);
+
+  /// Today's list section: anytime intake.
+  ///
+  /// In en, this message translates to:
+  /// **'Intake'**
+  String get listIntake;
+
+  /// Today's list section: anytime habits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get listHabits;
+
+  /// Today's list section: tasks for today.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get listTasks;
+
+  /// Today's list action: show every item, grouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the list'**
+  String get openList;
+
+  /// Today's list action: back to what is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// Today's list link: set the list aside until the next item, with no penalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// Today's list link: offers the open tasks to pick for today.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task for today'**
+  String get addTaskToday;
+
+  /// Quiet refusal of a fourth task pick today (the daily cap is three); never an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Three for today'**
+  String get threeForToday;
+
+  /// The task offer when no open task is left to pick.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks'**
+  String get noOpenTasks;
+
+  /// Screen-reader label of the tick shown after a completion.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged'**
+  String get logged;
+
+  /// The first completion of a life habit after a gap of a day or more; never a count of the gap.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back.'**
+  String get welcomeBackLife;
+
+  /// The first completion of a worship habit after a gap of a day or more; never a count of the gap.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back. Alhamdulillah.'**
+  String get welcomeBackWorship;
+
+  /// The occasional wellbeing question on the end card; the answer stays on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Is Mizan helping you or pressuring you?'**
+  String get wellbeingQuestion;
+
+  /// Answer to the wellbeing question.
+  ///
+  /// In en, this message translates to:
+  /// **'Helping me'**
+  String get wellbeingHelps;
+
+  /// Answer to the wellbeing question.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressuring me'**
+  String get wellbeingPressures;
 }
 
 class _AppLocalizationsDelegate

@@ -74,7 +74,7 @@ LogEvent prayed(PrayerId p, tz.TZDateTime t, {CivilDate on = day}) =>
 LogEvent took(String id, int i, tz.TZDateTime t) =>
     ev(t, item(id), EventKind.taken, key: key(item(id), i));
 
-Item _item(
+Item makeItem(
   String id,
   String name,
   ItemKind kind,
@@ -91,54 +91,54 @@ Item _item(
   habitClass: habitClass ?? (kind == ItemKind.habit ? HabitClass.life : null),
 );
 
-const _anytime = [AnytimeTiming(AnytimePeriod.day)];
+const anytimeDay = [AnytimeTiming(AnytimePeriod.day)];
 
 List<Item> fixture() => [
-  _item('work', 'Work', ItemKind.axiom, const [
+  makeItem('work', 'Work', ItemKind.axiom, const [
     WindowTiming(ClockRef(7, 0), ClockRef(16, 0)),
   ], repeat: const WeekdaysRepeat({1, 2, 3, 4})),
-  _item('metformin', 'Metformin', ItemKind.intake, const [
+  makeItem('metformin', 'Metformin', ItemKind.intake, const [
     FixedTiming(ClockRef(8, 0)),
     FixedTiming(ClockRef(20, 0)),
   ]).copyWith(critical: true, details: const {'dose': 500, 'doseUnit': 'mg'}),
-  _item('vitamin_d', 'Vitamin D', ItemKind.intake, const [
+  makeItem('vitamin_d', 'Vitamin D', ItemKind.intake, const [
     WindowTiming(ClockRef(8, 0), ClockRef(11, 0)),
   ]),
-  _item('creatine', 'Creatine', ItemKind.intake, _anytime),
-  _item('water', 'Water', ItemKind.intake, _anytime).copyWith(
+  makeItem('creatine', 'Creatine', ItemKind.intake, anytimeDay),
+  makeItem('water', 'Water', ItemKind.intake, anytimeDay).copyWith(
     amountType: AmountType.measure,
     unit: 'L',
     target: 3,
     quickAdds: const [0.25, 0.5],
   ),
-  _item('protein', 'Protein shake', ItemKind.intake, const [
+  makeItem('protein', 'Protein shake', ItemKind.intake, const [
     AfterEventTiming(ItemDoneAnchor('gym')),
   ]),
-  _item('gym', 'Gym', ItemKind.habit, const [
+  makeItem('gym', 'Gym', ItemKind.habit, const [
     AfterEventTiming(AxiomEndAnchor('work')),
   ]),
-  _item(
+  makeItem(
     'quran',
     'Quran wird',
     ItemKind.habit,
     const [AfterEventTiming(PrayerStartAnchor(PrayerId.asr))],
     habitClass: HabitClass.worshipVoluntary,
   ).copyWith(tags: {kTagQuran}, details: const {'pathId': 'quran_wird'}),
-  _item('qiyam', 'Qiyam', ItemKind.habit, const [
+  makeItem('qiyam', 'Qiyam', ItemKind.habit, const [
     AfterEventTiming(PrayerStartAnchor(PrayerId.isha)),
   ], habitClass: HabitClass.worshipVoluntary).copyWith(tags: {kTagNight}),
-  _item(
+  makeItem(
     'doctor',
     'Doctor',
     ItemKind.task,
     const [FixedTiming(ClockRef(16, 30), duration: Duration(minutes: 45))],
     repeat: const OnceRepeat(day),
   ).copyWith(reminderLead: const Duration(hours: 1)),
-  _item(
+  makeItem(
     'passport',
     'Renew passport',
     ItemKind.task,
-    _anytime,
+    anytimeDay,
     repeat: const OnceRepeat(day),
   ),
 ];
@@ -229,143 +229,152 @@ void testNow(String description, Future<void> Function(WidgetTester) body) =>
       await tester.pump(const Duration(seconds: 1));
     });
 
-void main() {
-  setUpAll(() async {
-    // A fresh database per pump, on purpose.
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    content = await ContentBundle.load(rootBundle);
-    for (final (family, dir) in [
-      ('Reem Kufi', 'reem_kufi'),
-      ('Readex Pro', 'readex_pro'),
-    ]) {
-      final loader = FontLoader(family);
-      for (final f in Directory('assets/fonts/$dir').listSync()) {
-        if (f is File && f.path.endsWith('.ttf')) {
-          loader.addFont(
-            Future.value(ByteData.sublistView(f.readAsBytesSync())),
-          );
-        }
+/// The real content and the bundled fonts, once per test file.
+Future<void> loadContentAndFonts() async {
+  // A fresh database per pump, on purpose.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  content = await ContentBundle.load(rootBundle);
+  for (final (family, dir) in [
+    ('Reem Kufi', 'reem_kufi'),
+    ('Readex Pro', 'readex_pro'),
+  ]) {
+    final loader = FontLoader(family);
+    for (final f in Directory('assets/fonts/$dir').listSync()) {
+      if (f is File && f.path.endsWith('.ttf')) {
+        loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
       }
-      await loader.load();
     }
-  });
-
-  /// Lets the database answer and the providers rebuild.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
-    }
+    await loader.load();
   }
+}
 
-  /// The app, onboarded in Riyadh, at [now] on a [size] phone: a fresh
-  /// in-memory database holding [items] (the fixture), [events] (the
-  /// seed) and [enrollments] (Quran on its path).
-  Future<void> pump(
-    WidgetTester tester,
-    tz.TZDateTime now, {
-    List<Item>? items,
-    List<LogEvent>? events,
-    Map<String, PathEnrollment>? enrollments,
-    String lang = 'en',
-    bool arabicDigits = false,
-    double scale = 1,
-    Size size = const Size(375, 812),
-    FakeViewPadding padding = const FakeViewPadding(top: 47, bottom: 34),
-    PrayerSettings? settings,
-    ContentBundle? bundle,
-    AsyncValue<ContentBundle>? contentValue,
-    List<Override> extra = const [],
-  }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1
-      ..padding = padding;
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = scale;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    db = MizanDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
-    fake = FakeClock(now);
-    await tester.runAsync(() async {
-      final repo = ItemRepository(db);
-      for (final i in items ?? fixture()) {
-        await repo.create(i, i.startDate);
-      }
-      await EventLog(db).appendAll(events ?? seed());
-      for (final e in (enrollments ?? quranOnPath).values) {
-        await EnrollmentRepository(db).enroll(e);
-      }
-      final s = SettingsRepository(db);
-      await s.saveLocation(riyadh);
-      await s.savePrayerSettings(settings ?? umm);
-      await s.saveLanguageCode(lang);
-      await s.saveArabicDigits(arabicDigits);
-      await s.setOnboardingDone();
-    });
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          clockProvider.overrideWithValue(fake),
-          contentProvider.overrideWithValue(
-            contentValue ?? AsyncData(bundle ?? content),
-          ),
-          ...extra,
-        ],
-        child: const MizanApp(),
-      ),
-    );
-    await settle(tester);
-  }
-
-  Future<List<LogEvent>> logged(WidgetTester tester) async =>
-      (await tester.runAsync(() => EventLog(db).all()))!;
-  Future<LogEvent> last(WidgetTester tester) async =>
-      (await logged(tester)).last;
-
-  /// The scroll of the wall below the status line.
-  ScrollPosition wall(WidgetTester tester) => tester
-      .state<ScrollableState>(
-        find.descendant(
-          of: find.byKey(wallKey),
-          matching: find.byType(Scrollable),
-        ),
-      )
-      .position;
-
-  Future<void> moveTo(WidgetTester tester, tz.TZDateTime t) async {
-    fake.set(t);
-    await settle(tester);
-  }
-
-  Future<void> fling(WidgetTester tester, Finder f) async {
-    // A card with no swipe (a dose, the end) lets it fall to the wall.
-    await tester.fling(f, const Offset(0, -500), 2500, warnIfMissed: false);
-    await settle(tester);
-  }
-
-  Future<void> tap(WidgetTester tester, Finder f) async {
-    await tester.tap(f);
-    await settle(tester);
-  }
-
-  /// The head card's primary action is reachable: scrolled to if the card
-  /// scrolls (a prayer past 2x, REVIEW 13), then hit-testable on screen.
-  Future<void> expectOnScreen(WidgetTester tester) async {
-    await tester.ensureVisible(find.byKey(primaryKey));
+/// Lets the database answer and the providers rebuild.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
-    final f = find.byKey(primaryKey).hitTestable();
-    expect(f, findsOneWidget);
-    final r = tester.getRect(f);
-    final s = tester.view.physicalSize;
-    expect(
-      Rect.fromLTWH(0, 0, s.width, s.height).intersect(r),
-      r,
-      reason: 'primary action at $r is off screen',
-    );
   }
+}
+
+/// The app, onboarded in Riyadh, at [now] on a [size] phone: a fresh
+/// in-memory database holding [items] (the fixture), [events] (the
+/// seed) and [enrollments] (Quran on its path).
+Future<void> pump(
+  WidgetTester tester,
+  tz.TZDateTime now, {
+  List<Item>? items,
+  List<LogEvent>? events,
+  Map<String, PathEnrollment>? enrollments,
+  String lang = 'en',
+  bool arabicDigits = false,
+  double scale = 1,
+  Size size = const Size(375, 812),
+  FakeViewPadding padding = const FakeViewPadding(top: 47, bottom: 34),
+  PrayerSettings? settings,
+  ContentBundle? bundle,
+  AsyncValue<ContentBundle>? contentValue,
+  List<Override> extra = const [],
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1
+    ..padding = padding;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  db = MizanDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
+  fake = FakeClock(now);
+  await tester.runAsync(() async {
+    final repo = ItemRepository(db);
+    for (final i in items ?? fixture()) {
+      await repo.create(i, i.startDate);
+    }
+    await EventLog(db).appendAll(events ?? seed());
+    for (final e in (enrollments ?? quranOnPath).values) {
+      await EnrollmentRepository(db).enroll(e);
+    }
+    final s = SettingsRepository(db);
+    await s.saveLocation(riyadh);
+    await s.savePrayerSettings(settings ?? umm);
+    await s.saveLanguageCode(lang);
+    await s.saveArabicDigits(arabicDigits);
+    await s.setOnboardingDone();
+  });
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(fake),
+        contentProvider.overrideWithValue(
+          contentValue ?? AsyncData(bundle ?? content),
+        ),
+        ...extra,
+      ],
+      child: const MizanApp(),
+    ),
+  );
+  await settle(tester);
+}
+
+/// Lets a tap's write land without running out the moment it starts: no
+/// time passes.
+Future<void> land(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+}
+
+Future<List<LogEvent>> logged(WidgetTester tester) async =>
+    (await tester.runAsync(() => EventLog(db).all()))!;
+Future<LogEvent> last(WidgetTester tester) async => (await logged(tester)).last;
+
+/// The scroll of the wall below the status line.
+ScrollPosition wall(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(
+        of: find.byKey(wallKey),
+        matching: find.byType(Scrollable),
+      ),
+    )
+    .position;
+
+Future<void> moveTo(WidgetTester tester, tz.TZDateTime t) async {
+  fake.set(t);
+  await settle(tester);
+}
+
+Future<void> fling(WidgetTester tester, Finder f) async {
+  // A card with no swipe (a dose, the end) lets it fall to the wall.
+  await tester.fling(f, const Offset(0, -500), 2500, warnIfMissed: false);
+  await settle(tester);
+}
+
+Future<void> tap(WidgetTester tester, Finder f) async {
+  await tester.tap(f);
+  await settle(tester);
+}
+
+/// The head card's primary action is reachable: scrolled to if the card
+/// scrolls (a prayer past 2x, REVIEW 13), then hit-testable on screen.
+Future<void> expectOnScreen(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(primaryKey));
+  await tester.pumpAndSettle();
+  final f = find.byKey(primaryKey).hitTestable();
+  expect(f, findsOneWidget);
+  final r = tester.getRect(f);
+  final s = tester.view.physicalSize;
+  expect(
+    Rect.fromLTWH(0, 0, s.width, s.height).intersect(r),
+    r,
+    reason: 'primary action at $r is off screen',
+  );
+}
+
+void main() {
+  setUpAll(loadContentAndFonts);
 
   group('critical card', () {
     testNow('08:05: ignores a fling, answers Taken, shows the dose and '
@@ -432,7 +441,7 @@ void main() {
 
     testNow('passive is measured from the dose time, not the reminder '
         'lead (plan 03 carry)', (tester) async {
-      final early = _item('pill', 'Pill', ItemKind.intake, const [
+      final early = makeItem('pill', 'Pill', ItemKind.intake, const [
         FixedTiming(ClockRef(8, 0)),
       ]).copyWith(critical: true, reminderLead: const Duration(minutes: 20));
       // Shown from 07:40; at 08:15 that is 35 minutes, but the dose is 15.
@@ -923,7 +932,7 @@ void main() {
     testNow('an amount habit opens a partial-amount entry: "4 of 10 '
         'pages"', (tester) async {
       final reading =
-          _item('reading', 'Reading', ItemKind.habit, const [
+          makeItem('reading', 'Reading', ItemKind.habit, const [
             AfterEventTiming(PrayerStartAnchor(PrayerId.isha)),
           ]).copyWith(
             amountType: AmountType.measure,
@@ -953,7 +962,7 @@ void main() {
     });
 
     testNow('an amount intake opens the same entry', (tester) async {
-      final shake = _item('shake', 'Shake', ItemKind.intake, const [
+      final shake = makeItem('shake', 'Shake', ItemKind.intake, const [
         FixedTiming(ClockRef(18, 0)),
       ]).copyWith(amountType: AmountType.measure, unit: 'ml', target: 500);
       await pump(
@@ -1398,6 +1407,8 @@ void main() {
         at(8, 5),
         events: [...seed(), took('metformin', 0, at(8, 1))],
       );
+      // Today's list is the last card before the end: set it aside.
+      await tap(tester, find.text('Not now'));
       expect(find.text('Done until Dhuhr, 11:48'), findsOneWidget);
       expect(find.byKey(nextKey), findsNothing);
       expect(textOf(tester, listLineKey), "Today's list, 4 left");
@@ -1645,7 +1656,23 @@ void main() {
         at(20, 5),
         plus([took('metformin', 0, at(8, 10))]),
       ),
-      'end': (at(8, 5), plus([took('metformin', 0, at(8, 1))])),
+      "today's list": (at(8, 5), plus([took('metformin', 0, at(8, 1))])),
+      // Everything on the list done too; the wellbeing question below.
+      'end': (
+        at(8, 5),
+        plus([
+          took('metformin', 0, at(8, 1)),
+          for (final id in ['creatine', 'vitamin_d', 'passport'])
+            ev(at(8, 2), item(id), EventKind.done, key: key(item(id))),
+          ev(
+            at(8, 2),
+            item('water'),
+            EventKind.amountAdded,
+            key: key(item('water')),
+            amount: 3,
+          ),
+        ]),
+      ),
     };
     for (final MapEntry(key: name, value: (now, events)) in cases.entries) {
       for (final lang in ['en', 'ar']) {
@@ -1933,7 +1960,7 @@ void main() {
       expect(wall(tester).pixels, greaterThan(0));
       await tap(tester, find.byKey(primaryKey).hitTestable()); // Prayed
       expect((await last(tester)).ref, prayer(PrayerId.dhuhr));
-      expect(find.text('تمّ كل شيء حتى العصر، 14:47'), findsOneWidget);
+      expect(find.text('قائمة اليوم'), findsOneWidget); // Today's list next
       expect(wall(tester).pixels, 0);
     });
 

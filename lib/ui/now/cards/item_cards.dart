@@ -131,42 +131,67 @@ class AfterPrayerCard extends StatelessWidget {
   }
 }
 
-/// A row with the kind's mark, the name, and a carved box for the tick;
-/// the tick cut into it once done.
+/// A row with the kind's mark, the name, a [detail] under it ("1.25 of 3
+/// L"), and a carved box for the tick; the tick cut into it once done.
+/// Without [onTap] it is not ticked by a tap: no box, the tick once done.
+/// Ink only: it also sits on shaded panels.
 Widget tickRow(
   Look look,
   MizanKind kind,
   String name,
   bool done,
-  VoidCallback onTap,
-) => Tap(
-  onTap: onTap,
-  focus: look.focus,
-  radius: look.t.radius,
-  selected: done,
-  builder: (_, _) => Padding(
+  VoidCallback? onTap, {
+  String? detail,
+}) {
+  final row = Padding(
     padding: EdgeInsetsDirectional.symmetric(vertical: look.t.space(2)),
     child: Row(
       children: [
         look.mark(kind, size: 18),
         look.gap(3),
-        Expanded(child: look.text(name, look.t.body)),
-        look.gap(3),
-        SizedBox.square(
-          dimension: 24,
-          child: done
-              ? look.glyph(Glyph.tick, size: 24)
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: look.ink, width: 1.5),
-                    borderRadius: BorderRadius.circular(look.t.radius),
-                  ),
-                ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              look.text(name, look.t.body),
+              if (detail != null) look.text(detail, look.t.secondary),
+            ],
+          ),
         ),
+        if (onTap != null || done) ...[
+          look.gap(3),
+          SizedBox.square(
+            dimension: 24,
+            child: done
+                ? look.glyph(Glyph.tick, size: 24)
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: look.ink, width: 1.5),
+                      borderRadius: BorderRadius.circular(look.t.radius),
+                    ),
+                  ),
+          ),
+        ],
       ],
     ),
-  ),
-);
+  );
+  return onTap == null
+      ? row
+      : Tap(
+          onTap: onTap,
+          focus: look.focus,
+          radius: look.t.radius,
+          selected: done,
+          builder: (_, _) => row,
+        );
+}
+
+/// "+250 ml": a quick-add amount; under a litre, litres read as millilitres.
+String plusAmount(BuildContext context, num q, String unit) {
+  final l = context.l10n;
+  final (v, u) = unit == 'L' && q < 1 ? ((q * 1000).round(), 'ml') : (q, unit);
+  return l.plusAmount(context.qty(v), l.unitName(v, u));
+}
 
 /// For an item with a target amount: "Log part" opens "4 of 10 pages" and
 /// a slab per quick amount, each logging a `partial`. Nothing for a yes/no
@@ -229,7 +254,7 @@ class _PartEntryState extends State<PartEntry> {
             children: [
               for (final q in adds)
                 look.slab(
-                  l.plusAmount(context.qty(q), l.unitName(q, unit)),
+                  plusAmount(context, q, unit),
                   () => widget.input.log(EventKind.partial, amount: q),
                   small: true,
                 ),

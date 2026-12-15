@@ -538,4 +538,57 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get todaysList => 'قائمة اليوم';
+
+  @override
+  String listLeftOf(String open, String all) {
+    return 'بقي $open من $all';
+  }
+
+  @override
+  String get listIntake => 'ما تتناوله';
+
+  @override
+  String get listHabits => 'العادات';
+
+  @override
+  String get listTasks => 'المهام';
+
+  @override
+  String get openList => 'افتح القائمة';
+
+  @override
+  String get showLess => 'اعرض أقل';
+
+  @override
+  String get notNow => 'ليس الآن';
+
+  @override
+  String get addTaskToday => 'أضف مهمة لليوم';
+
+  @override
+  String get threeForToday => 'ثلاث مهام لليوم';
+
+  @override
+  String get noOpenTasks => 'لا مهام مفتوحة';
+
+  @override
+  String get logged => 'سُجّل';
+
+  @override
+  String get welcomeBackLife => 'أهلًا بعودتك.';
+
+  @override
+  String get welcomeBackWorship => 'أهلًا بعودتك. الحمد لله.';
+
+  @override
+  String get wellbeingQuestion => 'هل يساعدك ميزان أم يضغط عليك؟';
+
+  @override
+  String get wellbeingHelps => 'يساعدني';
+
+  @override
+  String get wellbeingPressures => 'يضغط عليّ';
 }

@@ -2,15 +2,18 @@ import 'package:flutter/widgets.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../../../app/l10n_ext.dart';
+import '../../../design/clay/slab.dart';
 import '../../../design/look.dart';
 import '../../../design/tokens.dart';
 import 'card_input.dart';
 
 /// The queue ends here: "Done until Dhuhr, 11:48", and nothing behind it
-/// (§6.2, red line 9). No Then line repeats it (REVIEW 3).
+/// (§6.2, red line 9). No Then line repeats it (REVIEW 3). [ask] is the
+/// occasional wellbeing question, here and nowhere else.
 class EndCard extends StatelessWidget {
-  const EndCard(this.queue, {super.key});
+  const EndCard(this.queue, {super.key, this.ask});
   final NowQueue queue;
+  final Widget? ask;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,30 @@ class EndCard extends StatelessWidget {
           ),
         ],
       ),
-      footer: const SizedBox.shrink(),
+      footer: ask ?? const SizedBox.shrink(),
+    );
+  }
+}
+
+/// "Is Mizan helping you or pressuring you?" (§6.17): two plain slabs, the
+/// answer ('helps' or 'pressures') kept on the device.
+class WellbeingQuestion extends StatelessWidget {
+  const WellbeingQuestion({super.key, required this.onAnswer});
+  final ValueChanged<String> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context), l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        look.text(l.wellbeingQuestion, look.t.body),
+        look.gap(2),
+        even([
+          look.slab(l.wellbeingHelps, () => onAnswer('helps')),
+          look.slab(l.wellbeingPressures, () => onAnswer('pressures')),
+        ], look.gap(2)),
+      ],
     );
   }
 }
