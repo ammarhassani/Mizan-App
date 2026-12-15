@@ -6,7 +6,7 @@ import '../../design/look.dart';
 import '../day/plan.dart' show dateWords;
 import 'item_editor.dart';
 
-const _weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const weekdayCodes = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /// How often (spec §6.1.3), then the start and end dates. An item being
 /// edited keeps its start, unless it happens once: then its day moves.
@@ -104,7 +104,7 @@ List<Widget> repeatStep(
           children: [
             for (var w = 1; w <= 7; w++)
               look.toggle(
-                l.weekday(_weekdays[w - 1]),
+                l.weekday(weekdayCodes[w - 1]),
                 weekdays.contains(w),
                 () {
                   final next = {...weekdays};

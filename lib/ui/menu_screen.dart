@@ -5,6 +5,7 @@ import '../design/clay/slab.dart';
 import '../design/look.dart';
 import '../design/route.dart';
 import '../design/tokens.dart';
+import 'axioms/axiom_list.dart';
 import 'day/day_screen.dart';
 import 'wall.dart';
 
@@ -30,7 +31,11 @@ class MenuScreen extends StatelessWidget {
         (Glyph.balance, l.menuMuhasabah, soon),
         (Glyph.steps, l.menuStats, soon),
       ],
-      [(Glyph.sliders, l.menuSettings, soon)],
+      [
+        // ponytail: Task 13 moves this under Settings.
+        (Glyph.beam, l.menuCommitments, (_) => const AxiomList()),
+        (Glyph.sliders, l.menuSettings, soon),
+      ],
     ];
     return WallScreen(
       children: [

@@ -147,7 +147,7 @@ List<Widget> _timing(
     look.gap(3),
     ...switch (timing) {
       FixedTiming(:final at, :final duration) => [
-        ..._ref(
+        ...timeRefPicker(
           context,
           d,
           s,
@@ -170,7 +170,7 @@ List<Widget> _timing(
       ],
       WindowTiming(:final start, :final end) => [
         label(l.windowFrom),
-        ..._ref(
+        ...timeRefPicker(
           context,
           d,
           s,
@@ -180,7 +180,7 @@ List<Widget> _timing(
         ),
         look.gap(3),
         label(l.windowUntil),
-        ..._ref(
+        ...timeRefPicker(
           context,
           d,
           s,
@@ -205,7 +205,7 @@ List<Widget> _timing(
           )
         else ...[
           label(l.endTimeLabel),
-          ..._ref(
+          ...timeRefPicker(
             context,
             d,
             s,
@@ -236,7 +236,7 @@ TimeRef _later(TimeRef r) => switch (r) {
 /// One time: a clock time on two wheels, or an event and how long before
 /// or after it (five-minute steps, three hours either way). [slot] keys
 /// its wheels, so a wheel never takes over another's place.
-List<Widget> _ref(
+List<Widget> timeRefPicker(
   BuildContext context,
   EditorDraft d,
   EditorScope s,

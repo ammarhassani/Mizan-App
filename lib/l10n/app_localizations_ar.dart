@@ -1132,4 +1132,140 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errCannotSave => 'لا يمكن حفظه بعد';
+
+  @override
+  String get menuCommitments => 'التزاماتي';
+
+  @override
+  String get commitmentsNone =>
+      'لا شيء ثابتًا بعد. يمكنك إضافة العمل أو الدراسة هنا.';
+
+  @override
+  String get addCommitment => 'أضف التزامًا';
+
+  @override
+  String get commitmentChanges => 'تغييرات';
+
+  @override
+  String get axiomTitle => 'التزام ثابت';
+
+  @override
+  String get axiomDays => 'في هذه الأيام';
+
+  @override
+  String axiomBlockNumber(String n) {
+    return 'الفترة $n';
+  }
+
+  @override
+  String get addBlock => 'أضف فترة أخرى';
+
+  @override
+  String get removeBlock => 'احذف هذه الفترة';
+
+  @override
+  String get travelTitle => 'وقت الذهاب والعودة';
+
+  @override
+  String get travelBefore => 'قبلها';
+
+  @override
+  String get travelAfter => 'بعدها';
+
+  @override
+  String get travelNone => 'بلا';
+
+  @override
+  String get breaksTitle => 'فترات الصلاة';
+
+  @override
+  String breakLength(String prayer) {
+    return 'استراحة $prayer';
+  }
+
+  @override
+  String breakAtSet(String prayer) {
+    return 'حدّد وقتًا لـ$prayer';
+  }
+
+  @override
+  String breakAtUse(String prayer) {
+    return 'ابدأ استراحة $prayer مع الصلاة';
+  }
+
+  @override
+  String breakAtLabel(String prayer) {
+    return 'تبدأ استراحة $prayer عند';
+  }
+
+  @override
+  String exceptionsTitle(String name) {
+    return 'تغييرات $name';
+  }
+
+  @override
+  String get exOffToday => 'إجازة اليوم';
+
+  @override
+  String get exHoursToday => 'ساعات مختلفة اليوم';
+
+  @override
+  String get exPeriod => 'فترة استثناء';
+
+  @override
+  String get exSetHours => 'اعتمد هذه الساعات';
+
+  @override
+  String get exFirstDay => 'أول يوم';
+
+  @override
+  String get exLastDay => 'آخر يوم';
+
+  @override
+  String get exPeriodOff => 'إجازة';
+
+  @override
+  String get exPeriodHours => 'ساعات مختلفة';
+
+  @override
+  String get exApply => 'طبّق';
+
+  @override
+  String get exUpcoming => 'القادم';
+
+  @override
+  String get exNone => 'لا تغييرات قادمة.';
+
+  @override
+  String exRowHours(String start, String end) {
+    return 'الساعات من $start إلى $end';
+  }
+
+  @override
+  String exRowRange(String from, String to) {
+    return '$from إلى $to';
+  }
+
+  @override
+  String exRowDays(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n يوم',
+      many: '$n يومًا',
+      few: '$n أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exUndo => 'تراجع';
+
+  @override
+  String get exUndoPeriod => 'تراجع عن الفترة';
+
+  @override
+  String get holdForChanges => 'اضغط مطولًا للتغييرات';
 }

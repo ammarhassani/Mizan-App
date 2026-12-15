@@ -21,11 +21,15 @@ class StatusLine extends StatelessWidget {
     required this.ctx,
     required this.onAdd,
     required this.onMenu,
+    this.onBannerHold,
   });
   final DateTime now;
   final AxiomBanner? banner;
   final DayContext ctx;
   final VoidCallback onAdd, onMenu;
+
+  /// A long press on the commitment's line: its changes.
+  final VoidCallback? onBannerHold;
 
   @override
   Widget build(BuildContext context) {
@@ -63,12 +67,19 @@ class StatusLine extends StatelessWidget {
             children: [
               look.text(context.hm(now), t.label, weight: FontWeight.w600),
               if (b != null)
-                look.text(
-                  l.axiomUntil(
-                    ctx.items[b.axiomId]?.latest.name ?? '',
-                    context.hm(b.until),
+                Semantics(
+                  onLongPressHint: l.holdForChanges,
+                  child: GestureDetector(
+                    onLongPress: onBannerHold,
+                    behavior: HitTestBehavior.opaque,
+                    child: look.text(
+                      l.axiomUntil(
+                        ctx.items[b.axiomId]?.latest.name ?? '',
+                        context.hm(b.until),
+                      ),
+                      t.label,
+                    ),
                   ),
-                  t.label,
                 ),
               if (b?.pausedFor case final p?)
                 look.text(

@@ -34,6 +34,26 @@ class LogActions {
     return e;
   }
 
+  /// Appends an event that belongs to Mizan day [day]: stamped now when
+  /// that is today, else at the day's first instant, so its day is [day].
+  Future<LogEvent> logOn(
+    CivilDate day,
+    EventKind kind, {
+    required ItemRef ref,
+    Map<String, Object?> payload = const {},
+  }) async {
+    final now = _clock.now();
+    final e = _day.stamp(
+      id: newEventId(),
+      at: _day.mizanDayOf(now) == day ? now : _day.mizanDayWindow(day).start,
+      ref: ref,
+      kind: kind,
+      payload: payload,
+    );
+    await _log.append(e);
+    return e;
+  }
+
   Future<void> undo(String eventId) =>
       _log.undo(eventId, clock: _day, at: _clock.now());
 }

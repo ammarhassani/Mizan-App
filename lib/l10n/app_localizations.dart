@@ -1405,6 +1405,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This can\'t be saved yet'**
   String get errCannotSave;
+
+  /// Menu destination: the user's fixed commitments.
+  ///
+  /// In en, this message translates to:
+  /// **'My commitments'**
+  String get menuCommitments;
+
+  /// My commitments, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing fixed yet. Work, study or school can go here.'**
+  String get commitmentsNone;
+
+  /// Adds a fixed commitment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a commitment'**
+  String get addCommitment;
+
+  /// A commitment's row: opens its exceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get commitmentChanges;
+
+  /// Title of the commitment editor.
+  ///
+  /// In en, this message translates to:
+  /// **'A fixed commitment'**
+  String get axiomTitle;
+
+  /// Commitment: its weekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'On these days'**
+  String get axiomDays;
+
+  /// A commitment's hours block, numbered; n as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {n}'**
+  String axiomBlockNumber(String n);
+
+  /// Adds another block of hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another block'**
+  String get addBlock;
+
+  /// Removes a block of hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this block'**
+  String get removeBlock;
+
+  /// Travel buffer before and after a commitment.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to get there and back'**
+  String get travelTitle;
+
+  /// Travel time before.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get travelBefore;
+
+  /// Travel time after.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get travelAfter;
+
+  /// No travel time.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get travelNone;
+
+  /// Commitment: how long each prayer pauses it.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer breaks'**
+  String get breaksTitle;
+
+  /// A prayer's break length (a wheel's name).
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} break'**
+  String breakLength(String prayer);
+
+  /// Fixes the time of a prayer's break.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a time for {prayer}'**
+  String breakAtSet(String prayer);
+
+  /// Goes back to the prayer's own start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the {prayer} break with the prayer'**
+  String breakAtUse(String prayer);
+
+  /// A prayer's break time.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} break starts at'**
+  String breakAtLabel(String prayer);
+
+  /// Title of a commitment's exceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to {name}'**
+  String exceptionsTitle(String name);
+
+  /// The commitment does not happen today.
+  ///
+  /// In en, this message translates to:
+  /// **'Off today'**
+  String get exOffToday;
+
+  /// Other hours for today only.
+  ///
+  /// In en, this message translates to:
+  /// **'Different hours today'**
+  String get exHoursToday;
+
+  /// A run of days off or with other hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception period'**
+  String get exPeriod;
+
+  /// Saves today's other hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Set these hours'**
+  String get exSetHours;
+
+  /// Exception period: first day.
+  ///
+  /// In en, this message translates to:
+  /// **'First day'**
+  String get exFirstDay;
+
+  /// Exception period: last day.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get exLastDay;
+
+  /// An exception where the commitment is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get exPeriodOff;
+
+  /// An exception with other hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Different hours'**
+  String get exPeriodHours;
+
+  /// Saves the exception period.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get exApply;
+
+  /// Exceptions from today on.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get exUpcoming;
+
+  /// No exceptions from today on.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes coming up.'**
+  String get exNone;
+
+  /// An exception's other hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours {start} to {end}'**
+  String exRowHours(String start, String end);
+
+  /// An exception's first and last day.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String exRowRange(String from, String to);
+
+  /// Days in an exception period; count picks the form, n is the number as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{n} days}}'**
+  String exRowDays(int count, String n);
+
+  /// Undoes one exception.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get exUndo;
+
+  /// Undoes every day of an exception period.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo period'**
+  String get exUndoPeriod;
+
+  /// Screen reader hint on the status line's commitment.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold for changes'**
+  String get holdForChanges;
 }
 
 class _AppLocalizationsDelegate

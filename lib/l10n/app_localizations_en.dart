@@ -1026,4 +1026,137 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errCannotSave => 'This can\'t be saved yet';
+
+  @override
+  String get menuCommitments => 'My commitments';
+
+  @override
+  String get commitmentsNone =>
+      'Nothing fixed yet. Work, study or school can go here.';
+
+  @override
+  String get addCommitment => 'Add a commitment';
+
+  @override
+  String get commitmentChanges => 'Changes';
+
+  @override
+  String get axiomTitle => 'A fixed commitment';
+
+  @override
+  String get axiomDays => 'On these days';
+
+  @override
+  String axiomBlockNumber(String n) {
+    return 'Block $n';
+  }
+
+  @override
+  String get addBlock => 'Add another block';
+
+  @override
+  String get removeBlock => 'Remove this block';
+
+  @override
+  String get travelTitle => 'Time to get there and back';
+
+  @override
+  String get travelBefore => 'Before';
+
+  @override
+  String get travelAfter => 'After';
+
+  @override
+  String get travelNone => 'None';
+
+  @override
+  String get breaksTitle => 'Prayer breaks';
+
+  @override
+  String breakLength(String prayer) {
+    return '$prayer break';
+  }
+
+  @override
+  String breakAtSet(String prayer) {
+    return 'Set a time for $prayer';
+  }
+
+  @override
+  String breakAtUse(String prayer) {
+    return 'Start the $prayer break with the prayer';
+  }
+
+  @override
+  String breakAtLabel(String prayer) {
+    return '$prayer break starts at';
+  }
+
+  @override
+  String exceptionsTitle(String name) {
+    return 'Changes to $name';
+  }
+
+  @override
+  String get exOffToday => 'Off today';
+
+  @override
+  String get exHoursToday => 'Different hours today';
+
+  @override
+  String get exPeriod => 'Exception period';
+
+  @override
+  String get exSetHours => 'Set these hours';
+
+  @override
+  String get exFirstDay => 'First day';
+
+  @override
+  String get exLastDay => 'Last day';
+
+  @override
+  String get exPeriodOff => 'Off';
+
+  @override
+  String get exPeriodHours => 'Different hours';
+
+  @override
+  String get exApply => 'Apply';
+
+  @override
+  String get exUpcoming => 'Coming up';
+
+  @override
+  String get exNone => 'No changes coming up.';
+
+  @override
+  String exRowHours(String start, String end) {
+    return 'Hours $start to $end';
+  }
+
+  @override
+  String exRowRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String exRowDays(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exUndo => 'Undo';
+
+  @override
+  String get exUndoPeriod => 'Undo period';
+
+  @override
+  String get holdForChanges => 'Hold for changes';
 }

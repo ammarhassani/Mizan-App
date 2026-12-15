@@ -16,6 +16,7 @@ import '../editor/item_editor.dart';
 import '../wall.dart';
 import '../menu_screen.dart';
 import 'cards/card_input.dart';
+import '../axioms/axiom_list.dart';
 import 'cards/critical_card.dart';
 import 'cards/end_cards.dart';
 import 'cards/item_cards.dart';
@@ -555,6 +556,9 @@ class _NowScreenState extends ConsumerState<NowScreen>
                     ctx: ctx,
                     onAdd: () => showItemEditor(context),
                     onMenu: () => _push((_) => const MenuScreen()),
+                    onBannerHold: q.banner == null
+                        ? null
+                        : () => showAxiomExceptions(context, q.banner!.axiomId),
                   ),
                   look.gap(4),
                   // Below the status line the wall is one column: the head
