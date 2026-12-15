@@ -607,4 +607,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get save => 'Save';
+
+  @override
+  String get laterChange => 'This item has a later change scheduled';
 }

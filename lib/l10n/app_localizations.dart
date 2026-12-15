@@ -799,6 +799,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get save;
+
+  /// A change from now on or a new time could not be saved: the item already has a change from a later day. Quiet, never an error.
+  ///
+  /// In en, this message translates to:
+  /// **'This item has a later change scheduled'**
+  String get laterChange;
 }
 
 class _AppLocalizationsDelegate

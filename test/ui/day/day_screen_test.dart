@@ -16,6 +16,20 @@ import 'package:timezone/timezone.dart' as tz;
 import '../now/now_screen_test.dart' hide main;
 
 const _whole = {'en': 'See the whole day', 'ar': 'عرض اليوم كاملًا'};
+const _en = {
+  PrayerId.fajr: 'Fajr',
+  PrayerId.dhuhr: 'Dhuhr',
+  PrayerId.asr: 'Asr',
+  PrayerId.maghrib: 'Maghrib',
+  PrayerId.isha: 'Isha',
+};
+const _ar = {
+  PrayerId.fajr: 'الفجر',
+  PrayerId.dhuhr: 'الظهر',
+  PrayerId.asr: 'العصر',
+  PrayerId.maghrib: 'المغرب',
+  PrayerId.isha: 'العشاء',
+};
 
 /// The app at [now], then the day view from Now's "See the whole day".
 Future<void> openDay(
@@ -487,41 +501,141 @@ void main() {
     expect(find.text('I prayed it'), findsNothing);
   });
 
-  testNow('an excused day: prayers are neutral boundaries, no names, no '
-      'offer, and the word is never said', (tester) async {
-    await openDay(tester, at(15, 30), events: [...seed(), excused()]);
-    for (final p in PrayerId.values) {
-      for (final name in [
-        {
-          PrayerId.fajr: 'Fajr',
-          PrayerId.dhuhr: 'Dhuhr',
-          PrayerId.asr: 'Asr',
-          PrayerId.maghrib: 'Maghrib',
-          PrayerId.isha: 'Isha',
-        }[p]!,
-        {
-          PrayerId.fajr: 'الفجر',
-          PrayerId.dhuhr: 'الظهر',
-          PrayerId.asr: 'العصر',
-          PrayerId.maghrib: 'المغرب',
-          PrayerId.isha: 'العشاء',
-        }[p]!,
-      ]) {
-        expect(find.text(name), findsNothing, reason: name);
-      }
-      expect(find.byKey(tickKey(p)), findsNothing);
-    }
-    expect(find.text('11:48'), findsOneWidget); // Dhuhr's time, still there
-    expect(find.textContaining('chosen time'), findsNothing);
-    expect(find.text('I prayed it'), findsNothing);
+  testNow("yesterday's missed Isha, made up this morning, shows as made up "
+      "in yesterday's view; tonight's Isha card is unaffected", (tester) async {
+    await openDay(tester, at(7, 0));
+    await tap(tester, find.text('Previous day'));
+    const sunday = CivilDate(2026, 12, 13);
+    // A past day's prayers are all past their time: each is offered.
+    expect(find.text('I prayed it'), findsNWidgets(5));
+    final isha = inPeriod(PrayerId.isha, find.text('I prayed it'));
+    await tester.ensureVisible(isha);
+    await tap(tester, isha);
+    final e = await last(tester);
+    expect(e.kind, EventKind.madeUp);
+    expect(e.ref, prayer(PrayerId.isha));
+    expect(e.occurrenceKey, key(prayer(PrayerId.isha), 0, sunday));
+    expect(e.mizanDay, day); // logged this morning
+    expect(find.text('Sunday 13 December'), findsOneWidget);
+    expect(inPeriod(PrayerId.isha, find.text('I prayed it')), findsNothing);
+    expect(find.text('I prayed it'), findsNWidgets(4));
     expect(
-      words(
-        tester,
-      ).where((w) => RegExp('excus|عذر', caseSensitive: false).hasMatch(w)),
-      isEmpty,
+      find.descendant(
+        of: find.byKey(periodHeadKey(PrayerId.isha)),
+        matching: find.byWidgetPredicate(
+          (w) => w is Mark && w.glyph == Glyph.tick,
+        ),
+      ),
+      findsOneWidget,
     );
-    expect(workPieces(tester), hasLength(3));
+    // Today's Isha is untouched: no tick, not offered (its time is ahead),
+    // and its card comes tonight.
+    await tap(tester, find.text('Next day'));
+    expect(inPeriod(PrayerId.isha, find.text('I prayed it')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(periodHeadKey(PrayerId.isha)),
+        matching: find.byWidgetPredicate(
+          (w) => w is Mark && w.glyph == Glyph.tick,
+        ),
+      ),
+      findsNothing,
+    );
+    await tap(tester, find.bySemanticsLabel('Back'));
+    await moveTo(tester, at(19, 0));
+    final q = ProviderScope.containerOf(
+      tester.element(find.byType(NowScreen)),
+    ).read(nowViewProvider).value!.queue;
+    expect(q.cards.first.ref, prayer(PrayerId.isha));
+    expect(find.text('Isha'), findsWidgets);
   });
+
+  testNow('"From now on" refused by a later scheduled change says so, '
+      'quietly', (tester) async {
+    final stretch = makeItem('stretch', 'Stretch', ItemKind.habit, const [
+      FixedTiming(ClockRef(13, 0)),
+    ]);
+    await openDay(tester, at(12, 0), items: [...fixture(), stretch]);
+    await tester.runAsync(
+      () => ItemRepository(db).update(
+        stretch.copyWith(name: 'Stretches'),
+        const CivilDate(2026, 12, 20),
+      ),
+    );
+    await settle(tester);
+    final line = lineKey(key(item('stretch')));
+    await tester.ensureVisible(find.byKey(line));
+    await tester.longPress(find.byKey(line));
+    await settle(tester);
+    await step(tester, 6);
+    await tap(tester, find.text('From now on'));
+    expect(await revisions(tester, 'stretch'), hasLength(2));
+    expect(
+      inLine(
+        key(item('stretch')),
+        find.text('This item has a later change scheduled'),
+      ),
+      findsOneWidget,
+    );
+    expect(words(tester).where(badCopy), isEmpty);
+  });
+
+  testNow('a reschedule refused by a later scheduled change says so', (
+    tester,
+  ) async {
+    final doctor = fixture().firstWhere((i) => i.id == 'doctor');
+    await openDay(tester, at(18, 0));
+    await tester.runAsync(
+      () => ItemRepository(
+        db,
+      ).update(doctor.copyWith(name: 'Doctor'), const CivilDate(2026, 12, 20)),
+    );
+    await settle(tester);
+    final pick = inLine(key(item('doctor')), find.text('Pick a new time'));
+    await tester.ensureVisible(pick);
+    await tap(tester, pick);
+    await tap(tester, find.text('Next day'));
+    await tap(tester, find.text('Save'));
+    expect(await revisions(tester, 'doctor'), hasLength(2));
+    expect(
+      inLine(
+        key(item('doctor')),
+        find.text('This item has a later change scheduled'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final lang in ['en', 'ar']) {
+    testNow('an excused day ($lang): prayers are neutral boundaries, no '
+        'names anywhere, no offer, and the word is never said', (tester) async {
+      await openDay(
+        tester,
+        at(15, 30),
+        events: [...seed(), excused()],
+        lang: lang,
+      );
+      for (final p in PrayerId.values) {
+        for (final name in [_en[p]!, _ar[p]!]) {
+          // Not as a heading, nor in "until Dhuhr" / «حتى الظهر».
+          expect(find.textContaining(name), findsNothing, reason: name);
+        }
+        expect(find.byKey(tickKey(p)), findsNothing);
+      }
+      expect(find.text('11:48'), findsOneWidget); // Dhuhr's time, still there
+      expect(find.textContaining('chosen time'), findsNothing);
+      expect(find.textContaining('المختار'), findsNothing);
+      expect(find.text('I prayed it'), findsNothing);
+      expect(find.text('صلّيتها'), findsNothing);
+      expect(
+        words(
+          tester,
+        ).where((w) => RegExp('excus|عذر', caseSensitive: false).hasMatch(w)),
+        isEmpty,
+      );
+      expect(workPieces(tester), hasLength(3));
+    });
+  }
 
   for (final scale in [1.0, 2.0]) {
     testNow('Arabic lays out right to left at 375×812 (${scale}x)', (

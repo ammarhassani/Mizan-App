@@ -233,5 +233,7 @@
   "pickNewTime": "Pick a new time",
   "@pickNewTime": {"description": "A one-off appointment whose time has passed: choose another day and time. No penalty."},
   "save": "Save",
-  "@save": {"description": "Saves a choice."}
+  "@save": {"description": "Saves a choice."},
+  "laterChange": "This item has a later change scheduled",
+  "@laterChange": {"description": "A change from now on or a new time could not be saved: the item already has a change from a later day. Quiet, never an error."}
 }

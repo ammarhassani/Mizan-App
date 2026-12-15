@@ -233,5 +233,7 @@
   "pickNewTime": "اختر وقتًا جديدًا",
   "@pickNewTime": {"description": "A one-off appointment whose time has passed: choose another day and time. No penalty.", "x-review": "native-arabic"},
   "save": "حفظ",
-  "@save": {"description": "Saves a choice.", "x-review": "native-arabic"}
+  "@save": {"description": "Saves a choice.", "x-review": "native-arabic"},
+  "laterChange": "لهذا العنصر تغيير مجدول في يوم لاحق",
+  "@laterChange": {"description": "A change from now on or a new time could not be saved: the item already has a change from a later day. Quiet, never an error.", "x-review": "native-arabic"}
 }

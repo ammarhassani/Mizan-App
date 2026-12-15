@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../app/day_context_loader.dart';
 import '../../app/l10n_ext.dart';
 import '../../app/now_controller.dart';
 import '../../app/providers.dart';
@@ -24,6 +25,9 @@ const listKey = ValueKey('dayList');
 /// A period of the list, by its prayer (or 'sunrise'); a line, by its id.
 Key periodKey(Object id) => ValueKey<Object>(('period', id));
 Key lineKey(Object id) => ValueKey<Object>(('line', id));
+
+/// A period's heading: its time, and its prayer's name and tick.
+Key periodHeadKey(Object id) => ValueKey<Object>(('head', id));
 
 const _prayed = {EventKind.done, EventKind.madeUp, EventKind.acknowledged};
 final _arabic = lookupAppLocalizations(const Locale('ar'));
@@ -48,6 +52,19 @@ class _DayScreenState extends ConsumerState<DayScreen> {
   /// Null follows today.
   late CivilDate? _day = widget.day;
 
+  /// Another day's context, loaded once per loader and day, not per tick.
+  (DayContextLoader, DayContext)? _other;
+
+  DayContext _load(DayContextLoader ld, CivilDate day) {
+    if (_other case (
+      final l,
+      final c,
+    ) when identical(l, ld) && c.mizanDay == day) {
+      return c;
+    }
+    return (_other = (ld, ld.load(day))).$2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(nowViewProvider);
@@ -59,7 +76,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           // Keyed by the day: each opens afresh.
           key: ValueKey(day),
           view: v,
-          ctx: day == today ? v.ctx : ld.load(day),
+          ctx: day == today ? v.ctx : _load(ld, day),
           onDay: (d) => setState(() => _day = d == today ? null : d),
         );
       }(),
@@ -100,6 +117,10 @@ class _DayState extends ConsumerState<_Day> {
 
   /// Prayers made up from here: one log each, until a write fails.
   final _sent = <PrayerId>{};
+
+  /// The line whose new time could not be saved: a later change is
+  /// scheduled for its item.
+  Object? _laterChange;
 
   @override
   void dispose() {
@@ -176,26 +197,36 @@ class _DayState extends ConsumerState<_Day> {
     ),
   );
 
-  /// A new revision of [item] from [from], its [index] timing moved [by]
-  /// (and its repeat [repeat], if given).
+  /// A new revision of [line]'s item from [from], its timing moved [by]
+  /// (and its repeat [repeat], if given). Not when the item already has a
+  /// revision from a later day: that would undo it (ItemRepository.update);
+  /// [line] says so instead.
   Future<void> _retime(
-    Item item,
-    int index,
+    DayLine line,
     Duration by,
     CivilDate from, {
     RepeatRule? repeat,
-  }) => ref
-      .read(itemRepositoryProvider)
-      .update(
-        item.copyWith(
-          repeat: repeat,
-          timings: [
-            for (final (i, t) in item.timings.indexed)
-              i == index ? shifted(t, by) : t,
-          ],
-        ),
-        from,
-      );
+  }) async {
+    final o = line.occurrence!, h = widget.ctx.items[o.ref.id]!;
+    if (h.revisions.last.effectiveFrom.compareTo(from) > 0) {
+      setState(() => _laterChange = line.id);
+      return;
+    }
+    // The revision in force on [from]: the latest, as checked above.
+    final item = h.latest;
+    await ref
+        .read(itemRepositoryProvider)
+        .update(
+          item.copyWith(
+            repeat: repeat,
+            timings: [
+              for (final (i, t) in item.timings.indexed)
+                i == o.index ? shifted(t, by) : t,
+            ],
+          ),
+          from,
+        );
+  }
 
   /// A habit to a new time: "Just today" logs `moved` for this occurrence;
   /// "From now on" moves its timing from this day on.
@@ -204,6 +235,7 @@ class _DayState extends ConsumerState<_Day> {
   // the unmoved time if both are used on one day.
   Future<void> _move(DayLine line) async {
     final l = context.l10n, o = line.occurrence!, day = widget.ctx.mizanDay;
+    setState(() => _laterChange = null);
     final c = await _choose(line, day, [
       (l.justToday, false),
       (l.fromNowOn, true),
@@ -220,8 +252,7 @@ class _DayState extends ConsumerState<_Day> {
           },
         );
       } else {
-        final item = widget.ctx.items[o.ref.id]!.at(day)!;
-        await _retime(item, o.index, c.at.difference(line.at), day);
+        await _retime(line, c.at.difference(line.at), day);
       }
     } catch (e) {
       debugPrint('Mizan: moving ${o.key} failed: $e');
@@ -231,6 +262,7 @@ class _DayState extends ConsumerState<_Day> {
   /// A missed one-off appointment to a new day and time, from today on.
   Future<void> _reschedule(DayLine line) async {
     final o = line.occurrence!, today = widget.view.ctx.mizanDay;
+    setState(() => _laterChange = null);
     final c = await _choose(line, today, [
       (context.l10n.save, true),
     ], from: today);
@@ -239,8 +271,7 @@ class _DayState extends ConsumerState<_Day> {
         (c.at.hour - line.at.hour) * 60 + c.at.minute - line.at.minute;
     try {
       await _retime(
-        widget.ctx.items[o.ref.id]!.latest,
-        o.index,
+        line,
         Duration(minutes: minutes),
         today,
         repeat: OnceRepeat(c.day),
@@ -274,20 +305,22 @@ class _DayState extends ConsumerState<_Day> {
         MediaQuery.textScalerOf(context).scale(t.label.size) * 3.4 + t.space(2);
     final road = onTheRoad(at, statePeriodsFrom(ctx.events));
 
-    // Past its whole time with nothing logged, today only: a make-up is
-    // stamped on the day it is logged. Never on an excused day.
+    // Logged for this day: in its time, acknowledged, or made up later
+    // (R21). Never shown on an excused day.
+    bool logged(PrayerId p) => ctx.events
+        .forRef(ItemRef.prayer(p))
+        .any((e) => prayerLogDay(e) == day && _prayed.contains(e.kind));
+    // Past its whole time with nothing logged, on this day or a past one;
+    // never on an excused day.
     bool owed(DayPeriod p) => switch (p.prayer) {
       final prayer? =>
-        isToday &&
-            !p.neutral &&
+        !p.neutral &&
             ctx.clock.settings.logPrayers &&
             !plan.prayers
                 .fullWindow(prayer, travelling: road)
                 .end
                 .isAfter(v.now) &&
-            !ctx.events
-                .forRef(ItemRef.prayer(prayer))
-                .any((e) => e.mizanDay == day && _prayed.contains(e.kind)),
+            !logged(prayer),
       null => false,
     };
     // A one-off appointment whose time passed with no answer, not yet
@@ -332,6 +365,8 @@ class _DayState extends ConsumerState<_Day> {
                   if (x.until case final until?)
                     look.text(until, t.label, color: look.muted),
                   if (missed(x)) look.link(l.pickNewTime, () => _reschedule(x)),
+                  if (_laterChange == x.id)
+                    look.text(l.laterChange, t.secondary, color: look.muted),
                 ],
               ),
             ),
@@ -363,45 +398,53 @@ class _DayState extends ConsumerState<_Day> {
               ? Cut(look.muted, lit: look.lit)
               : Cut(look.ink, lit: look.lit, width: 1.5),
           look.gap(1),
-          Row(
-            children: [
-              SizedBox(
-                width: col,
-                child: look.text(
-                  context.hm(p.at),
-                  t.label,
-                  weight: prayer == null ? FontWeight.w400 : FontWeight.w600,
-                  color: prayer == null ? look.muted : look.ink,
-                ),
-              ),
-              if (prayer != null) ...[
-                look.mark(MizanKind.prayer, size: 18),
-                look.gap(3),
-                Expanded(
-                  child: Wrap(
-                    spacing: t.space(2),
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      look.text(
-                        prayerWord(_arabic, prayer),
-                        t.title,
-                        weight: FontWeight.w600,
-                        display: true,
-                      ),
-                      if (!look.arabic)
-                        look.text(
-                          context.prayerName(prayer),
-                          t.secondary,
-                          color: look.muted,
-                        ),
-                    ],
+          KeyedSubtree(
+            key: periodHeadKey(p.id),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: col,
+                  child: look.text(
+                    context.hm(p.at),
+                    t.label,
+                    weight: prayer == null ? FontWeight.w400 : FontWeight.w600,
+                    color: prayer == null ? look.muted : look.ink,
                   ),
                 ),
-              ] else if (p.prayer == null)
-                Expanded(
-                  child: look.text(l.sunrise, t.secondary, color: look.muted),
-                ),
-            ],
+                if (prayer != null) ...[
+                  look.mark(MizanKind.prayer, size: 18),
+                  look.gap(3),
+                  Expanded(
+                    child: Wrap(
+                      spacing: t.space(2),
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        look.text(
+                          prayerWord(_arabic, prayer),
+                          t.title,
+                          weight: FontWeight.w600,
+                          display: true,
+                        ),
+                        if (!look.arabic)
+                          look.text(
+                            context.prayerName(prayer),
+                            t.secondary,
+                            color: look.muted,
+                          ),
+                      ],
+                    ),
+                  ),
+                  // Logged for this day, a carved tick: no verdict on it.
+                  if (logged(prayer)) ...[
+                    look.gap(2),
+                    look.glyph(Glyph.tick, size: 20),
+                  ],
+                ] else if (p.prayer == null)
+                  Expanded(
+                    child: look.text(l.sunrise, t.secondary, color: look.muted),
+                  ),
+              ],
+            ),
           ),
           if (owed(p))
             Padding(

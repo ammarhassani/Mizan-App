@@ -370,7 +370,8 @@ class _NowScreenState extends ConsumerState<NowScreen>
         ctx.events
             .forRef(r)
             .any(
-              (e) => e.mizanDay == ctx.mizanDay && _prayed.contains(e.kind),
+              (e) =>
+                  prayerLogDay(e) == ctx.mizanDay && _prayed.contains(e.kind),
             )) {
       return null;
     }

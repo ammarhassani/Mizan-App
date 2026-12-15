@@ -153,14 +153,17 @@ DayPlan planDay(
     '${t.minute.toString().padLeft(2, '0')}',
     arabic: arabicDigits,
   );
-  // "until Maghrib" / "until Fajr" when an end is a prayer, else the time.
+  // "until Maghrib" / "until Fajr" when an end is a prayer, else the time;
+  // an excused prayer is never named (red line 10).
   String until(tz.TZDateTime end) {
     final p = pd.nextFajr.isAtSameMomentAs(end)
         ? PrayerId.fajr
         : PrayerId.values
               .where((p) => pd.start[p]!.isAtSameMomentAs(end))
               .firstOrNull;
-    return l10n.untilTime(p == null ? hm(end) : prayerWord(l10n, p));
+    return l10n.untilTime(
+      p == null || excused(p) ? hm(end) : prayerWord(l10n, p),
+    );
   }
 
   // A commitment parted by prayer breaks: one line per piece, each in the

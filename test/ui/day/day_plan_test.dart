@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/l10n_ext.dart' show prayerWord;
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/l10n/app_localizations.dart';
 import 'package:mizan/ui/day/plan.dart';
@@ -321,8 +322,35 @@ void main() {
       p.periods.expand((x) => x.lines).where((l) => l.id == 'asrEnd'),
       isEmpty,
     );
-    // Work's gaps are a workplace fact: three pieces still.
-    expect(axioms(p), hasLength(3));
+    // Work's gaps are a workplace fact: three pieces still, ending at
+    // times, not at prayers.
+    expect(axioms(p).map((w) => w.$2.until), [
+      'until 11:48',
+      'until 14:47',
+      'until 16:00',
+    ]);
+    // Nothing names a prayer, in either language.
+    final names = [
+      for (final l in [en, ar])
+        for (final p in PrayerId.values) prayerWord(l, p),
+    ];
+    for (final l10n in [en, ar]) {
+      final x = planned(
+        l10n: l10n,
+        events: [
+          state({'type': 'excused'}),
+        ],
+      );
+      for (final line in x.periods.expand((p) => p.lines)) {
+        for (final n in names) {
+          expect(
+            '${line.name} ${line.until}',
+            isNot(contains(n)),
+            reason: '${line.id}',
+          );
+        }
+      }
+    }
   });
 
   test('shifted moves every time in a timing by the same amount', () {
