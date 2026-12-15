@@ -192,6 +192,70 @@ void main() {
       });
     }
 
+    testNow('a timed card\'s "Log part" that reaches the target is a '
+        'completion, as on the list (R15)', (tester) async {
+      final reading =
+          makeItem('reading', 'Reading', ItemKind.habit, const [
+            AfterEventTiming(PrayerStartAnchor(PrayerId.isha)),
+          ]).copyWith(
+            amountType: AmountType.measure,
+            unit: 'pages',
+            target: 10,
+            quickAdds: const [1, 4],
+          );
+      final shake =
+          makeItem('shake', 'Shake', ItemKind.intake, const [
+            FixedTiming(ClockRef(18, 0)),
+          ]).copyWith(
+            amountType: AmountType.measure,
+            unit: 'ml',
+            target: 500,
+            quickAdds: const [250],
+          );
+      LogEvent part(String id, double amount) => ev(
+        at(18, 41),
+        item(id),
+        EventKind.partial,
+        key: key(item(id)),
+        amount: amount,
+      );
+      for (final (name, i, logged, add, moment) in [
+        ('a life habit, 6 + 1 of 10 pages', reading, 6.0, '+1 page', null),
+        (
+          'a life habit, 6 + 4 of 10 pages',
+          reading,
+          6.0,
+          '+4 pages',
+          fact('countSinceMonth', {'n': '1'}),
+        ),
+        ('an intake, 250 + 250 of 500 ml', shake, 250.0, '+250 ml', 'tick'),
+      ]) {
+        await pump(
+          tester,
+          at(18, 45),
+          items: [i],
+          events: [
+            prayed(PrayerId.maghrib, at(17, 10)),
+            prayed(PrayerId.isha, at(18, 40)),
+            part(i.id, logged),
+          ],
+          bundle: noSeasons,
+        );
+        await tap(tester, find.text('Log part'));
+        await act(tester, find.text(add));
+        expect((await last(tester)).kind, EventKind.partial, reason: name);
+        switch (moment) {
+          case null:
+            expect(find.byKey(momentKey), findsNothing, reason: name);
+          case 'tick':
+            expect(inMoment(tick()), findsOneWidget, reason: name);
+          case final words:
+            expect(inMoment(find.text(words)), findsOneWidget, reason: name);
+        }
+        await settle(tester);
+      }
+    });
+
     testNow('a prayer: a tick only, after its opening closes', (tester) async {
       await pump(
         tester,
@@ -324,6 +388,78 @@ void main() {
             events: readOn(days),
             bundle: noSeasons,
           );
+          await act(tester, find.widgetWithText(Slab, 'Done'));
+          expect(
+            inMoment(find.text('Welcome back. Alhamdulillah.')),
+            back ? findsOneWidget : findsNothing,
+            reason: name,
+          );
+          expect(
+            inMoment(find.text('Alhamdulillah')),
+            back ? findsNothing : findsOneWidget,
+            reason: name,
+          );
+          await settle(tester);
+        }
+      });
+
+      testNow('days covered by a state period are no gap: back from '
+          'Excused, no welcome back (R17)', (tester) async {
+        // A voluntary prayer, hidden while excused; done on Wednesday.
+        final duha = makeItem(
+          'duha',
+          'Duha',
+          ItemKind.habit,
+          const [WindowTiming(ClockRef(9, 0), ClockRef(11, 30))],
+          habitClass: HabitClass.worshipVoluntary,
+        ).copyWith(tags: {kTagPrayer});
+        LogEvent excused(EventKind k, int d) => ev(
+          at(k == EventKind.stateStarted ? 5 : 18, 0, d: d),
+          const ItemRef.none(),
+          k,
+          payload: {'type': 'excused'},
+        );
+        final base = [
+          ev(
+            at(9, 30, d: 9),
+            item('duha'),
+            EventKind.done,
+            key: key(item('duha'), 0, const CivilDate(2026, 12, 9)),
+          ),
+          // Last night: no welcome back card before it.
+          prayed(
+            PrayerId.isha,
+            at(19, 0, d: 13),
+            on: const CivilDate(2026, 12, 13),
+          ),
+        ];
+        for (final (name, periods, back) in [
+          (
+            'excused Thursday to Sunday',
+            [
+              excused(EventKind.stateStarted, 10),
+              excused(EventKind.stateEnded, 13),
+            ],
+            false,
+          ),
+          (
+            'excused Thursday to Saturday, Sunday missed',
+            [
+              excused(EventKind.stateStarted, 10),
+              excused(EventKind.stateEnded, 12),
+            ],
+            true,
+          ),
+          ('no period, four days missed', <LogEvent>[], true),
+        ]) {
+          await pump(
+            tester,
+            at(9, 30),
+            items: [duha],
+            events: [...base, ...periods],
+            bundle: noSeasons,
+          );
+          expect(find.text('Duha'), findsOneWidget, reason: name);
           await act(tester, find.widgetWithText(Slab, 'Done'));
           expect(
             inMoment(find.text('Welcome back. Alhamdulillah.')),

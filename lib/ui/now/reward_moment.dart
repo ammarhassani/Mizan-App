@@ -71,18 +71,49 @@ Moment? momentFor(
     seasons: ctx.seasons,
   );
   final after = on(EffectiveEvents([...before.events, ...batch]));
-  // Today's list entries done on [c]: what the batch brought to done.
-  Set<String> doneOn(DayContext c) {
+  // Today's list on [c]: entry occurrence keys, and whether each is done.
+  Map<String, bool> listOn(DayContext c) {
     final l = buildNowQueue(now, c).todaysList;
     return {
       for (final e in [...l.intake, ...l.habits, ...l.tasks])
-        if (e.done) e.occurrenceKey,
+        e.occurrenceKey: e.done,
     };
   }
 
-  final reached = batch.any((e) => _amounts.contains(e.kind))
-      ? doneOn(after).difference(doneOn(on(before)))
-      : const <String>{};
+  // On a card's occurrence (not on the list): a habit credited by the
+  // batch, or an amount that crosses the item's target.
+  bool crossed(LogEvent e) {
+    final h = ctx.items[e.ref.id], item = h?.at(day), key = e.occurrenceKey;
+    if (h == null || item == null || key == null) return false;
+    if (item.kind == ItemKind.habit) {
+      return !creditedOn(h, day, before, ctx.clock) &&
+          creditedOn(h, day, after.events, ctx.clock);
+    }
+    double sum(EffectiveEvents ev) => ev
+        .forOccurrence(key)
+        .where((x) => _amounts.contains(x.kind) || x.kind == EventKind.done)
+        .fold(0, (a, x) => a + (x.amount ?? 0));
+    final target = item.target;
+    return target != null &&
+        sum(before) < target &&
+        sum(after.events) >= target;
+  }
+
+  final amounts = batch.where((e) => _amounts.contains(e.kind)).toList();
+  final reached = <String>{};
+  if (amounts.isNotEmpty) {
+    // On the list, the engine's own done (R15); on a card, [crossed].
+    final was = listOn(on(before)), then = listOn(after);
+    for (final e in amounts) {
+      final key = e.occurrenceKey;
+      if (key == null) continue;
+      if (then.containsKey(key)
+          ? then[key]! && !(was[key] ?? false)
+          : crossed(e)) {
+        reached.add(key);
+      }
+    }
+  }
   final done = [
     for (final e in batch)
       if (_completions.contains(e.kind) || reached.contains(e.occurrenceKey)) e,
@@ -121,7 +152,8 @@ Moment? momentFor(
 
 /// [h] was due on a day after its last credit and before today, and not
 /// credited then (R13): its first credit after that is welcomed back. Not
-/// once already credited today. An "n a week" or "n a month" habit is due
+/// once already credited today, and never for a day a state period
+/// (Excused, Sick, Travelling) covers. An "n a week" or "n a month" habit is due
 /// every day until its count is met, so for it only a period that closed
 /// short is a gap, never a rest day.
 // ponytail: walks day by day from the last credit, stopping at the first
@@ -138,8 +170,21 @@ bool _gap(ItemHistory h, DayContext ctx, EffectiveEvents before) {
   }
   if (last == null) return false;
   final ws = clock.settings.weekStart;
+  final periods = statePeriodsFrom(before);
   for (var d = last.addDays(1); d.compareTo(day) < 0; d = d.addDays(1)) {
     final next = d.addDays(1);
+    // A day a state period covers is never a missed day (R17, red line 10).
+    if (h.at(d) case final item?
+        when coverageForItem(
+              item,
+              d,
+              periods,
+              clock,
+              quranInExcused: clock.settings.quranInExcused,
+            ) !=
+            Coverage.none) {
+      continue;
+    }
     if (h.at(d)?.repeat case TimesPerRepeat(:final period)
         when period == RepeatPeriod.week
             ? weekStartOf(next, ws) != next
