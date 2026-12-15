@@ -155,7 +155,7 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         coverageForPrayer(p, day, periods, clock) == Coverage.hidden ||
         events
             .forRef(ref)
-            .any((e) => e.mizanDay == day && _prayed.contains(e.kind))) {
+            .any((e) => prayerLogDay(e) == day && _prayed.contains(e.kind))) {
       continue;
     }
     // On the road there is no Jumu'ah; staying in a city there is (D2).

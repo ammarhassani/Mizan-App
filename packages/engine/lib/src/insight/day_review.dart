@@ -57,9 +57,18 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
   bool hidden(PrayerId p) =>
       coverageForPrayer(p, day, periods, clock) == Coverage.hidden;
 
+  // A prayer log counts for its own day: a make-up logged later for this
+  // day's prayer counts here, one logged today for a missed day does not.
+  bool forDay(LogEvent e) =>
+      (e.ref.type == RefType.prayer ? prayerLogDay(e) : e.mizanDay) == day;
   final done = <ItemRef>{
-    for (final e in events.onDay(day))
-      if (e.ref.type != RefType.none &&
+    for (final e in [
+      ...events.onDay(day),
+      for (final p in PrayerId.values)
+        ...events.forRef(ItemRef.prayer(p)).where((e) => e.mizanDay != day),
+    ])
+      if (forDay(e) &&
+          e.ref.type != RefType.none &&
           _completed.contains(e.kind) &&
           !(e.ref.type == RefType.prayer &&
               hidden(PrayerId.values.byName(e.ref.id))))
@@ -78,7 +87,7 @@ DayReview dayReview(DayContext ctx, tz.TZDateTime now) {
             .forRef(ref)
             .any(
               (e) =>
-                  e.mizanDay == day &&
+                  prayerLogDay(e) == day &&
                   const {
                     EventKind.done,
                     EventKind.madeUp,

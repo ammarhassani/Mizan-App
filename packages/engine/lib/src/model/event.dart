@@ -145,6 +145,19 @@ final class LogEvent {
   String toString() => 'LogEvent($id ${kind.name} ${ref.key} $occurredAtUtc)';
 }
 
+final _keyDay = RegExp(r'\|(\d{4}-\d{2}-\d{2})\|\d+$');
+
+/// The Mizan day a prayer log [e] is for: a make-up's own day, from its
+/// occurrence key (logged later, for the day it was missed); any other
+/// log's, the day it was logged. A make-up without a key (older builds)
+/// keeps the day it was logged (R21).
+CivilDate prayerLogDay(LogEvent e) {
+  final day = e.kind == EventKind.madeUp
+      ? _keyDay.firstMatch(e.occurrenceKey ?? '')?.group(1)
+      : null;
+  return day == null ? e.mizanDay : CivilDate.parse(day);
+}
+
 /// The log with undone events (and the undos themselves) removed.
 final class EffectiveEvents {
   final List<LogEvent> events;
