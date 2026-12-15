@@ -36,13 +36,15 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
   /// Occurrences answered from here: one answer each, until a write fails.
   final _sent = <String>{};
 
-  Future<void> _write(EventKind kind, String id, {String? key}) async {
+  Future<bool> _write(EventKind kind, String id, {String? key}) async {
     try {
       final a = await ref.read(logActionsProvider.future);
       await a.log(kind, ref: ItemRef.item(id), occurrenceKey: key);
+      return true;
     } catch (err) {
       debugPrint('Mizan: logging $kind failed: $err');
       if (key != null) _sent.remove(key); // the row can answer again
+      return false;
     }
   }
 
@@ -50,13 +52,20 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
     if (_sent.add(key)) _write(EventKind.done, id, key: key);
   }
 
-  void _pick(String id, int picks) {
-    if (picks >= kTaskPicksPerDay) {
+  /// Picks written but not yet seen back: a quick second tap counts them.
+  final _pending = <String>{};
+
+  Future<void> _pick(String id, Set<String> picked) async {
+    if (_pending.contains(id)) return;
+    if (picked.length + _pending.difference(picked).length >=
+        kTaskPicksPerDay) {
       setState(() => _full = true);
       return;
     }
     setState(() => _full = false);
-    _write(EventKind.taskPicked, id);
+    _pending.add(id);
+    // Kept until the picks seen back include it (build), or the write fails.
+    if (!await _write(EventKind.taskPicked, id)) _pending.remove(id);
   }
 
   @override
@@ -76,6 +85,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
     final ctx = view.ctx, day = ctx.mizanDay;
     final entries = view.queue.todaysList.tasks;
     final picked = pickedToday(ctx);
+    _pending.removeAll(picked);
     final listed = {for (final e in entries) e.ref.id};
     bool isDone(String id) => ctx.events
         .forRef(ItemRef.item(id))
@@ -137,12 +147,19 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                tickRow(look, MizanKind.task, i.name, false, null),
+                tickRow(
+                  look,
+                  MizanKind.task,
+                  i.name,
+                  false,
+                  // The key the engine gives an untimed task today.
+                  () => _done(i.id, occurrenceKey(ItemRef.item(i.id), day, 0)),
+                ),
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: inset),
                   child: look.link(
                     l.pickForToday,
-                    () => _pick(i.id, picked.length),
+                    () => _pick(i.id, picked),
                     key: pickKey(i.id),
                   ),
                 ),

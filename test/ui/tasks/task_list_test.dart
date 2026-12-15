@@ -92,6 +92,34 @@ void main() {
     expect(await kinds(tester, EventKind.taskPicked), hasLength(3));
   });
 
+  testAxiom('done on a still-open row logs the engine key; it leaves', (
+    tester,
+  ) async {
+    await pump(tester, at(8, 5), items: items());
+    await open(tester, const TaskListScreen());
+    await press(tester, row('Wash the car'));
+    final d = (await kinds(tester, EventKind.done)).last;
+    expect(d.ref, item('car'));
+    expect(d.occurrenceKey, key(item('car')));
+    expect(find.text('Wash the car'), findsNothing);
+  });
+
+  testAxiom('a quick second pick cannot make a fourth', (tester) async {
+    final seeded = [
+      ...seed(),
+      ev(at(6, 1), item('bank'), EventKind.taskPicked),
+    ];
+    await pump(tester, at(8, 5), items: items(), events: seeded);
+    await open(tester, const TaskListScreen());
+    final a = find.byKey(pickKey('car')), b = find.byKey(pickKey('gift'));
+    await show(tester, a);
+    await tester.tap(a);
+    await tester.tap(b);
+    await settle(tester);
+    expect(await kinds(tester, EventKind.taskPicked), hasLength(3));
+    expect(find.text('Three for today'), findsOneWidget);
+  });
+
   testAxiom('"Not today" unpicks', (tester) async {
     await pump(tester, at(8, 5), items: items());
     await open(tester, const TaskListScreen());
@@ -184,5 +212,10 @@ void main() {
     await tester.ensureVisible(f);
     await tester.pumpAndSettle();
     expect(f.hitTestable(), findsOneWidget);
+    for (final g in [row('Renew passport'), find.byKey(pickKey('car'))]) {
+      await tester.ensureVisible(g);
+      await tester.pumpAndSettle();
+      expect(g.hitTestable(), findsOneWidget);
+    }
   });
 }
