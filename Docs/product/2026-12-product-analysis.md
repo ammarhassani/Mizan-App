@@ -715,3 +715,20 @@ The thresholds below are judgment, not evidence.
 7. **Beta.** Will you recruit 10–20 testers, Arabic- and English-speaking and including women, who share exports and answer short interviews? Without them, the risks in §8 cannot be checked, because red line 11 rules out analytics.
 8. **Reserves.** Should they be silent (recommended), resized toward the tested 2 per week, or removed?
 9. **Seasons default.** On, with an off switch (recommended), or off until the user chooses?
+
+## 10. Owner decisions (2026-12-19)
+
+1. **Verdict and cut list:** accepted in full. Layer the depth, keep the engine, and cut the five parts listed in question 1.
+2. **Adhan in onboarding:** preselected to "Alert me at each prayer".
+3. **iOS lock-screen widget:** yes, next prayer only. It never shows medicine, and while Excused it shows only the Hijri date.
+4. **Words:** all three as proposed.
+   - "Evening review (Muhasabah)" in English, "محاسبة" in Arabic.
+   - "Work or study hours" for axioms.
+   - "My state" for Excused, Sick and Travelling.
+5. **Reserves and the seasons default:** the recommended answers stand until the owner says otherwise.
+   - Reserves stay silent.
+   - Seasons are on, with an off switch.
+6. **Still open, not needed before the design:**
+   - the scope of the scholar review (question 4);
+   - store positioning (question 6);
+   - the beta (question 7).

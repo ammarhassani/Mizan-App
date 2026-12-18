@@ -5,12 +5,17 @@
 - **Plans 01–05 are done**, on branch `reboot`.
 - **Plan 06 Part A is done** (Tasks 1–12, on the Windows PC) and pushed after its final whole-branch review.
 - **The prototype is retired:** git keeps it at the tag `prototype-final` (see the note under the table below).
-- **Next: plan 06 Part B, on the Mac** (Xcode). Prepare the machine as in §1, then:
-  ```bash
-  git checkout reboot
-  git pull
-  claude "Read Docs/superpowers/HANDOFF.md, Docs/superpowers/plans/2026-12-15-mizan-06-widgets-platform-release.md and Docs/superpowers/plans/2026-12-15-mizan-06-rulings.md. Execute plan 06 Part B, Tasks 13 and 14 (iOS widgets, then the iOS platform pass), with superpowers:subagent-driven-development, then stop for the Part B review."
-  ```
+- **Product analysis is done:** `Docs/product/2026-12-product-analysis.md`. The verdict is to layer the depth and keep the engine. The owner's decisions are in its §10.
+- **Next: the Claude Design overhaul**, from the analysis's §7 (the designer brief).
+- **After the design: plan 07, on the PC.** It builds the layered front door in the new design: the cuts, the "More" places, the new add flow and onboarding, and the defaults in §10.
+- **Plan 06 Part B, on the Mac (Xcode):**
+  - **Task 14** (the iOS platform pass) does not depend on the design. Run it any time; it also shows the iOS limits early (analysis §8, risk 9). Prepare the machine as in §1, then:
+    ```bash
+    git checkout reboot
+    git pull
+    claude "Read Docs/superpowers/HANDOFF.md, Docs/superpowers/plans/2026-12-15-mizan-06-widgets-platform-release.md and Docs/superpowers/plans/2026-12-15-mizan-06-rulings.md. Execute plan 06 Part B, Task 14 only (the iOS platform pass), with superpowers:subagent-driven-development, then stop for review. Task 13 waits for the redesign."
+    ```
+  - **Task 13** (iOS widgets) waits for the new design, so the widgets are drawn once. It gains a lock-screen widget that shows only the next prayer (analysis §10).
 
 §2, §3 and the Executor instructions below are **historical**: they ran plans 01–03 and stopped for the prototype review. Do not follow them again.
 
