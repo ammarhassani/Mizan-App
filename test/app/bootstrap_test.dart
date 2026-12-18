@@ -2,10 +2,13 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/bootstrap.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/providers.dart';
+import 'package:mizan/data/db/database.dart';
+import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -58,5 +61,54 @@ void main() {
     await eventually(() => platform.cancels > runs ? true : null);
     expect(pokes, 1);
     expect(platform.initCalls, 1);
+  });
+
+  test('resume re-reads writes from another connection', () async {
+    final dir = Directory.systemTemp.createTempSync('mizan_resume');
+    final file = File('${dir.path}/mizan.sqlite');
+    initEngineTimeZones();
+    final at = tz.TZDateTime(tz.getLocation('Asia/Riyadh'), 2026, 12, 14, 8);
+    final app = await boot(
+      database: file,
+      exports: Directory('${dir.path}/exports'),
+      overrides: [
+        databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
+        clockProvider.overrideWithValue(FakeClock(at)),
+        notificationPlatformProvider.overrideWithValue(FakePlatform()),
+        deviceTimeZoneProvider.overrideWith(_Zone.new),
+      ],
+    );
+    // A widget tap or the background run, in another isolate.
+    final other = MizanDatabase(NativeDatabase(file));
+    addTearDown(() async {
+      await other.close();
+      await app.container.read(databaseProvider).close();
+      app.dispose();
+      dir.deleteSync(recursive: true);
+    });
+    var seen = -1;
+    app.container.listen(eventsProvider, (_, v) {
+      if (v case AsyncData(:final value)) seen = value.events.length;
+    }, fireImmediately: true);
+    await eventually(() => seen == 0 ? true : null);
+
+    final clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+    await EventLog(other).append(
+      clock.stamp(
+        id: 'tap',
+        at: at,
+        ref: const ItemRef.item('metformin'),
+        kind: EventKind.taken,
+      ),
+    );
+    // Drift hears only its own connection's writes.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(seen, 0);
+
+    app.onResume();
+    await eventually(() => seen == 1 ? true : null);
   });
 }

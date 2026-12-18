@@ -13,46 +13,65 @@ import 'providers.dart';
 /// scheduler for the app's lifetime, and the resume hook.
 class MizanServices {
   final ProviderContainer container;
-  late final AppLifecycleListener _lifecycle;
+  late final AppLifecycleListener? _lifecycle;
 
-  MizanServices._(this.container) {
+  MizanServices._(this.container, {required bool lifecycle}) {
     // Riverpod pauses a provider that is only read: hold the scheduler (and
     // with it the plugin, cold-start actions and live rescheduling).
     container.listen(notificationSchedulerProvider, (_, _) {});
-    _lifecycle = AppLifecycleListener(onResume: onResume);
+    _lifecycle = lifecycle ? AppLifecycleListener(onResume: onResume) : null;
   }
 
-  /// Back in the foreground: time may have jumped and a border been crossed.
-  /// Re-ticks the clock, refreshes a device-following location, reschedules.
-  void onResume() => container.read(deviceTimeZoneProvider.notifier).onResume();
+  /// Back in the foreground: another isolate (a widget tap, the background
+  /// replan) may have written, and drift hears only this connection's
+  /// writes, so the tables are re-read. Time may have jumped and a border
+  /// been crossed: re-ticks the clock, refreshes a device-following
+  /// location, reschedules.
+  void onResume() {
+    final db = container.read(databaseProvider);
+    db.markTablesUpdated([db.itemRevisions, db.events, db.settingsKv]);
+    container.read(deviceTimeZoneProvider.notifier).onResume();
+  }
 
   void dispose() {
-    _lifecycle.dispose();
+    _lifecycle?.dispose();
     container.dispose();
   }
 }
 
 /// Prepares the database file and starts the services. Tests pass temp files
-/// and fakes.
+/// and fakes. [headless] (no screens): no lifecycle listener, no export
+/// directory, and the database is opened before the services start, so a
+/// file that will not open fails the boot (there is no recovery screen).
 Future<MizanServices> boot({
   File? database,
   Directory? exports,
   List<Override> overrides = const [],
+  bool headless = false,
 }) async {
   initEngineTimeZones();
   database ??= await defaultDatabaseFile();
-  exports ??= await defaultExportDir();
-  await exports.create(recursive: true);
+  if (!headless) {
+    exports ??= await defaultExportDir();
+    await exports.create(recursive: true);
+  }
   await prepareDatabaseFile(database);
-  return MizanServices._(
-    ProviderContainer(
-      overrides: [
-        databaseFileProvider.overrideWithValue(database),
-        exportDirProvider.overrideWithValue(exports),
-        ...overrides,
-      ],
-    ),
+  final container = ProviderContainer(
+    overrides: [
+      databaseFileProvider.overrideWithValue(database),
+      if (exports != null) exportDirProvider.overrideWithValue(exports),
+      ...overrides,
+    ],
   );
+  if (headless) {
+    try {
+      await container.read(databaseProvider).doWhenOpened((_) {});
+    } catch (_) {
+      container.dispose();
+      rethrow;
+    }
+  }
+  return MizanServices._(container, lifecycle: !headless);
 }
 
 /// `<app support>/mizan.sqlite`.
