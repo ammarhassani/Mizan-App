@@ -1,8 +1,0 @@
-[
-  {"id":"ayyam_al_beed","layer":"monthly","trigger":{"type":"hijriDays","month":null,"days":[13,14,15]},"isFast":true,"night":false,"scholarsDiffer":false,
-   "title":{"en":"Fast the White Days","ar":"صيام الأيام البيض"},"references":["Tirmidhi 761"],"x-review":["scholar","native-arabic"]},
-  {"id":"new_moon","layer":"monthly","trigger":{"type":"hijriDays","month":null,"days":[1]},"isFast":false,"night":false,"scholarsDiffer":false,
-   "title":{"en":"A new month begins","ar":"بداية شهر جديد"},"references":["Quran 2:189"],"x-review":["scholar","native-arabic"]},
-  {"id":"monthly_recap","layer":"monthly","trigger":{"type":"hijriDays","month":null,"days":[1]},"isFast":false,"night":false,"scholarsDiffer":false,
-   "title":{"en":"Last month at a glance","ar":"نظرة على الشهر الماضي"},"body":{"en":"The Prophet ﷺ said: “The most beloved deeds to Allah are the most constant, even if small.”","ar":"قال النبي ﷺ: «أحبُّ الأعمال إلى الله أدومُها وإن قلّ»."},"references":["Bukhari 6464"],"x-review":["scholar","native-arabic"]}
-]

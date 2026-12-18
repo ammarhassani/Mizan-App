@@ -11,6 +11,8 @@ This repository is being rebuilt from a SwiftUI iOS app into a Flutter app for i
 | Plan 02 — Data Layer & Services | `Docs/superpowers/plans/2026-12-14-mizan-02-data-services.md` |
 | Plan 03 — Visual Prototype (ends at a stop for the owner) | `Docs/superpowers/plans/2026-12-14-mizan-03-visual-prototype.md` |
 
+The prototype plan 03 built was retired in plan 06 Task 11: it is no longer in the repository or the workspace, and there is nothing of it to run or test. Git keeps it at the tag `prototype-final`. Its review, screenshots and chosen tokens stay in `Docs/prototype/`.
+
 ---
 
 ## 1. Prepare the build machine (owner)
@@ -41,7 +43,7 @@ It builds plans 01 → 02 → 03 and **stops** after plan 03 with a prototype fo
 
 ## 3. After the stop (owner)
 
-1. Read `Docs/prototype/REVIEW.md`, run the prototype (`cd prototype && flutter run`), answer its questions, and export your design knobs (they land in `Docs/prototype/chosen-tokens.json`).
+1. Done: the review's answers are in `Docs/prototype/REVIEW.md` and the design knobs in `Docs/prototype/chosen-tokens.json`. The prototype itself is retired (see the note under the table).
 2. Then continue with:
    ```bash
    claude "Read Docs/superpowers/HANDOFF.md. The prototype review is done: my answers are in Docs/prototype/REVIEW.md and my tokens in Docs/prototype/chosen-tokens.json. Use superpowers:writing-plans to write plan 04 (and plan 05) as scoped in the roadmap, then stop for my review of those plans."

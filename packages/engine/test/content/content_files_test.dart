@@ -47,17 +47,6 @@ void main() {
     expect(pack.validate(), isEmpty);
   });
 
-  test('the prototype\'s season content is byte-identical', () {
-    for (final f in Directory('../../assets/content/seasons').listSync()) {
-      final name = f.uri.pathSegments.last;
-      expect(
-        File('../../prototype/assets/content/seasons/$name').readAsBytesSync(),
-        (f as File).readAsBytesSync(),
-        reason: name,
-      );
-    }
-  });
-
   test('scholar-check fixes are in the seed cards (D6, D7)', () {
     final cards = {
       for (final n in ['weekly', 'monthly', 'annual'])

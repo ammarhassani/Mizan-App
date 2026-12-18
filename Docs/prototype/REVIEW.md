@@ -6,6 +6,8 @@ This is a throwaway prototype. It runs the real Mizan engine (prayer times, the 
 
 ## How to run it
 
+The prototype was retired in plan 06 Task 11 and is no longer in the repository. Git keeps it at the tag `prototype-final`. The commands below are kept as a record; they work only on a checkout of that tag (`git checkout prototype-final`).
+
 - **This PC, Android emulator:** `flutter emulators --launch mizan_pixel`, then `cd prototype && flutter run`.
 - **Any machine with Chrome:** `cd prototype && flutter run -d chrome`.
 - **The Mac, iPhone simulator:** `cd prototype && flutter run`. The first time on a real iPhone, pick your Apple ID under Runner, Signing & Capabilities in Xcode.

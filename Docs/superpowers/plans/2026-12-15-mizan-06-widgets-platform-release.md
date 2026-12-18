@@ -84,7 +84,6 @@
 - **Verification before every commit:**
   - `cd packages/engine && dart analyze && dart test`
   - root `flutter analyze && flutter test`
-  - `cd prototype && flutter test` (unless Task 11 retired the prototype)
 
 ## Review Focus
 

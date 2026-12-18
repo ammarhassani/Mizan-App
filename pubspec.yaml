@@ -20,7 +20,6 @@ version: 1.0.0+1
 
 workspace:
   - packages/engine
-  - prototype
 
 environment:
   sdk: ^3.12.0
