@@ -34,6 +34,9 @@ android {
         if (keyProps.exists()) {
             create("release") {
                 val p = Properties().apply { keyProps.inputStream().use { load(it) } }
+                val keys = listOf("storePassword", "keyPassword", "keyAlias", "storeFile")
+                val missing = keys.filter { p.getProperty(it).isNullOrBlank() }
+                if (missing.isNotEmpty()) error("android/key.properties is missing ${missing.joinToString(", ")}")
                 storeFile = file(p.getProperty("storeFile"))
                 storePassword = p.getProperty("storePassword")
                 keyAlias = p.getProperty("keyAlias")
@@ -48,8 +51,12 @@ android {
             if (releaseKey != null) {
                 signingConfig = releaseKey
             } else {
-                logger.warn("WARNING: android/key.properties not found; signing the release build with the DEBUG key. Not for the store.")
                 signingConfig = signingConfigs.getByName("debug")
+                gradle.taskGraph.whenReady {
+                    if (hasTask(":app:bundleRelease") || hasTask(":app:assembleRelease")) {
+                        logger.warn("WARNING: android/key.properties not found; signing the release build with the DEBUG key. Not for the store.")
+                    }
+                }
             }
         }
     }

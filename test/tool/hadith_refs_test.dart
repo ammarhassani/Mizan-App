@@ -15,6 +15,7 @@ int _count(Object? n) {
 }
 
 void main() {
+  hadithSheetGuards();
   test('hadith_refs lists every referenced item', () {
     final rows = hadithRows(Directory('.'));
     var expected = 0;
@@ -42,5 +43,17 @@ void main() {
     final lines = a.split('\n').where((l) => l.startsWith('| ')).skip(2).toList();
     expect(lines, [...lines]..sort());
     expect(a, contains('verified source URL | verified by'));
+  });
+}
+
+void hadithSheetGuards() {
+  test('no reference holds a placeholder', () {
+    expect(hadithRows(Directory('.')).where((r) => r.reference.contains('{')),
+        isEmpty);
+  });
+
+  test('the committed sheet is current', () {
+    expect(File('Docs/release/hadith-check.md').readAsStringSync(),
+        hadithSheet(Directory('.')));
   });
 }

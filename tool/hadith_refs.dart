@@ -18,7 +18,7 @@ String _cell(String s) =>
     s.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
 
 final _ref = RegExp(
-    r"(Bukhari|Muslim|Tirmidhi|Abu Dawud|Nasa'i|Ibn Majah|Ahmad)\s+(\d+|\{n\})");
+    r"(Bukhari|Muslim|Tirmidhi|Abu Dawud|Nasa'i|Ibn Majah|Ahmad)\s+(\d+)");
 
 String _text(Object? t, String lang) =>
     t is Map ? '${t[lang] ?? ''}' : (t is String && lang == 'en' ? t : '');
