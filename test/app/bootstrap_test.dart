@@ -37,6 +37,7 @@ void main() {
         databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
         clockProvider.overrideWithValue(clock),
         notificationPlatformProvider.overrideWithValue(platform),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
         deviceTimeZoneProvider.overrideWith(_Zone.new),
       ],
     );
@@ -75,6 +76,7 @@ void main() {
         databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
         clockProvider.overrideWithValue(FakeClock(at)),
         notificationPlatformProvider.overrideWithValue(FakePlatform()),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
         deviceTimeZoneProvider.overrideWith(_Zone.new),
       ],
     );

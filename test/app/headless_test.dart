@@ -71,6 +71,7 @@ void main() {
     databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
     clockProvider.overrideWithValue(clock),
     notificationPlatformProvider.overrideWithValue(platform),
+    widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
     contentProvider.overrideWithValue(
       const AsyncData(ContentBundle(seasons: SeasonPack([]), paths: {})),
     ),

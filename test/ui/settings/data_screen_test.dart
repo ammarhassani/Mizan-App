@@ -171,6 +171,7 @@ Future<void> start(
         clockProvider.overrideWithValue(FakeClock(at(8, 5))),
         contentProvider.overrideWithValue(AsyncData(noSeasons)),
         notificationPlatformProvider.overrideWithValue(alerts),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
         deviceTimeZoneProvider.overrideWith(_Zone.new),
         filePortsProvider.overrideWithValue(ports),
         ...extra,

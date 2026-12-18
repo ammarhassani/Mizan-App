@@ -30,6 +30,8 @@ import 'package:mizan/ui/now/now_screen.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../fakes.dart' show FakeWidgetPlatform;
+
 // The owner's Riyadh day (the prototype's fixture), Umm al-Qura: Fajr
 // 05:06, sunrise 06:29, Dhuhr 11:48, Asr 14:47 (chosen end 15:30), Maghrib
 // 17:06, Isha 18:36 (chosen end 23:06).
@@ -314,6 +316,7 @@ Future<void> pump(
         contentProvider.overrideWithValue(
           contentValue ?? AsyncData(bundle ?? content),
         ),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
         ...extra,
       ],
       child: const MizanApp(),

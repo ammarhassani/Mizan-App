@@ -45,6 +45,7 @@ void main() {
       FakeClock(tz.TZDateTime.utc(2026, 12, 14, 6)),
     ),
     notificationPlatformProvider.overrideWithValue(FakePlatform()),
+    widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
     deviceTimeZoneProvider.overrideWith(_Zone.new),
     filePortsProvider.overrideWithValue(ports),
   ];

@@ -72,6 +72,7 @@ void main() {
           const AsyncData(ContentBundle(seasons: SeasonPack([]), paths: {})),
         ),
         notificationPlatformProvider.overrideWithValue(platform),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
       ],
     );
     // As bootstrap does: the scheduler lives as long as the app.

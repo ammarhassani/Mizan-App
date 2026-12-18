@@ -35,10 +35,13 @@ typedef _Entry = ({
 ///
 /// `next` is the timed cards the Now queue shows over the two days, each
 /// as the queue has it when it comes up, by start; a prayer goes ahead of
-/// every item its window overlaps (red line 1). Anytime items are only in
-/// `today` (red line 9). A critical dose never has a Done, and its name
-/// shows only if the user chose so for the lock screen (red line 4). While
-/// prayers are hidden (Excused) none is named (red line 10).
+/// every item its window overlaps (red line 1). A widget shows the first
+/// entry in list order with `from <= now < until`, else the one with the
+/// smallest `from > now`; an empty or unreadable snapshot is its neutral
+/// state. Anytime items are only in `today` (red line 9). A critical dose
+/// never has a Done, and its name shows nowhere, an anchor included, unless
+/// the user chose so for the lock screen (red line 4). While prayers are
+/// hidden (Excused) none is named (red line 10).
 WidgetSnapshot buildWidgetSnapshot({
   required tz.TZDateTime now,
   required DayContext today,
@@ -50,8 +53,9 @@ WidgetSnapshot buildWidgetSnapshot({
   final clock = today.clock;
   String hm(DateTime t) => clockWord(t, arabic: arabicDigits);
   String digits(int n) => formatDigits('$n', arabic: arabicDigits);
-  String title(Item i) =>
-      i.critical && !i.showNameOnLockScreen ? l.reminderGeneric : i.name;
+  // A critical dose is named only if the user chose so for the lock screen.
+  bool unnamed(Item? i) => i != null && i.critical && !i.showNameOnLockScreen;
+  String title(Item i) => unnamed(i) ? l.reminderGeneric : i.name;
   // The scheme widget taps send back (Task 4).
   String uri(String action, Map<String, String> q) => Uri(
     scheme: 'mizan',
@@ -106,6 +110,10 @@ WidgetSnapshot buildWidgetSnapshot({
               ? prayerWord(l, prayer, jumuah: c.isJumuah)
               : title(item!),
           when: switch (item?.timings[c.index]) {
+            // "After <dose> is done" would name it: its time instead.
+            AfterEventTiming(anchor: ItemDoneAnchor(:final itemId))
+                when unnamed(ctx.items[itemId]?.latest) =>
+              hm(c.start!),
             AfterEventTiming(:final anchor) => afterOnWord(
               l,
               anchor,

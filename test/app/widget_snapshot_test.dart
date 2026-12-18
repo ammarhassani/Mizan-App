@@ -16,6 +16,14 @@ import '../ui/now/now_screen_test.dart' show badCopy;
 const day = CivilDate(2026, 12, 14);
 const from = CivilDate(2026, 12, 1);
 
+/// Every string in a snapshot's JSON.
+Iterable<String> words(Object? j) => switch (j) {
+  String s => [s],
+  Map m => m.values.expand(words),
+  List l => l.expand(words),
+  _ => const [],
+};
+
 void main() {
   late DayClock clock;
   setUpAll(() {
@@ -129,7 +137,19 @@ void main() {
           critical: true,
           named: named,
         ),
-        item('iron', ItemKind.intake, anytime, critical: true, named: named),
+        // Measured, with quick-adds: still no add on a dose.
+        item(
+          'iron',
+          ItemKind.intake,
+          anytime,
+          critical: true,
+          named: named,
+        ).copyWith(
+          amountType: AmountType.measure,
+          unit: 'L',
+          target: 2,
+          quickAdds: const [0.25],
+        ),
       ]);
       final dose = list(s, 'next').firstWhere((e) => e['kind'] == 'intake');
       expect(dose['title'], named ? 'Name met' : 'Reminder');
@@ -138,6 +158,44 @@ void main() {
       expect(row['title'], named ? 'Name iron' : 'Reminder');
       expect(row['action'], isNull);
       expect(row['add'], isNull);
+    }
+  });
+
+  test('a dose stays unnamed behind an anchor', () {
+    for (final named in [false, true]) {
+      final s = snap(
+        at(12, 0),
+        [
+          item(
+            'met',
+            ItemKind.intake,
+            const FixedTiming(ClockRef(8, 0)),
+            critical: true,
+            named: named,
+          ),
+          item(
+            'walk',
+            ItemKind.habit,
+            const AfterEventTiming(ItemDoneAnchor('met')),
+          ),
+        ],
+        events: [
+          clock.stamp(
+            id: 'd',
+            at: at(11, 0),
+            ref: const ItemRef.item('met'),
+            kind: EventKind.done,
+            occurrenceKey: occurrenceKey(const ItemRef.item('met'), day, 0),
+          ),
+        ],
+      );
+      final walk = list(s, 'next').firstWhere((e) => e['title'] == 'Name walk');
+      if (named) {
+        expect(walk['when'], contains('Name met'));
+      } else {
+        expect(walk['when'], '11:00');
+        expect(words(s).where((w) => w.contains('Name met')), isEmpty);
+      }
     }
   });
 
@@ -225,12 +283,6 @@ void main() {
           next.firstWhere((e) => e['title'] == 'Name adhkar')['when'] as String;
       expect(when, isNotEmpty);
       // No lateness, loss or score word anywhere on the widget either.
-      Iterable<String> words(Object? j) => switch (j) {
-        String s => [s],
-        Map m => m.values.expand(words),
-        List l => l.expand(words),
-        _ => const [],
-      };
       expect(words(s).where(badCopy), isEmpty);
       for (final code in ['en', 'ar']) {
         final l = lookupAppLocalizations(Locale(code));

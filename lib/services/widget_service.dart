@@ -37,15 +37,16 @@ class HomeWidgetPlatform implements WidgetPlatform {
     await HomeWidget.saveWidgetData<String>(kWidgetSnapshotKey, json);
   }
 
+  /// Every widget is asked, even after one fails (a provider not yet
+  /// installed); the first failure is reported once all have answered.
   @override
-  Future<void> refresh() async {
-    for (final w in _widgets) {
-      await HomeWidget.updateWidget(
+  Future<void> refresh() => Future.wait([
+    for (final w in _widgets)
+      HomeWidget.updateWidget(
         qualifiedAndroidName: 'com.mizanapp.app.widgets.$w',
         iOSName: w,
-      );
-    }
-  }
+      ),
+  ]);
 }
 
 /// Writes the widget snapshot for now and asks the widgets to redraw. The
