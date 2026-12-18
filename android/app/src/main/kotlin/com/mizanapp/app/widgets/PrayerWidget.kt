@@ -27,7 +27,8 @@ class PrayerWidget : MizanWidget() {
 
     val live = s?.takeUnless { it.expired(now) }
     val p = live?.nextPrayer(now)
-    v.text(R.id.hijri, live?.hijri ?: neutral(s, now))
+    // Past Maghrib the date is the next one, unknown until the app publishes: only the prayer.
+    v.text(R.id.hijri, s?.hijriAt(now) ?: neutral(s, now).takeIf { p == null })
     v.text(R.id.name, p?.name)
     // A Chronometer writes the device's digits: it counts down only in the app's (R10), else
     // the prayer's time, as the app wrote it.

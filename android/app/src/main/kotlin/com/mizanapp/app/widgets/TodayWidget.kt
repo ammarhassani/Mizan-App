@@ -16,12 +16,13 @@ class TodayWidget : MizanWidget() {
     paint(v, R.id.message, "setTextColor", s) { ink }
     paint(v, R.id.more, "setTextColor", s) { inkSoft }
 
-    val live = s?.takeUnless { it.expired(now) }
-    val rows = live?.today.orEmpty()
-    v.text(R.id.message, if (rows.isEmpty()) neutral(s, now) else null)
-    v.text(R.id.more, live?.strings?.more?.ifEmpty { null })
+    val rows = s?.todayAt(now).orEmpty()
+    // Past Fajr the list is yesterday's: the app has today's.
+    val message = if (s != null && now >= s.todayUntil) s.strings.openApp else neutral(s, now)
+    v.text(R.id.message, if (rows.isEmpty()) message else null)
+    v.text(R.id.more, s?.strings?.more?.ifEmpty { null }?.takeIf { rows.isNotEmpty() })
     v.removeAllViews(R.id.rows) // the rows of the last draw
-    val doneWord = live?.strings?.done.orEmpty()
+    val doneWord = s?.strings?.done.orEmpty()
     for (r in rows) {
       val row = RemoteViews(packageName, R.layout.widget_today_row)
       row.setTextViewText(R.id.row_title, r.title)

@@ -70,17 +70,29 @@ class WidgetPublisher {
   }) : deviceLocale =
            deviceLocale ?? (() => PlatformDispatcher.instance.locale);
 
+  /// Nothing set up (before onboarding, after delete all), or the day will
+  /// not build (a corrupt row): `''`, not JSON, so the widgets show their
+  /// neutral state. No name may stay on the home screen, and the last
+  /// snapshot may name a prayer after Excused began. A failure is then
+  /// rethrown, for the scheduler to log.
   Future<void> publish() async {
-    final DayContextLoader loader;
+    final String json;
     try {
-      loader = await loadDay();
+      json = await _build();
     } on SetupRequired {
-      // Nothing set up (before onboarding, after delete all): no name may
-      // stay on the home screen. Not JSON: the widgets show their neutral
-      // state.
       await platform.save('');
       return platform.refresh();
+    } catch (_) {
+      await platform.save('');
+      await platform.refresh();
+      rethrow;
     }
+    await platform.save(json);
+    await platform.refresh();
+  }
+
+  Future<String> _build() async {
+    final loader = await loadDay();
     final day = loader.clock;
     final now = tz.TZDateTime.from(clock.now(), day.loc.zone);
     final today = day.mizanDayOf(now);
@@ -92,7 +104,6 @@ class WidgetPublisher {
       arabicDigits: await settings.arabicDigits(),
       tokens: MizanTokens.defaults(),
     );
-    await platform.save(jsonEncode(snapshot.toJson()));
-    await platform.refresh();
+    return jsonEncode(snapshot.toJson());
   }
 }

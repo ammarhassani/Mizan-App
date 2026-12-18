@@ -44,10 +44,14 @@ class SnapshotTest {
       prayer: JSONObject? = JSONObject().put("name", "Asr").put("at", at(15, 30)).put("when", "١٥:٣٠"),
       v: Int = 1,
       arabicDigits: Boolean? = null,
+      todayUntil: Long? = null,
+      hijriUntil: Long? = null,
   ) =
       JSONObject()
           .put("v", v)
           .apply { if (arabicDigits != null) put("arabicDigits", arabicDigits) }
+          .apply { if (todayUntil != null) put("todayUntil", todayUntil) }
+          .apply { if (hijriUntil != null) put("hijriUntil", hijriUntil) }
           .put("addedLater", JSONObject().put("x", 1)) // unknown: ignored
           .put("rtl", true)
           .put("builtAt", at(11))
@@ -229,5 +233,34 @@ class SnapshotTest {
     // From the adhan on, never a count up.
     assertFalse(countdown(zeroDigit = '0', arabicDigits = false, nowMs = at(15), atMs = at(15)))
     assertFalse(countdown(zeroDigit = '0', arabicDigits = false, nowMs = at(15, 5), atMs = at(15)))
+  }
+
+  @Test
+  fun `today's rows end with the Mizan day`() {
+    // The next Fajr ends the Mizan day the rows are for: 20:00 here, before
+    // the snapshot's validUntil (23:00), which tomorrow's cards may set.
+    val s = Snapshot.parse(snapshot(todayUntil = at(20)))!!
+    assertEquals(at(20), s.todayUntil)
+    assertEquals(3, s.todayAt(at(20) - 1).size)
+    assertTrue(s.todayAt(at(20)).isEmpty()) // yesterday's list: the neutral line
+    assertTrue(s.todayAt(at(23)).isEmpty())
+    assertEquals(at(20), s.nextBoundary(at(19))) // redrawn then
+    // An older snapshot, without the field: until validUntil, as before.
+    val old = Snapshot.parse(snapshot())!!
+    assertEquals(at(23), old.todayUntil)
+    assertEquals(3, old.todayAt(at(23) - 1).size)
+    assertTrue(old.todayAt(at(23)).isEmpty())
+  }
+
+  @Test
+  fun `the Hijri date holds until Maghrib`() {
+    val s = Snapshot.parse(snapshot(hijriUntil = at(17, 6)))!!
+    assertEquals("٢٧ جمادى الآخرة ١٤٤٨", s.hijriAt(at(17, 5)))
+    assertNull(s.hijriAt(at(17, 6))) // the next date is not known yet
+    assertEquals(at(17, 6), s.nextBoundary(at(16)))
+    val old = Snapshot.parse(snapshot())!!
+    assertEquals(at(23), old.hijriUntil)
+    assertEquals("٢٧ جمادى الآخرة ١٤٤٨", old.hijriAt(at(22)))
+    assertNull(old.hijriAt(at(23))) // expired
   }
 }

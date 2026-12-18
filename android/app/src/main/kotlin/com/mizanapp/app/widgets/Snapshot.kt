@@ -47,6 +47,11 @@ data class Snapshot(
     val rtl: Boolean,
     val builtAt: Long,
     val validUntil: Long,
+    /**
+     * The end of the Mizan day [today] is for (the next Fajr): past it the rows are yesterday's.
+     * [validUntil] in a snapshot written before it was added.
+     */
+    val todayUntil: Long,
     val light: Palette,
     val dark: Palette,
     val strings: Strings,
@@ -56,6 +61,8 @@ data class Snapshot(
     /** Null while prayers are hidden (Excused). */
     val prayer: Prayer?,
     val hijri: String,
+    /** When [hijri] turns (Maghrib); [validUntil] in a snapshot written before it was added. */
+    val hijriUntil: Long,
     /** The app's digit setting; false in a snapshot written before it was added. */
     val arabicDigits: Boolean,
 ) {
@@ -70,10 +77,12 @@ data class Snapshot(
         val strings = o.getJSONObject("strings")
         val next = o.getJSONArray("next")
         val today = o.getJSONArray("today")
+        val validUntil = o.getLong("validUntil")
         Snapshot(
             rtl = o.getBoolean("rtl"),
             builtAt = o.getLong("builtAt"),
-            validUntil = o.getLong("validUntil"),
+            validUntil = validUntil,
+            todayUntil = o.optLong("todayUntil", validUntil),
             light = palette(palette.getJSONObject("light")),
             dark = palette(palette.getJSONObject("dark")),
             strings =
@@ -112,6 +121,7 @@ data class Snapshot(
                   Prayer(it.getString("name"), it.getLong("at"), it.text("when").orEmpty())
                 },
             hijri = o.getString("hijri"),
+            hijriUntil = o.optLong("hijriUntil", validUntil),
             arabicDigits = o.optBoolean("arabicDigits", false),
         )
       } catch (e: JSONException) {
@@ -150,6 +160,13 @@ fun Snapshot.current(nowMs: Long): Entry? =
 /** Past [Snapshot.validUntil] a widget shows its neutral state. */
 fun Snapshot.expired(nowMs: Long): Boolean = nowMs >= validUntil
 
+/** Today's rows at [nowMs]: none once expired or past [Snapshot.todayUntil] (Fajr turned the day). */
+fun Snapshot.todayAt(nowMs: Long): List<Row> =
+    if (expired(nowMs) || nowMs >= todayUntil) emptyList() else today
+
+/** The Hijri date at [nowMs]: null once expired or past [Snapshot.hijriUntil] (Maghrib turned it). */
+fun Snapshot.hijriAt(nowMs: Long): String? = hijri.takeUnless { expired(nowMs) || nowMs >= hijriUntil }
+
 /**
  * The prayer to count down to: [Snapshot.prayer], and once it has come in, the soonest prayer still
  * listed in `next` (the app may not publish again for hours). Null, the Hijri date only, while
@@ -174,6 +191,7 @@ fun countdown(zeroDigit: Char, arabicDigits: Boolean, nowMs: Long, atMs: Long): 
 
 /** When what a widget shows next changes: the nearest start or end after now, or null. */
 fun Snapshot.nextBoundary(nowMs: Long): Long? =
-    (next.flatMap { listOf(it.from, it.until) } + listOfNotNull(validUntil, prayer?.at))
+    (next.flatMap { listOf(it.from, it.until) } +
+            listOfNotNull(validUntil, todayUntil, hijriUntil, prayer?.at))
         .filter { it > nowMs }
         .minOrNull()

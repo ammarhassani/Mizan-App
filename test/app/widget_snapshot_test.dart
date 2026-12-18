@@ -369,4 +369,46 @@ void main() {
       expect(e['until'] as int, greaterThan(ms(now)));
     }
   });
+
+  test(
+    'today holds until its Mizan day ends, the Hijri date until Maghrib',
+    () {
+      tz.TZDateTime maghrib(CivilDate d) =>
+          clock.prayerDay(d).start[PrayerId.maghrib]!;
+      final noon = snap(at(12, 0), const []);
+      expect(noon['todayUntil'], ms(clock.mizanDayWindow(day).end));
+      expect(noon['hijriUntil'], ms(maghrib(day)));
+      // After Maghrib (17:06) the date is the next one's, until the next.
+      expect(
+        snap(at(20, 0), const [])['hijriUntil'],
+        ms(maghrib(day.addDays(1))),
+      );
+      // At 03:00 the Mizan day is still the 13th: it ends at this Fajr.
+      final night = snap(at(3, 0), const []);
+      expect(night['todayUntil'], ms(clock.mizanDayWindow(day).start));
+      expect(night['hijriUntil'], ms(maghrib(day)));
+    },
+  );
+
+  test("tomorrow's cards have no Done: before Fajr it could only be stale", () {
+    final s = snap(at(22, 0), [
+      item('walk', ItemKind.habit, const FixedTiming(ClockRef(8, 0))),
+    ]);
+    final tomorrow = tz.TZDateTime(clock.loc.zone, 2026, 12, 15, 8);
+    final walk = list(s, 'next').singleWhere(
+      (e) => e['title'] == 'Name walk' && e['from'] == ms(tomorrow),
+    );
+    expect(walk['action'], isNull);
+    // Today's still has its Done.
+    final morning = snap(at(7, 0), [
+      item('walk', ItemKind.habit, const FixedTiming(ClockRef(8, 0))),
+    ]);
+    expect(
+      list(
+        morning,
+        'next',
+      ).firstWhere((e) => e['title'] == 'Name walk')['action'],
+      isNotNull,
+    );
+  });
 }

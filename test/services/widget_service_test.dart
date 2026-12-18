@@ -10,6 +10,7 @@ import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/data/repos/item_repository.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/services/widget_service.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -151,6 +152,20 @@ void main() {
     await c.read(notificationSchedulerProvider).runNow();
     expect(notifications.scheduled, isNotEmpty);
     expect(printed.join(), contains('widget'));
+  });
+
+  test('a failed build clears the widget, then reports it', () async {
+    // The last snapshot must not stay up: it may name a prayer after
+    // Excused began.
+    final publisher = WidgetPublisher(
+      platform: widgets,
+      settings: settings,
+      loadDay: () async => throw StateError('a corrupt row'),
+      clock: clock,
+    );
+    await expectLater(publisher.publish(), throwsStateError);
+    expect(widgets.saved, ['']);
+    expect(widgets.refreshes, 1);
   });
 
   test('no location: the widget is cleared', () async {

@@ -42,7 +42,10 @@ typedef _Entry = ({
 /// state. Anytime items are only in `today` (red line 9). A critical dose
 /// never has a Done, and its name shows nowhere, an anchor included, unless
 /// the user chose so for the lock screen (red line 4). While prayers are
-/// hidden (Excused) none is named (red line 10).
+/// hidden (Excused) none is named (red line 10). Nothing republishes at
+/// Fajr or Maghrib, so `todayUntil` (the next Fajr) and `hijriUntil` (the
+/// next Maghrib) say when `today` and `hijri` stop holding; tomorrow's
+/// cards carry no Done.
 WidgetSnapshot buildWidgetSnapshot({
   required tz.TZDateTime now,
   required DayContext today,
@@ -126,7 +129,8 @@ WidgetSnapshot buildWidgetSnapshot({
           kind: item?.kind.name ?? 'prayer',
           prayer: prayer,
           // A prayer opens the app; a dose is answered there, never Done.
-          action: item == null || item.critical
+          // Tomorrow's would be stale until Fajr: the next publish has it.
+          action: item == null || item.critical || day != today.mizanDay
               ? null
               : uri('done', {
                   'item': item.id,
@@ -206,6 +210,12 @@ WidgetSnapshot buildWidgetSnapshot({
   };
 
   final h = clock.hijriAt(now);
+  // As hijriAt turns it: at the Maghrib of now's civil day, or the next.
+  final local = tz.TZDateTime.from(now, clock.loc.zone);
+  tz.TZDateTime maghrib(int d) => clock
+      .prayerDay(CivilDate(local.year, local.month, local.day).addDays(d))
+      .start[PrayerId.maghrib]!;
+  final hijriUntil = now.isBefore(maghrib(0)) ? maghrib(0) : maghrib(1);
   return WidgetSnapshot({
     'v': 1,
     'rtl': Bidi.isRtlLanguage(l.localeName),
@@ -243,6 +253,11 @@ WidgetSnapshot buildWidgetSnapshot({
     ],
     'today': [for (final e in rows.take(_maxToday)) row(e)],
     'todayMore': more,
+    // Its Mizan day ends at the next Fajr: past it the list is yesterday's.
+    'todayUntil': clock
+        .mizanDayWindow(today.mizanDay)
+        .end
+        .millisecondsSinceEpoch,
     // Null while prayers are hidden: the countdown names none.
     'prayer': switch (queue.nextPrayer) {
       final p? => {
@@ -267,5 +282,6 @@ WidgetSnapshot buildWidgetSnapshot({
       l.hijriMonth('m${h.month}'),
       digits(h.year),
     ),
+    'hijriUntil': hijriUntil.millisecondsSinceEpoch,
   });
 }
