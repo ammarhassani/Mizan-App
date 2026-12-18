@@ -261,7 +261,7 @@ Spec §6.16: "The first 90 days are treated as the habit-forming window: new run
 **Rules the builder pins:**
 - **`next`:**
   - Holds up to 8 timed entries over today and tomorrow, sorted by `from`.
-  - Prayers come first among entries whose windows overlap (red line 1).
+  - Prayers come first among entries whose windows overlap (red line 1): a prayer moves ahead of any earlier-starting entry that overlaps it, so at every instant the first entry covering it is a prayer when one covers it. The list is therefore not strictly sorted by `from` (ruling R8).
   - Anytime items never appear in `next`; they go only in `today` (red line 9).
 - **`today`:**
   - Shows at most 5 rows from Today's list, with `todayMore` as the rest.
@@ -362,8 +362,8 @@ There are three RemoteViews widgets. **Next** is next item and its time, with Do
 **Interfaces:**
 - Consumes: the snapshot v1 under the key `snapshot` (Task 3), and the `HomeWidgetBackgroundIntent` / `HomeWidgetLaunchIntent` from `home_widget`.
 - Produces:
-  - `Snapshot.parse(json: String?): Snapshot?`, which is null for bad JSON or an unknown `v`;
-  - `fun Snapshot.current(nowMs: Long): Entry?`: the first entry with `until > now`, where a prayer wins on overlap;
+  - `Snapshot.parse(json: String?): Snapshot?`, which is null for a missing, empty or bad JSON string or an unknown `v` (the publisher saves `''` when there is no location: neutral state);
+  - `fun Snapshot.current(nowMs: Long): Entry?` (ruling R8): the first entry **in list order** with `from <= now < until`; else the entry with the smallest `from > now`; else null. The list order already puts a covering prayer first;
   - `fun Snapshot.expired(nowMs: Long): Boolean`.
 
 **Behaviour:**
@@ -382,7 +382,9 @@ There are three RemoteViews widgets. **Next** is next item and its time, with Do
 - [ ] **Step 1: Write the failing Kotlin tests** in `SnapshotTest.kt`:
   - `parses v1`.
   - `unknown version is null`.
-  - `prayer wins the overlap`.
+  - `prayer wins the overlap`: a list `[Dhuhr 12:00–15:00, habit 11:30–12:30]` gives the habit at 11:45 and Dhuhr at 12:10.
+  - `covering beats upcoming`: after Dhuhr is gone, at 13:05 a walk covering 13:05 is current, not Asr starting later.
+  - `empty string is null`: `parse("")` is null.
   - `expired snapshot shows the neutral state` (`expired` after `validUntil`).
   - `critical entry has no action`.
   - `excused snapshot has no prayer`, so the prayer widget model gives the Hijri text only.
