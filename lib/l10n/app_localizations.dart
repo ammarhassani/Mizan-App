@@ -2078,7 +2078,7 @@ abstract class AppLocalizations {
   /// **'This phone\'s location'**
   String get phonePlace;
 
-  /// Location screen: one quiet link when the chosen place's suggested calculation method differs from the one in use. A tap switches to it; it never switches by itself.
+  /// Location screen: one quiet toggle when the chosen place's suggested calculation method differs from the one in use. One tap chooses it; it is saved only with the place, on Save. It never switches by itself.
   ///
   /// In en, this message translates to:
   /// **'Use {method}, suggested for this place'**

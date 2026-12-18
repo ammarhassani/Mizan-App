@@ -572,9 +572,11 @@ void main() {
         expect(find.text('Saved place: Jeddah'), findsOneWidget);
       });
 
-      testAxiom('a failed save keeps the screen open with one plain line', (
-        tester,
-      ) async {
+      const offer =
+          'Use Egyptian General Authority of Survey, suggested for this place';
+
+      testAxiom('a failed save keeps the screen open with one plain line, '
+          'and changes neither the place nor the method', (tester) async {
         await openLocation(
           tester,
           extra: [
@@ -583,28 +585,46 @@ void main() {
             ),
           ],
         );
-        await pick(tester, 'Jeddah', 'Jeddah, SA');
+        await pick(tester, 'Cairo', 'Cairo, EG');
+        await press(tester, find.byKey(suggestMethodKey));
         await press(tester, find.byKey(locationSaveKey));
         expect(find.byType(LocationScreen), findsOneWidget);
         expect(find.text("This can't be saved yet"), findsOneWidget);
         expect((await tester.runAsync(repo.location))!.tzName, riyadh.tzName);
+        expect((await savedPrayer(tester)).method, CalcMethod.ummAlQura);
       });
 
-      testAxiom("a place whose suggested method differs: one quiet line "
-          "offers it, one tap switches; never by itself", (tester) async {
-        const offer =
-            'Use Egyptian General Authority of Survey, suggested for this '
-            'place';
+      testAxiom('a place whose suggested method differs: one quiet line '
+          'offers it; chosen, it is saved with the place, in one write and '
+          'one re-plan; never by itself', (tester) async {
         await openLocation(tester);
         // Jeddah suggests Umm al-Qura, the method in use: nothing offered.
         await pick(tester, 'Jeddah', 'Jeddah, SA');
         expect(find.textContaining('suggested for this place'), findsNothing);
         await pick(tester, 'Cairo', 'Cairo, EG');
         expect(find.text(offer), findsOneWidget);
+        expect(sunk(tester, suggestMethodKey), isFalse);
+        final before = replans;
+        await press(tester, find.byKey(suggestMethodKey));
+        // Chosen, not saved: the place in use keeps its method.
+        expect(sunk(tester, suggestMethodKey), isTrue);
         expect((await savedPrayer(tester)).method, CalcMethod.ummAlQura);
-        await change(tester, suggestMethodKey);
+        expect(replans, before);
+        await press(tester, find.byKey(locationSaveKey));
+        expect(find.byType(LocationScreen), findsNothing);
         expect((await savedPrayer(tester)).method, CalcMethod.egyptian);
-        expect(find.text(offer), findsNothing);
+        expect((await tester.runAsync(repo.location))!.tzName, 'Africa/Cairo');
+        expect(replans, before + 1);
+      });
+
+      testAxiom('Back without Save changes nothing', (tester) async {
+        await openLocation(tester);
+        await pick(tester, 'Cairo', 'Cairo, EG');
+        await press(tester, find.byKey(suggestMethodKey));
+        await press(tester, find.byType(BackMark).last);
+        expect(find.byType(LocationScreen), findsNothing);
+        expect((await savedPrayer(tester)).method, CalcMethod.ummAlQura);
+        expect((await tester.runAsync(repo.location))!.tzName, riyadh.tzName);
       });
     });
 

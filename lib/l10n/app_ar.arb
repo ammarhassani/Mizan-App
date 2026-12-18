@@ -661,7 +661,7 @@
   "phonePlace": "موقع هذا الهاتف",
   "@phonePlace": {"description": "Location screen: the saved place follows the phone, not a city.", "x-review": "native-arabic"},
   "useSuggestedMethod": "استخدم طريقة «{method}» المقترحة لهذا المكان",
-  "@useSuggestedMethod": {"description": "Location screen: one quiet link when the chosen place's suggested calculation method differs from the one in use. A tap switches to it; it never switches by itself.", "x-review": "native-arabic"},
+  "@useSuggestedMethod": {"description": "Location screen: one quiet toggle when the chosen place's suggested calculation method differs from the one in use. One tap chooses it; it is saved only with the place, on Save. It never switches by itself.", "x-review": "native-arabic"},
   "onboardingMethodTitle": "طريقة حساب مواقيت الصلاة",
   "@onboardingMethodTitle": {"description": "Onboarding, page 3: the calculation method.", "x-review": "native-arabic"},
   "methodSuggested": "الأولى هي المقترحة لمكانك، ويمكنك تغييرها.",

@@ -523,11 +523,7 @@ void main() {
       repeat: const WeekdaysRepeat({DateTime.monday}),
     ).copyWith(deadline: from);
     List<String> tasks(tz.TZDateTime at, List<LogEvent> events) => [
-      for (final e in queue(
-        at,
-        items: [rent],
-        events: events,
-      ).todaysList.tasks)
+      for (final e in queue(at, items: [rent], events: events).todaysList.tasks)
         e.ref.id,
     ];
     LogEvent done(int day) =>
@@ -536,6 +532,8 @@ void main() {
     expect(tasks(t(14, 10), [done(7)]), ['rent']);
     // Closed until then.
     expect(tasks(t(9, 10), [done(7)]), isEmpty);
+    // Missed this Monday: still listed on the days after it.
+    expect(tasks(t(16, 10), [done(7)]), ['rent']);
     // Done this Monday: closed on Tuesday.
     expect(tasks(t(15, 10), [done(7), done(14)]), isEmpty);
   });

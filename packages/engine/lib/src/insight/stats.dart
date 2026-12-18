@@ -77,10 +77,13 @@ List<IntakeDayStat> intakeStats(
 }
 
 /// Intake [h]'s consistency in its natural unit ([naturalUnitOf]: a week
-/// for "n a week", a month for "n a month" or a monthly one, else a day),
-/// over the units that reach into the last 28 days: of those with a due
-/// day, how many met their need (one day's target, or n days for "n a
-/// week"). The current unit counts only once met: never judged before.
+/// for "n a week", a month for "n a month" or a monthly one, else a day):
+/// of its last 28 days' worth of due units (28 days, 4 weeks, a month),
+/// how many met their need (one day's target, or n days for "n a week").
+/// As a habit's ([consistencyFor]), the current unit counts only once met,
+/// so the span holds steady: "3 of the last 4 weeks" all week long. Days
+/// before its start never count.
+// ponytail: looks back 400 days at most, for sparse due days.
 ({int done, int of, NaturalUnit unit}) intakeConsistency(
   ItemHistory h,
   EffectiveEvents events,
@@ -89,33 +92,50 @@ List<IntakeDayStat> intakeStats(
   required Map<String, ItemHistory> all,
 }) {
   final weekStart = clock.settings.weekStart;
-  final (unit, current) = unitOf(h, today, weekStart, clock);
-  final from = unitOf(h, today.addDays(-27), weekStart, clock).$2;
-  final units = groupBy(
-    intakeStats(h, from, today, events).where(
-      (s) => isDueOn(
-        h,
-        s.day,
-        clock: clock,
-        events: events,
-        all: all,
-        weekStart: weekStart,
-      ),
-    ),
-    (IntakeDayStat s) => unitOf(h, s.day, weekStart, clock).$2,
-  );
-  var done = 0, of = 0;
-  units.forEach((first, days) {
-    final need = switch (h.at(days.last.day)!.repeat) {
-      TimesPerRepeat(:final count) => count,
-      _ => 1,
-    };
-    final ok = days.where((s) => s.met).length >= need;
-    if (first == current && !ok) return;
-    of++;
-    if (ok) done++;
-  });
-  return (done: done, of: of, unit: unit);
+  final unit = unitOf(h, today, weekStart, clock).$1;
+  final window = switch (unit) {
+    NaturalUnit.day => 28,
+    NaturalUnit.week => 4,
+    _ => 1,
+  };
+  final start = h.revisions.first.item.startDate;
+  // Each unit's due days, newest unit first.
+  final units = <(CivilDate, List<IntakeDayStat>)>[];
+  bool ok((CivilDate, List<IntakeDayStat>) u) =>
+      u.$2.where((s) => s.met).length >=
+      switch (h.at(u.$2.last.day)!.repeat) {
+        TimesPerRepeat(:final count) => count,
+        _ => 1,
+      };
+  // A unit counts once it has a due day; the current one (0) only once met.
+  List<(CivilDate, List<IntakeDayStat>)> counted() => [
+    for (final (i, u) in units.indexed)
+      if (u.$2.isNotEmpty && (i > 0 || ok(u))) u,
+  ];
+  for (
+    var d = today, i = 0;
+    i < 400 && d.compareTo(start) >= 0;
+    d = d.addDays(-1), i++
+  ) {
+    final first = unitOf(h, d, weekStart, clock).$2;
+    if (units.isEmpty || units.last.$1 != first) {
+      // An older unit begins: every one so far is whole.
+      if (counted().length >= window) break;
+      units.add((first, []));
+    }
+    if (isDueOn(
+      h,
+      d,
+      clock: clock,
+      events: events,
+      all: all,
+      weekStart: weekStart,
+    )) {
+      units.last.$2.add(intakeStats(h, d, d, events).single);
+    }
+  }
+  final last = counted().take(window);
+  return (done: last.where(ok).length, of: last.length, unit: unit);
 }
 
 /// Total axiom segment time over [from]..[to] (prayer breaks excluded).

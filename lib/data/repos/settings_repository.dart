@@ -35,6 +35,9 @@ class SettingsRepository {
 
   Map<String, Object?> _map(Object? o) => (o as Map).cast<String, Object?>();
 
+  /// [f]'s writes as one: all of them land, or none.
+  Future<T> transaction<T>(Future<T> Function() f) => _db.transaction(f);
+
   /// Emits after any setting is written.
   Stream<void> watch() =>
       _db.tableUpdates(TableUpdateQuery.onTableName('settings_kv'));

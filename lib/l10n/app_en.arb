@@ -661,7 +661,7 @@
   "phonePlace": "This phone's location",
   "@phonePlace": {"description": "Location screen: the saved place follows the phone, not a city."},
   "useSuggestedMethod": "Use {method}, suggested for this place",
-  "@useSuggestedMethod": {"description": "Location screen: one quiet link when the chosen place's suggested calculation method differs from the one in use. A tap switches to it; it never switches by itself.", "placeholders": {"method": {"type": "String"}}},
+  "@useSuggestedMethod": {"description": "Location screen: one quiet toggle when the chosen place's suggested calculation method differs from the one in use. One tap chooses it; it is saved only with the place, on Save. It never switches by itself.", "placeholders": {"method": {"type": "String"}}},
   "onboardingMethodTitle": "How prayer times are calculated",
   "@onboardingMethodTitle": {"description": "Onboarding, page 3: the calculation method."},
   "methodSuggested": "The first is suggested for where you are. You can change it.",
