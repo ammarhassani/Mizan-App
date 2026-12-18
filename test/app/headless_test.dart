@@ -216,15 +216,18 @@ void main() {
     final log = debugPrint; // the failure is logged: keep the output clean
     debugPrint = (_, {wrapWidth}) {};
     addTearDown(() => debugPrint = log);
-    // Its folder is a file: the database cannot open.
-    final blocker = File('${dir.path}/blocker')..writeAsStringSync('');
+    // There, but not a database: it cannot open, and is left as it was.
+    final junk = [for (var i = 0; i < 4096; i++) (i * 31 + 7) % 256];
+    file.writeAsBytesSync(junk);
     expect(
       await handleBackgroundTask(
         kReplanTask,
-        database: File('${blocker.path}/mizan.sqlite'),
+        database: file,
         overrides: fakes(),
       ),
       isFalse,
     );
+    expect(file.readAsBytesSync(), junk);
+    expect(dir.listSync(), hasLength(1));
   });
 }

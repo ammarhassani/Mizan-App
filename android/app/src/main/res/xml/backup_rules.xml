@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Auto Backup up to Android 11; data_extraction_rules.xml holds the same rules for Android 12
-     and later. Only the database (files/, the app support directory) and its -wal/-shm. Once
-     anything is included every other file is left out: shared_prefs (the widget snapshot, the
-     pending notifications) and the WorkManager database stay on the phone, and the app rebuilds
-     them at its next start. The excludes say it again. Paths take no wildcards: the migration
-     copy *.bak-v* is .bak-v1 until the schema passes version 2. cache/ (the exports) is never
-     backed up, and lint refuses an exclude outside an included path. Docs/app/DATA_SAFETY.md. -->
+     and later. Only the database (files/, the app support directory) and its rollback journal
+     (-journal, the one SQLite writes here; -wal/-shm too, harmless). Once anything is included
+     every other file is left out: shared_prefs (the widget snapshot, the pending notifications)
+     and the WorkManager database stay on the phone, and the app rebuilds them at its next start.
+     The excludes say it again. Paths take no wildcards: the migration copy *.bak-v* is .bak-v1
+     until the schema passes version 2. cache/ (the exports) is never backed up, and lint refuses
+     an exclude outside an included path. This format has no disableIfNoEncryptionCapabilities:
+     up to Android 11 the cloud copy is not required to be end-to-end encrypted.
+     Docs/app/DATA_SAFETY.md. -->
 <full-backup-content>
     <include domain="file" path="mizan.sqlite" />
+    <include domain="file" path="mizan.sqlite-journal" />
     <include domain="file" path="mizan.sqlite-wal" />
     <include domain="file" path="mizan.sqlite-shm" />
     <exclude domain="file" path="mizan.sqlite.import-tmp" />

@@ -90,11 +90,14 @@ class MizanDatabase extends _$MizanDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     // One transaction: a migration that fails half-way leaves the file as it
-    // was (boot has copied it to `.bak-v<from>` too).
+    // was (boot has copied it to `.bak-v<from>` too). It records the new
+    // version itself, so a crash before drift does cannot run it twice.
+    // PRAGMAs such as foreign_keys cannot change inside it.
     onUpgrade: (m, from, to) => transaction(() async {
       final up = _upgrade;
       if (up == null) throw UnsupportedError('no migration $from to $to');
       await up(m, from, to);
+      await customStatement('PRAGMA user_version = $to');
     }),
     // Runs after create/upgrade on every open, so a rebuilt events table
     // can never lose the trigger.

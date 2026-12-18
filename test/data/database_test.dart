@@ -112,6 +112,25 @@ void main() {
       expect(readUserVersion(file), 3);
     });
 
+    test('a committed migration records its version with it', () async {
+      final d = MizanDatabase(NativeDatabase(file));
+      await d.customSelect('SELECT 1').get(); // creates v1
+      await d.close();
+      // The open dies after the migration committed, before drift records
+      // the version (here: the trigger has no events table to go on).
+      late final MizanDatabase v2;
+      v2 = MizanDatabase.forTesting(
+        NativeDatabase(file),
+        schemaVersion: 2,
+        onUpgrade: (m, from, to) =>
+            v2.customStatement('ALTER TABLE events RENAME TO events_v2'),
+      );
+      await expectLater(v2.customSelect('SELECT 1').get(), throwsA(anything));
+      await v2.close();
+      // The next open must not run the migration again.
+      expect(readUserVersion(file), 2);
+    });
+
     test('reopen restores a missing trigger', () async {
       var d = MizanDatabase.forTesting(NativeDatabase(file));
       await d.customStatement('DROP TRIGGER events_no_update');
