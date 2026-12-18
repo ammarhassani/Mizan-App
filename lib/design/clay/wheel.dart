@@ -176,16 +176,21 @@ class ClockWheels extends StatelessWidget {
             radius: radius,
           ),
         );
-    return Row(
+    // Screen readers too take the hour first, in Arabic as well.
+    return Semantics(
+      container: true,
       textDirection: TextDirection.ltr,
-      children: [
-        wheel(24, hour, hourName, (h) => onChanged(h, minute)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(':', style: style),
-        ),
-        wheel(60, minute, minuteName, (m) => onChanged(hour, m)),
-      ],
+      child: Row(
+        textDirection: TextDirection.ltr,
+        children: [
+          wheel(24, hour, hourName, (h) => onChanged(h, minute)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: ExcludeSemantics(child: Text(':', style: style)),
+          ),
+          wheel(60, minute, minuteName, (m) => onChanged(hour, m)),
+        ],
+      ),
     );
   }
 }

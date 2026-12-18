@@ -57,7 +57,7 @@ class StatusLine extends StatelessWidget {
             focus: look.focus,
             radius: t.radius,
             builder: (_, down) => SizedBox.square(
-              dimension: 44,
+              dimension: kMinTap,
               child: Center(
                 child: look.glyph(
                   g,
@@ -68,41 +68,49 @@ class StatusLine extends StatelessWidget {
             ),
           ),
         );
+    final lines = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        look.text(context.hm(now), t.label, weight: FontWeight.w600),
+        if (states.isNotEmpty)
+          look.text(context.joinList(states), t.label, color: look.muted),
+        if (b != null)
+          look.text(
+            l.axiomUntil(
+              ctx.items[b.axiomId]?.latest.name ?? '',
+              context.hm(b.until),
+            ),
+            t.label,
+          ),
+        if (b?.pausedFor case final p?)
+          look.text(
+            excused && b!.breakUntil != null
+                ? l.onBreakUntil(context.hm(b.breakUntil!))
+                : l.pausedFor(context.prayerName(p)),
+            t.label,
+            color: look.muted,
+          ),
+      ],
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              look.text(context.hm(now), t.label, weight: FontWeight.w600),
-              if (states.isNotEmpty)
-                look.text(context.joinList(states), t.label, color: look.muted),
-              if (b != null)
-                Semantics(
+          child: b == null
+              ? lines
+              // The hold takes the whole status text, never under kMinTap:
+              // the marks beside it keep the row that high already.
+              : Semantics(
                   onLongPressHint: l.holdForChanges,
                   child: GestureDetector(
                     onLongPress: onBannerHold,
                     behavior: HitTestBehavior.opaque,
-                    child: look.text(
-                      l.axiomUntil(
-                        ctx.items[b.axiomId]?.latest.name ?? '',
-                        context.hm(b.until),
-                      ),
-                      t.label,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: kMinTap),
+                      child: lines,
                     ),
                   ),
                 ),
-              if (b?.pausedFor case final p?)
-                look.text(
-                  excused && b!.breakUntil != null
-                      ? l.onBreakUntil(context.hm(b.breakUntil!))
-                      : l.pausedFor(context.prayerName(p)),
-                  t.label,
-                  color: look.muted,
-                ),
-            ],
-          ),
         ),
         mark(addKey, Glyph.plus, l.add, onAdd),
         mark(menuKey, Glyph.menu, l.menu, onMenu),

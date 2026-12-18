@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart' hide SeasonCard;
@@ -77,6 +79,10 @@ class _NowScreenState extends ConsumerState<NowScreen>
   late final AnimationController _moment;
   Moment? _shown;
 
+  /// Under reduce motion the moment stands still, half way, and this takes
+  /// it away: its words for the same time, and no frames.
+  Timer? _hold;
+
   /// The last habit fact, shown above the card until the next action; in
   /// the language it was written in ([_factIn]).
   String? _fact;
@@ -150,9 +156,14 @@ class _NowScreenState extends ConsumerState<NowScreen>
       _fact = m.fact;
       _factIn = Localizations.localeOf(context);
     });
-    _moment
-      ..duration = context.tokens.reward
-      ..forward(from: 0);
+    _moment.duration = context.tokens.reward;
+    _hold?.cancel();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _moment.value = .5;
+      _hold = Timer(_moment.duration!, () => _moment.value = 1);
+    } else {
+      _moment.forward(from: 0);
+    }
   }
 
   void _push(WidgetBuilder screen) =>
@@ -182,6 +193,7 @@ class _NowScreenState extends ConsumerState<NowScreen>
   @override
   void dispose() {
     _wallScroll.dispose();
+    _hold?.cancel();
     _moment.dispose();
     super.dispose();
   }

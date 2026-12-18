@@ -252,11 +252,12 @@ class RewardMoment extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final m = moment;
-        // Its last tick reads 1 while the status still says forward.
-        if (m == null || !controller.isAnimating || controller.value >= 1) {
+        // Its last tick reads 1 while the status still says forward. Under
+        // reduce motion it stands half way, not animating.
+        final v = controller.value;
+        if (m == null || v >= 1 || (!controller.isAnimating && v <= 0)) {
           return const SizedBox.shrink();
         }
-        final v = controller.value;
         final o = fade == 0 ? 1.0 : math.min(v / fade, (1 - v) / fade);
         return IgnorePointer(
           child: Align(

@@ -120,6 +120,8 @@ class SunBand extends StatelessWidget {
           height: top(ends.length),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // A finger's shortcut: screen readers have each named tick.
+            excludeFromSemantics: true,
             onTapUp: (d) => nearest(d.localPosition),
             child: Stack(
               children: [

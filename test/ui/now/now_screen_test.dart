@@ -234,11 +234,14 @@ void testNow(String description, Future<void> Function(WidgetTester) body) =>
       await tester.pump(const Duration(seconds: 1));
     });
 
-/// The real content and the bundled fonts, once per test file.
-Future<void> loadContentAndFonts() async {
+/// The real content and, unless not [fonts], the bundled fonts, once per
+/// test file. Without them text is set in the test font, a solid box a
+/// glyph.
+Future<void> loadContentAndFonts({bool fonts = true}) async {
   // A fresh database per pump, on purpose.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   content = await ContentBundle.load(rootBundle);
+  if (!fonts) return;
   for (final (family, dir) in [
     ('Reem Kufi', 'reem_kufi'),
     ('Readex Pro', 'readex_pro'),

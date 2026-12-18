@@ -167,7 +167,7 @@ class Look {
       edge: sunk ?? false ? ink : muted,
       focus: pal.focus,
       radius: t.radius,
-      minHeight: small ? 44 : 52,
+      minHeight: small ? kMinTap : 52,
       sunk: sunk,
       toggle: toggle,
       padding: EdgeInsetsDirectional.symmetric(
@@ -306,24 +306,22 @@ class Look {
         onTap: onTap,
         focus: pal.focus,
         radius: t.radius,
-        builder: (context, down) => ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            widthFactor: 1,
-            child: Text(
-              label,
-              style:
-                  // Quiet: w400, as the prototype rendered (see [body]).
-                  style(
-                    step ?? t.secondary,
-                    label,
-                    color: down ? muted : ink,
-                  ).copyWith(
-                    decoration: TextDecoration.underline,
-                    decorationColor: muted,
-                  ),
-            ),
+        // Tap keeps it kMinTap high.
+        builder: (context, down) => Align(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: 1,
+          child: Text(
+            label,
+            style:
+                // Quiet: w400, as the prototype rendered (see [body]).
+                style(
+                  step ?? t.secondary,
+                  label,
+                  color: down ? muted : ink,
+                ).copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: muted,
+                ),
           ),
         ),
       );

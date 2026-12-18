@@ -1,12 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show DebugSemanticsDumpOrder;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/design/clay/carved_squares.dart';
 import 'package:mizan/design/clay/opening.dart';
 import 'package:mizan/design/clay/slab.dart';
-import 'package:mizan/design/clay/wheel.dart' show kWheelOffOpacity;
+import 'package:mizan/design/clay/wheel.dart';
 import 'package:mizan/design/look.dart';
 import 'package:mizan/design/route.dart';
 import 'package:mizan/design/sky.dart';
@@ -345,5 +346,42 @@ void main() {
           ..rect(rect: at(48, 0), color: p.ink),
       );
     }
+  });
+
+  testWidgets('clock wheels read hour then minute, in Arabic too, with no '
+      'stop on the colon (a11y walk)', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final dir in TextDirection.values) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: dir,
+          // A screen's node, reading in [dir].
+          child: Semantics(
+            container: true,
+            textDirection: dir,
+            child: ClockWheels(
+              hour: 9,
+              minute: 0,
+              onChanged: (_, _) {},
+              hourName: 'Hour',
+              minuteName: 'Minute',
+              digits: (s) => s,
+              style: const TextStyle(fontSize: 18),
+              recess: t.light.wallShade,
+              edge: t.light.inkSoft,
+            ),
+          ),
+        ),
+      );
+      final wheels = tester
+          .getSemantics(find.byType(ClockWheels))
+          .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder);
+      expect(
+        [for (final n in wheels) n.label],
+        ['Hour', 'Minute'],
+        reason: '$dir',
+      );
+    }
+    handle.dispose();
   });
 }

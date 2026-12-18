@@ -126,6 +126,8 @@ void main() {
     // Done rows carry the carved tick: Creatine, Vitamin D, Walk, Bank.
     expect(inList(ticks()), findsNWidgets(4));
 
+    // Open, the list outgrows the phone: its footer is scrolled to.
+    await tester.ensureVisible(find.text('Show less'));
     await tap(tester, find.text('Show less'));
     expect(find.text('Intake'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -474,6 +476,7 @@ void main() {
 
     await tap(tester, find.text("Today's list, 2 left"));
     expect(find.text('Intake'), findsOneWidget); // back, and open
+    await tester.ensureVisible(find.text('Not now'));
     await tap(tester, find.text('Not now'));
     expect(find.text('Done until Dhuhr, 11:48'), findsOneWidget);
 

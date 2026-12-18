@@ -1,8 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+/// The smallest a tap target may be, either side: Android's 48 dp, which
+/// covers iOS's 44 pt (test/a11y/guidelines_test.dart).
+const kMinTap = 48.0;
+
 /// Anything that takes a tap: a button to screen readers, Enter or Space
 /// from a keyboard with a ring in [focus] to show where it is, and [builder]
-/// told while a finger is down. No ripple.
+/// told while a finger is down. No ripple. Never under [kMinTap] either
+/// side, unless its parent fixes its size.
 class Tap extends StatefulWidget {
   const Tap({
     super.key,
@@ -61,7 +66,13 @@ class _TapState extends State<Tap> {
             border: _ring ? Border.all(color: widget.focus, width: 2) : null,
             borderRadius: BorderRadius.circular(widget.radius + 2),
           ),
-          child: widget.builder(context, _down),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: kMinTap,
+              minHeight: kMinTap,
+            ),
+            child: widget.builder(context, _down),
+          ),
         ),
       ),
     ),
