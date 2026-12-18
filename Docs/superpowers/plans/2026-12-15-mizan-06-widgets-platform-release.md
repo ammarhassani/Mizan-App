@@ -221,6 +221,7 @@ Spec §6.16: "The first 90 days are treated as the habit-forming window: new run
 {
   "v": 1,
   "rtl": false,
+  "arabicDigits": false,
   "builtAt": 0,
   "validUntil": 0,
   "palette": {"light": {"wall":0,"wallShade":0,"ink":0,"inkSoft":0,"accent":0,"onAccent":0},
@@ -374,7 +375,7 @@ There are three RemoteViews widgets. **Next** is next item and its time, with Do
   - Done and quick-add send their URI through `HomeWidgetBackgroundIntent`.
   - Any other tap opens the app.
   - A prayer or a critical entry has no Done button.
-- **Prayer widget:** `Chronometer` counts down to `prayer.at`. When `prayer` is null it shows `hijri` only.
+- **Prayer widget:** `Chronometer` counts down to `prayer.at` only when the device's default digits match `arabicDigits` and now < `prayer.at` at render; otherwise it shows the prayer's start time as text formatted in Dart (ruling R10). The redraw at `prayer.at` is exact and non-waking when exact alarms are already granted, else inexact. When `prayer` is null it shows `hijri` only.
 - **Refresh:**
   - `updatePeriodMillis` is 30 min.
   - After each render, set one *inexact* `AlarmManager` alarm at the next `from` or `until` boundary to re-render. This needs no exact-alarm permission.
@@ -704,7 +705,7 @@ Run Part B in a Claude Code session on the Mac, after Part A is pushed. Pull `re
 **Behaviour:**
 - It matches Task 5.
 - Done and quick-add are `AppIntent`s added to **both** the Runner and the extension targets. They call `home_widget`'s background worker with the URI, which reaches `widgetCallback`.
-- The countdown is `Text(timerInterval:)`.
+- The countdown is `Text(timerInterval:)`, with the environment locale's numbering set from `arabicDigits` (ruling R10); it never counts past `prayer.at` (a timeline entry at `prayer.at` drops it).
 - Layout direction comes from `rtl`; colours come from the palette under the current colour scheme.
 
 - [ ] **Step 1: Write the failing XCTests:** the Swift mirror of Task 5's `SnapshotTest` (parses v1; unknown version is nil; prayer wins the overlap; expired; critical has no action; Excused has no prayer). Run them in Xcode. Expected: FAIL.
