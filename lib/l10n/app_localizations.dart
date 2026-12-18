@@ -2504,6 +2504,66 @@ abstract class AppLocalizations {
   /// **'Allow exact alarms'**
   String get exactAllow;
 
+  /// Notifications (Android only): opens the battery guidance; also its title. Calm, no blame.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders not arriving?'**
+  String get reliabilityTitle;
+
+  /// Battery guidance: why the steps help. No blame, no alarm words.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones pause apps in the background to save battery. These steps let Mizan\'s reminders arrive on time.'**
+  String get reliabilityIntro;
+
+  /// Battery guidance: opens the phone's battery optimization list (or Mizan's app info).
+  ///
+  /// In en, this message translates to:
+  /// **'Open battery settings'**
+  String get batteryOpen;
+
+  /// Battery guidance: one quiet line when the battery settings could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll find this setting under Mizan\'s app info, in your phone\'s Settings.'**
+  String get batteryFallback;
+
+  /// Battery guidance for Samsung (One UI): one step per line; menu names as the phone shows them.
+  ///
+  /// In en, this message translates to:
+  /// **'Open battery settings, show all apps, and turn optimization off for Mizan.\nIn Settings, open Battery, then Background usage limits.\nIf Mizan is under Sleeping apps or Deep sleeping apps, remove it there.'**
+  String get batteryStepsSamsung;
+
+  /// Battery guidance for Xiaomi, Redmi and POCO (MIUI, HyperOS): one step per line.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings, open Apps, then Manage apps, then Mizan.\nTurn on Autostart.\nUnder Battery saver, choose No restrictions.'**
+  String get batteryStepsXiaomi;
+
+  /// Battery guidance for Huawei and Honor (EMUI, MagicOS): one step per line.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings, open Battery, then App launch.\nFind Mizan and turn off Manage automatically.\nIn the window that opens, leave all three switches on.'**
+  String get batteryStepsHuawei;
+
+  /// Battery guidance for OnePlus, OPPO and realme (OxygenOS, ColorOS): one step per line.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings, open Apps, then Mizan, then Battery usage.\nTurn on Allow background activity.\nIf your phone shows Allow auto launch, turn that on too.'**
+  String get batteryStepsOneplus;
+
+  /// Battery guidance for vivo (Funtouch OS, OriginOS): one step per line.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings, open Battery, then Background power consumption management.\nFind Mizan and choose Allow.\nIf your phone has Autostart, turn it on for Mizan.'**
+  String get batteryStepsVivo;
+
+  /// Battery guidance for any other phone (Pixel and stock Android): one step per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Open battery settings below.\nShow all apps, then find Mizan.\nChoose Don\'t optimize, or Unrestricted.'**
+  String get batteryStepsGeneric;
+
   /// Notifications: adhan per prayer.
   ///
   /// In en, this message translates to:

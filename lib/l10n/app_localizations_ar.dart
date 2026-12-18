@@ -1922,6 +1922,44 @@ class AppLocalizationsAr extends AppLocalizations {
   String get exactAllow => 'السماح بالمنبّهات الدقيقة';
 
   @override
+  String get reliabilityTitle => 'لا تصلك التذكيرات؟';
+
+  @override
+  String get reliabilityIntro =>
+      'بعض الهواتف توقف التطبيقات في الخلفية توفيرًا للبطارية. بهذه الخطوات تصل تذكيرات ميزان في وقتها.';
+
+  @override
+  String get batteryOpen => 'افتح إعدادات البطارية';
+
+  @override
+  String get batteryFallback =>
+      'تجد هذا الإعداد في معلومات تطبيق ميزان، ضمن إعدادات هاتفك.';
+
+  @override
+  String get batteryStepsSamsung =>
+      'افتح إعدادات البطارية، واعرض كل التطبيقات، وأوقف التحسين لميزان.\nفي الإعدادات، افتح البطارية ثم حدود الاستخدام في الخلفية.\nإن كان ميزان ضمن التطبيقات الخاملة أو الخاملة بعمق، فأزِله منها.';
+
+  @override
+  String get batteryStepsXiaomi =>
+      'في الإعدادات، افتح التطبيقات ثم إدارة التطبيقات ثم ميزان.\nفعّل التشغيل التلقائي.\nفي موفّر البطارية، اختر بلا قيود.';
+
+  @override
+  String get batteryStepsHuawei =>
+      'في الإعدادات، افتح البطارية ثم تشغيل التطبيقات.\nابحث عن ميزان وأوقف الإدارة التلقائية.\nفي النافذة التي تظهر، أبقِ المفاتيح الثلاثة مفعّلة.';
+
+  @override
+  String get batteryStepsOneplus =>
+      'في الإعدادات، افتح التطبيقات ثم ميزان ثم استخدام البطارية.\nفعّل السماح بالنشاط في الخلفية.\nإن ظهر في هاتفك السماح بالتشغيل التلقائي، ففعّله أيضًا.';
+
+  @override
+  String get batteryStepsVivo =>
+      'في الإعدادات، افتح البطارية ثم إدارة استهلاك الطاقة في الخلفية.\nابحث عن ميزان واختر السماح.\nإن كان في هاتفك التشغيل التلقائي، ففعّله لميزان.';
+
+  @override
+  String get batteryStepsGeneric =>
+      'افتح إعدادات البطارية من الزر أدناه.\nاعرض كل التطبيقات، ثم ابحث عن ميزان.\nاختر «عدم التحسين» أو «غير مقيّد».';
+
+  @override
   String get adhanTitle => 'الأذان';
 
   @override

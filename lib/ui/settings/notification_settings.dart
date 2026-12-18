@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
@@ -6,14 +7,17 @@ import '../../app/l10n_ext.dart';
 import '../../app/providers.dart';
 import '../../app/ui_providers.dart';
 import '../../design/look.dart';
+import '../../design/route.dart';
 import '../../services/adhan_sounds.dart';
 import '../wall.dart';
+import 'reliability_screen.dart';
 import 'settings_screen.dart';
 
 const notificationsOffKey = ValueKey('notifications-off');
 const exactAlarmsKey = ValueKey('notifications-exact');
 const axiomReminderKey = ValueKey('notifications-axiom');
 const digestsFullKey = ValueKey('notifications-digests-full');
+const reliabilityRowKey = ValueKey('notifications-reliability');
 Key adhanKey(PrayerId p) => ValueKey('notifications-adhan-${p.name}');
 Key adhanSoundKey(String id) => ValueKey('notifications-adhan-sound-$id');
 Key digestKey(PrayerId p) => ValueKey('notifications-digest-${p.name}');
@@ -199,6 +203,21 @@ class _NotificationSettingsState
           ),
           key: axiomReminderKey,
         ),
+        // Battery savers that hold reminders back are an Android matter.
+        if (defaultTargetPlatform == TargetPlatform.android) ...[
+          look.gap(6),
+          look.link(
+            l.reliabilityTitle,
+            () => Navigator.push(
+              context,
+              ClayRoute<void>(
+                context,
+                builder: (_) => const ReliabilityScreen(),
+              ),
+            ),
+            key: reliabilityRowKey,
+          ),
+        ],
       ],
     );
   }

@@ -65,7 +65,12 @@ abstract class MizanWidget : HomeWidgetProvider() {
     when {
       at == null || ids.isEmpty() -> alarms.cancel(alarm)
       at == adhan && (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) ->
-          alarms.setExact(AlarmManager.RTC, at, alarm)
+          try {
+            alarms.setExact(AlarmManager.RTC, at, alarm)
+          } catch (e: SecurityException) {
+            // Revoked between the check and the call: inexact, never a crash in onUpdate.
+            alarms.setWindow(AlarmManager.RTC, at, WINDOW, alarm)
+          }
       else -> alarms.setWindow(AlarmManager.RTC, at, WINDOW, alarm)
     }
   }

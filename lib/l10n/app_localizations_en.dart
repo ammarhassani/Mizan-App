@@ -1790,6 +1790,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exactAllow => 'Allow exact alarms';
 
   @override
+  String get reliabilityTitle => 'Reminders not arriving?';
+
+  @override
+  String get reliabilityIntro =>
+      'Some phones pause apps in the background to save battery. These steps let Mizan\'s reminders arrive on time.';
+
+  @override
+  String get batteryOpen => 'Open battery settings';
+
+  @override
+  String get batteryFallback =>
+      'You\'ll find this setting under Mizan\'s app info, in your phone\'s Settings.';
+
+  @override
+  String get batteryStepsSamsung =>
+      'Open battery settings, show all apps, and turn optimization off for Mizan.\nIn Settings, open Battery, then Background usage limits.\nIf Mizan is under Sleeping apps or Deep sleeping apps, remove it there.';
+
+  @override
+  String get batteryStepsXiaomi =>
+      'In Settings, open Apps, then Manage apps, then Mizan.\nTurn on Autostart.\nUnder Battery saver, choose No restrictions.';
+
+  @override
+  String get batteryStepsHuawei =>
+      'In Settings, open Battery, then App launch.\nFind Mizan and turn off Manage automatically.\nIn the window that opens, leave all three switches on.';
+
+  @override
+  String get batteryStepsOneplus =>
+      'In Settings, open Apps, then Mizan, then Battery usage.\nTurn on Allow background activity.\nIf your phone shows Allow auto launch, turn that on too.';
+
+  @override
+  String get batteryStepsVivo =>
+      'In Settings, open Battery, then Background power consumption management.\nFind Mizan and choose Allow.\nIf your phone has Autostart, turn it on for Mizan.';
+
+  @override
+  String get batteryStepsGeneric =>
+      'Open battery settings below.\nShow all apps, then find Mizan.\nChoose Don\'t optimize, or Unrestricted.';
+
+  @override
   String get adhanTitle => 'Adhan';
 
   @override
