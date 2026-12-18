@@ -8,6 +8,7 @@ import 'package:mizan/app/notification_scheduler.dart';
 import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/services/adhan_sounds.dart';
 import 'package:mizan/services/location_service.dart';
 import 'package:mizan/ui/axioms/axiom_list.dart';
 import 'package:mizan/ui/menu_screen.dart';
@@ -310,6 +311,40 @@ void main() {
       expect((await savedPrefs(tester)).axiomStartReminder, isFalse);
       await change(tester, axiomReminderKey);
       expect((await savedPrefs(tester)).axiomStartReminder, isTrue);
+    });
+
+    testAxiom('the row needs a cleared sound: none shipped, no row', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      await open(tester, const NotificationSettingsScreen());
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect(find.text('Adhan sound'), findsNothing);
+    });
+
+    testAxiom('a cleared sound: Default plus the list once an adhan is on; '
+        'choosing one saves adhanSound', (tester) async {
+      await pumpSettings(
+        tester,
+        extra: [
+          adhanSoundsProvider.overrideWithValue(const [
+            AdhanSound(
+              id: 'makkah',
+              androidRaw: 'makkah',
+              iosFile: 'makkah.caf',
+            ),
+          ]),
+        ],
+      );
+      await open(tester, const NotificationSettingsScreen());
+      expect(find.text('Adhan sound'), findsNothing, reason: 'no adhan on');
+      await change(tester, adhanKey(PrayerId.fajr));
+      expect(find.text('Adhan sound'), findsOneWidget);
+      expect(find.text('Default'), findsOneWidget);
+      expect(sunk(tester, adhanSoundKey('default')), isTrue);
+      await change(tester, adhanSoundKey('makkah'));
+      expect((await savedPrefs(tester)).adhanSound, 'makkah');
+      expect(sunk(tester, adhanSoundKey('makkah')), isTrue);
     });
 
     testAxiom('a tapped muhasabah notification opens the muhasabah screen', (

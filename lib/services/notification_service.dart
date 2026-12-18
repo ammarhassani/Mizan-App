@@ -38,6 +38,9 @@ class ScheduledNotification {
   final InterruptionLevel level;
   final bool exact;
 
+  /// The chosen adhan sound (`'default'` or a cleared id); adhan only.
+  final String sound;
+
   /// [NotificationAction] ids shown as buttons.
   final List<String> actionIds;
   const ScheduledNotification({
@@ -49,6 +52,7 @@ class ScheduledNotification {
     this.payload,
     required this.level,
     required this.exact,
+    this.sound = 'default',
     this.actionIds = const [],
   });
 }
@@ -208,10 +212,11 @@ class NotificationService {
     } on SetupRequired {
       return platform.cancelAll();
     }
+    final prefs = await settings.notificationPrefs();
     final plan = planNotifications(
       from: from,
       contextFor: loader.load,
-      prefs: await settings.notificationPrefs(),
+      prefs: prefs,
     );
     final arabic = await settings.arabicDigits();
     final exactOk = await platform.exactAlarmsAllowed();
@@ -236,6 +241,7 @@ class NotificationService {
             : jsonEncode({'ref': n.ref!.key, 'occurrenceKey': n.occurrenceKey}),
         level: n.level,
         exact: exact,
+        sound: prefs.adhanSound,
         actionIds: switch (n.channel) {
           NotificationChannel.critical when n.ref != null => const [
             NotificationAction.taken,

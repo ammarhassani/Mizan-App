@@ -1793,6 +1793,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhanTitle => 'Adhan';
 
   @override
+  String get adhanSoundTitle => 'Adhan sound';
+
+  @override
+  String get adhanSoundDefault => 'Default';
+
+  @override
   String get digestsTitle => 'Digests, after';
 
   @override

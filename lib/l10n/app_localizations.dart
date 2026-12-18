@@ -2510,6 +2510,18 @@ abstract class AppLocalizations {
   /// **'Adhan'**
   String get adhanTitle;
 
+  /// Notifications: which adhan recording plays (shown only when a cleared one ships).
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan sound'**
+  String get adhanSoundTitle;
+
+  /// Notifications: the phone's own notification sound for the adhan.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get adhanSoundDefault;
+
   /// Notifications: which prayers a digest follows.
   ///
   /// In en, this message translates to:

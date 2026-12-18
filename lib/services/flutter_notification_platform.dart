@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
 import 'package:mizan_engine/mizan_engine.dart';
 
+import 'adhan_sounds.dart';
 import 'notification_service.dart';
 
 /// Production [NotificationPlatform] over `flutter_local_notifications`.
@@ -31,8 +32,8 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   Stream<NotificationAction> get actions => _actions.stream;
 
   // id, importance (spec §6.14); the name comes from init, in the app's
-  // language. ponytail: adhan audio waits for licensing, so it uses the
-  // default sound.
+  // language. Adhan is the default sound's channel; a chosen sound has its
+  // own (adhanChannel).
   static const _channels = {
     NotificationChannel.critical: ('critical', fln.Importance.max),
     NotificationChannel.adhan: ('adhan', fln.Importance.high),
@@ -134,14 +135,29 @@ class FlutterNotificationPlatform implements NotificationPlatform {
   Future<void> cancelAll() => _plugin.cancelAllPendingNotifications();
 
   @override
-  Future<void> schedule(ScheduledNotification n) {
-    final (channelId, importance) = _channels[n.channel]!;
+  Future<void> schedule(ScheduledNotification n) async {
+    final (defaultId, importance) = _channels[n.channel]!;
+    final sound = n.channel == NotificationChannel.adhan
+        ? adhanChannel(n.sound)
+        : null;
+    final channelId = sound?.id ?? defaultId;
+    if (sound?.androidSound case final s?) {
+      // Android fixes the sound at creation; creating again changes nothing.
+      await _android?.createNotificationChannel(
+        fln.AndroidNotificationChannel(
+          channelId,
+          _name(n.channel),
+          importance: importance,
+          sound: s,
+        ),
+      );
+    }
     final category = n.actionIds.contains(NotificationAction.taken)
         ? 'critical'
         : n.actionIds.isNotEmpty
         ? 'task'
         : null;
-    return _plugin.zonedSchedule(
+    await _plugin.zonedSchedule(
       id: n.id,
       scheduledDate: n.at,
       title: n.title,
@@ -155,6 +171,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
           channelId,
           _name(n.channel),
           importance: importance,
+          sound: sound?.androidSound,
           priority: switch (importance) {
             fln.Importance.max => fln.Priority.max,
             fln.Importance.high => fln.Priority.high,
@@ -172,6 +189,7 @@ class FlutterNotificationPlatform implements NotificationPlatform {
         ),
         iOS: fln.DarwinNotificationDetails(
           categoryIdentifier: category,
+          sound: sound?.iosSound,
           interruptionLevel: switch (n.level) {
             InterruptionLevel.passive => fln.InterruptionLevel.passive,
             InterruptionLevel.active => fln.InterruptionLevel.active,

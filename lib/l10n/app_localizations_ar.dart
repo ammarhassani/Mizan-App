@@ -1925,6 +1925,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanTitle => 'الأذان';
 
   @override
+  String get adhanSoundTitle => 'صوت الأذان';
+
+  @override
+  String get adhanSoundDefault => 'الافتراضي';
+
+  @override
   String get digestsTitle => 'الملخّصات، بعد';
 
   @override

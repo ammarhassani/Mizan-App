@@ -82,6 +82,9 @@ final class NotificationPrefs {
   final List<PrayerId> digestAfter;
   final bool axiomStartReminder, calmMode;
 
+  /// Which adhan sound: 'default' (the system's) or a cleared sound's id.
+  final String adhanSound;
+
   /// A passive "muhasabah" reminder at Isha + [kMuhasabahDelay].
   final bool muhasabahReminder;
 
@@ -91,6 +94,7 @@ final class NotificationPrefs {
     this.axiomStartReminder = false,
     this.calmMode = false,
     this.muhasabahReminder = false,
+    this.adhanSound = 'default',
   }) : adhan = {for (final p in PrayerId.values) p: adhan[p] ?? false},
        digestAfter = List.unmodifiable(
          {
@@ -107,12 +111,14 @@ final class NotificationPrefs {
     bool? axiomStartReminder,
     bool? calmMode,
     bool? muhasabahReminder,
+    String? adhanSound,
   }) => NotificationPrefs(
     adhan: adhan ?? this.adhan,
     digestAfter: digestAfter ?? this.digestAfter,
     axiomStartReminder: axiomStartReminder ?? this.axiomStartReminder,
     calmMode: calmMode ?? this.calmMode,
     muhasabahReminder: muhasabahReminder ?? this.muhasabahReminder,
+    adhanSound: adhanSound ?? this.adhanSound,
   );
 
   Map<String, Object?> toJson() => {
@@ -121,6 +127,7 @@ final class NotificationPrefs {
     'axiomStartReminder': axiomStartReminder,
     'calmMode': calmMode,
     'muhasabahReminder': muhasabahReminder,
+    'adhanSound': adhanSound,
   };
 
   static NotificationPrefs fromJson(Map<String, Object?> j) {
@@ -136,6 +143,7 @@ final class NotificationPrefs {
       axiomStartReminder: j['axiomStartReminder'] as bool? ?? false,
       calmMode: j['calmMode'] as bool? ?? false,
       muhasabahReminder: j['muhasabahReminder'] as bool? ?? false,
+      adhanSound: j['adhanSound'] as String? ?? 'default',
     );
   }
 
@@ -146,7 +154,8 @@ final class NotificationPrefs {
       const ListEquality<PrayerId>().equals(other.digestAfter, digestAfter) &&
       other.axiomStartReminder == axiomStartReminder &&
       other.calmMode == calmMode &&
-      other.muhasabahReminder == muhasabahReminder;
+      other.muhasabahReminder == muhasabahReminder &&
+      other.adhanSound == adhanSound;
   @override
   int get hashCode => Object.hash(
     const MapEquality<PrayerId, bool>().hash(adhan),
@@ -154,6 +163,7 @@ final class NotificationPrefs {
     axiomStartReminder,
     calmMode,
     muhasabahReminder,
+    adhanSound,
   );
   @override
   String toString() =>
