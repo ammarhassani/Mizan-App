@@ -1,0 +1,150 @@
+package com.mizanapp.app.widgets
+
+import org.json.JSONException
+import org.json.JSONObject
+
+/** One brightness of the app's palette, as ARGB ints. */
+data class Palette(
+    val wall: Int,
+    val wallShade: Int,
+    val ink: Int,
+    val inkSoft: Int,
+    val accent: Int,
+    val onAccent: Int,
+)
+
+data class Strings(
+    val next: String,
+    val nothingDue: String,
+    val openApp: String,
+    val done: String,
+    val more: String,
+)
+
+/** A timed card; [action] is its Done URI, null for a prayer or a critical dose. */
+data class Entry(
+    val from: Long,
+    val until: Long,
+    val title: String,
+    val time: String,
+    val kind: String,
+    val action: String?,
+)
+
+data class Add(val label: String, val uri: String)
+
+/** A row of Today's list: a Done URI or a quick-add, never both, neither for a dose. */
+data class Row(val title: String, val done: Boolean, val action: String?, val add: Add?)
+
+data class Prayer(val name: String, val at: Long)
+
+/**
+ * The widget snapshot, version 1, that the app writes (lib/app/widget_snapshot.dart). Every word
+ * and number in it is already in the user's language and digits. Times are epoch milliseconds.
+ */
+data class Snapshot(
+    val rtl: Boolean,
+    val builtAt: Long,
+    val validUntil: Long,
+    val light: Palette,
+    val dark: Palette,
+    val strings: Strings,
+    val next: List<Entry>,
+    val today: List<Row>,
+    val todayMore: Int,
+    /** Null while prayers are hidden (Excused). */
+    val prayer: Prayer?,
+    val hijri: String,
+) {
+  companion object {
+    /** Null for no snapshot, `''` (nothing set up), bad JSON or another version. */
+    fun parse(json: String?): Snapshot? {
+      if (json.isNullOrEmpty()) return null
+      return try {
+        val o = JSONObject(json)
+        if (o.getInt("v") != 1) return null
+        val palette = o.getJSONObject("palette")
+        val strings = o.getJSONObject("strings")
+        val next = o.getJSONArray("next")
+        val today = o.getJSONArray("today")
+        Snapshot(
+            rtl = o.getBoolean("rtl"),
+            builtAt = o.getLong("builtAt"),
+            validUntil = o.getLong("validUntil"),
+            light = palette(palette.getJSONObject("light")),
+            dark = palette(palette.getJSONObject("dark")),
+            strings =
+                Strings(
+                    strings.getString("next"),
+                    strings.getString("nothingDue"),
+                    strings.getString("openApp"),
+                    strings.getString("done"),
+                    strings.getString("more"),
+                ),
+            next =
+                List(next.length()) {
+                  val e = next.getJSONObject(it)
+                  Entry(
+                      e.getLong("from"),
+                      e.getLong("until"),
+                      e.getString("title"),
+                      e.getString("when"),
+                      e.getString("kind"),
+                      e.text("action"),
+                  )
+                },
+            today =
+                List(today.length()) {
+                  val r = today.getJSONObject(it)
+                  Row(
+                      r.getString("title"),
+                      r.getBoolean("done"),
+                      r.text("action"),
+                      r.optJSONObject("add")?.let { a -> Add(a.getString("label"), a.getString("uri")) },
+                  )
+                },
+            todayMore = o.getInt("todayMore"),
+            prayer = o.optJSONObject("prayer")?.let { Prayer(it.getString("name"), it.getLong("at")) },
+            hijri = o.getString("hijri"),
+        )
+      } catch (e: JSONException) {
+        null
+      }
+    }
+
+    // Dart writes toARGB32(), unsigned: the low 32 bits are the colour.
+    private fun palette(p: JSONObject) =
+        Palette(
+            p.getLong("wall").toInt(),
+            p.getLong("wallShade").toInt(),
+            p.getLong("ink").toInt(),
+            p.getLong("inkSoft").toInt(),
+            p.getLong("accent").toInt(),
+            p.getLong("onAccent").toInt(),
+        )
+
+    // JSON null is null here, never the text "null".
+    private fun JSONObject.text(key: String): String? = if (isNull(key)) null else getString(key)
+  }
+}
+
+/**
+ * The card a widget shows at [nowMs] (ruling R8): the first entry in list order whose window holds
+ * now, else the soonest to start, else null. The list puts a prayer ahead of every entry its window
+ * overlaps, so a prayer that holds now wins (red line 1).
+ */
+fun Snapshot.current(nowMs: Long): Entry? =
+    next.firstOrNull { it.from <= nowMs && nowMs < it.until }
+        ?: next.filter { it.from > nowMs }.minByOrNull { it.from }
+
+/** Past [Snapshot.validUntil] a widget shows its neutral state. */
+fun Snapshot.expired(nowMs: Long): Boolean = nowMs >= validUntil
+
+/** The prayer to count down to, or null: Hijri date only (Excused, or it has come in). */
+fun Snapshot.nextPrayer(nowMs: Long): Prayer? = prayer?.takeIf { !expired(nowMs) && it.at > nowMs }
+
+/** When what a widget shows next changes: the nearest start or end after now, or null. */
+fun Snapshot.nextBoundary(nowMs: Long): Long? =
+    (next.flatMap { listOf(it.from, it.until) } + listOfNotNull(validUntil, prayer?.at))
+        .filter { it > nowMs }
+        .minOrNull()

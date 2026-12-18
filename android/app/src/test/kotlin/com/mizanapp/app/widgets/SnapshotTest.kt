@@ -1,0 +1,187 @@
+package com.mizanapp.app.widgets
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SnapshotTest {
+  // Midnight of some day; the times below are its clock times.
+  private val day = 1_800_000_000_000L - 1_800_000_000_000L % 86_400_000L
+
+  private fun at(h: Int, m: Int = 0) = day + (h * 60L + m) * 60_000L
+
+  private fun entry(
+      from: Long,
+      until: Long,
+      title: String,
+      kind: String = "habit",
+      action: String? = "mizan://widget/done?item=$title",
+  ) =
+      JSONObject()
+          .put("from", from)
+          .put("until", until)
+          .put("title", title)
+          .put("when", "")
+          .put("kind", kind)
+          .put("action", action ?: JSONObject.NULL)
+
+  private fun palette(ink: Long) =
+      JSONObject()
+          .put("wall", 0xFFF5EFE6)
+          .put("wallShade", 0xFFE9DFD0)
+          .put("ink", ink)
+          .put("inkSoft", 0xFF5C5248)
+          .put("accent", 0xFF8A4B2A)
+          .put("onAccent", 0xFFFFFFFF)
+
+  private fun snapshot(
+      next: List<JSONObject> = emptyList(),
+      prayer: JSONObject? = JSONObject().put("name", "Asr").put("at", at(15, 30)),
+      v: Int = 1,
+  ) =
+      JSONObject()
+          .put("v", v)
+          .put("rtl", true)
+          .put("builtAt", at(11))
+          .put("validUntil", at(23))
+          .put("palette", JSONObject().put("light", palette(0xFF2B2420)).put("dark", palette(0xFFF0E6D8)))
+          .put(
+              "strings",
+              JSONObject()
+                  .put("next", "التالي")
+                  .put("nothingDue", "لا شيء الآن")
+                  .put("openApp", "افتح ميزان")
+                  .put("done", "تم")
+                  .put("more", "+٢"),
+          )
+          .put("next", JSONArray(next))
+          .put(
+              "today",
+              JSONArray()
+                  .put(JSONObject().put("title", "Walk").put("done", false).put("action", "mizan://widget/done?item=walk").put("add", JSONObject.NULL))
+                  .put(
+                      JSONObject()
+                          .put("title", "Water")
+                          .put("done", false)
+                          .put("action", JSONObject.NULL)
+                          .put("add", JSONObject().put("label", "+250 ml").put("uri", "mizan://widget/add?item=water&amount=250")),
+                  )
+                  .put(JSONObject().put("title", "Reminder").put("done", true).put("action", JSONObject.NULL).put("add", JSONObject.NULL)),
+          )
+          .put("todayMore", 2)
+          .put("prayer", prayer ?: JSONObject.NULL)
+          .put("hijri", "٢٧ جمادى الآخرة ١٤٤٨")
+          .toString()
+
+  @Test
+  fun `parses v1`() {
+    val s = Snapshot.parse(snapshot(next = listOf(entry(at(12), at(13), "Walk"))))!!
+    assertTrue(s.rtl)
+    assertEquals(at(23), s.validUntil)
+    // ARGB arrives unsigned (Dart toARGB32) and keeps its bits.
+    assertEquals(0xFF2B2420.toInt(), s.light.ink)
+    assertEquals(0xFFF0E6D8.toInt(), s.dark.ink)
+    assertEquals(0xFFF5EFE6.toInt(), s.light.wall)
+    assertEquals("تم", s.strings.done)
+    assertEquals("+٢", s.strings.more)
+    assertEquals(Entry(at(12), at(13), "Walk", "", "habit", "mizan://widget/done?item=Walk"), s.next.single())
+    assertEquals(3, s.today.size)
+    assertEquals("mizan://widget/done?item=walk", s.today[0].action)
+    assertEquals(Add("+250 ml", "mizan://widget/add?item=water&amount=250"), s.today[1].add)
+    assertTrue(s.today[2].done)
+    assertEquals(2, s.todayMore)
+    assertEquals(Prayer("Asr", at(15, 30)), s.prayer)
+    assertEquals("٢٧ جمادى الآخرة ١٤٤٨", s.hijri)
+  }
+
+  @Test
+  fun `unknown version is null`() {
+    assertNull(Snapshot.parse(snapshot(v = 2)))
+    assertNull(Snapshot.parse(null))
+    assertNull(Snapshot.parse("{not json"))
+    assertNull(Snapshot.parse("{\"v\":1}"))
+  }
+
+  @Test
+  fun `prayer wins the overlap`() {
+    // The builder puts a prayer ahead of an earlier-starting item it overlaps.
+    val s = Snapshot.parse(
+        snapshot(
+            next = listOf(
+                entry(at(12), at(15), "Dhuhr", kind = "prayer", action = null),
+                entry(at(11, 30), at(12, 30), "Habit"),
+            ),
+        ),
+    )!!
+    assertEquals("Habit", s.current(at(11, 45))?.title)
+    assertEquals("Dhuhr", s.current(at(12, 10))?.title)
+  }
+
+  @Test
+  fun `covering beats upcoming`() {
+    // Dhuhr is gone; Asr overlaps the walk's end, so it is listed first.
+    val s = Snapshot.parse(
+        snapshot(
+            next = listOf(
+                entry(at(15), at(18), "Asr", kind = "prayer", action = null),
+                entry(at(13), at(15, 30), "Walk"),
+            ),
+        ),
+    )!!
+    assertEquals("Walk", s.current(at(13, 5))?.title)
+    assertEquals("Walk", s.current(at(12))?.title) // the soonest to start
+    assertEquals("Asr", s.current(at(15, 10))?.title)
+    assertNull(s.current(at(18)))
+  }
+
+  @Test
+  fun `empty string is null`() {
+    assertNull(Snapshot.parse(""))
+  }
+
+  @Test
+  fun `expired snapshot shows the neutral state`() {
+    val s = Snapshot.parse(snapshot())!!
+    assertFalse(s.expired(at(23) - 1))
+    assertTrue(s.expired(at(23)))
+    assertNull(s.nextPrayer(at(23))) // no countdown from a stale snapshot
+  }
+
+  @Test
+  fun `critical entry has no action`() {
+    val s = Snapshot.parse(snapshot(next = listOf(entry(at(12), at(13), "Reminder", kind = "intake", action = null))))!!
+    // JSON null, not the text "null": no Done button.
+    assertNull(s.next.single().action)
+    assertNull(s.today[2].action)
+    assertNull(s.today[2].add)
+  }
+
+  @Test
+  fun `excused snapshot has no prayer`() {
+    val s = Snapshot.parse(snapshot(prayer = null))!!
+    assertNull(s.prayer)
+    assertNull(s.nextPrayer(at(12))) // the prayer widget shows the Hijri date only
+    assertEquals("٢٧ جمادى الآخرة ١٤٤٨", s.hijri)
+    // With a prayer, it counts down until the prayer comes in.
+    val p = Snapshot.parse(snapshot())!!
+    assertEquals("Asr", p.nextPrayer(at(12))?.name)
+    assertNull(p.nextPrayer(at(15, 30)))
+  }
+
+  @Test
+  fun `next boundary is the nearest start or end`() {
+    val s = Snapshot.parse(
+        snapshot(next = listOf(entry(at(15), at(18), "Asr", kind = "prayer", action = null), entry(at(13), at(15, 30), "Walk"))),
+    )!!
+    assertEquals(at(13), s.nextBoundary(at(12)))
+    assertEquals(at(15), s.nextBoundary(at(13)))
+    assertEquals(at(15, 30), s.nextBoundary(at(15, 10))) // the walk's end
+    assertEquals(at(18), s.nextBoundary(at(15, 30)))
+    assertEquals(at(23), s.nextBoundary(at(18))) // validUntil
+    assertNull(s.nextBoundary(at(23)))
+  }
+}

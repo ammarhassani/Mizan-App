@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- x-review: native-arabic. The widget picker's names and descriptions. -->
+<resources>
+    <string name="widget_next_name">العنصر التالي</string>
+    <string name="widget_next_description">عنصرك التالي ووقته، مع «تم».</string>
+    <string name="widget_today_name">اليوم</string>
+    <string name="widget_today_description">قائمة اليوم، مع «تم» والإضافة السريعة.</string>
+    <string name="widget_prayer_name">الصلاة القادمة</string>
+    <string name="widget_prayer_description">عدّ تنازلي للصلاة القادمة، والتاريخ الهجري.</string>
+</resources>
