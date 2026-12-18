@@ -38,11 +38,15 @@ abstract class MizanWidget : HomeWidgetProvider() {
     val now = System.currentTimeMillis()
     val s = Snapshot.parse(widgetData.getString("snapshot", null))
     for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, context.render(s, now))
-    rearm(context, appWidgetManager, s?.nextBoundary(now))
+    rearm(context, appWidgetManager, s?.nextBoundary(now), adhan = s?.nextPrayer(now)?.at)
   }
 
-  /** One alarm per provider, replaced on every draw; inexact, so no exact-alarm permission. */
-  private fun rearm(context: Context, manager: AppWidgetManager, at: Long?) {
+  /**
+   * One alarm per provider, replaced on every draw: inexact, except at the [adhan] when exact
+   * alarms are already allowed (granted for doses), so no countdown runs past it. No new
+   * permission, no prompt (R10).
+   */
+  private fun rearm(context: Context, manager: AppWidgetManager, at: Long?, adhan: Long?) {
     val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
     val intent =
         Intent(context, javaClass)
@@ -58,8 +62,12 @@ abstract class MizanWidget : HomeWidgetProvider() {
     val alarms = context.getSystemService(AlarmManager::class.java)
     // RTC, not RTC_WAKEUP: a widget nobody can see waits for the screen. A window, not set(),
     // which may defer by 3/4 of the wait: a countdown would run past its prayer that long.
-    if (at == null || ids.isEmpty()) alarms.cancel(alarm)
-    else alarms.setWindow(AlarmManager.RTC, at, WINDOW, alarm)
+    when {
+      at == null || ids.isEmpty() -> alarms.cancel(alarm)
+      at == adhan && (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) ->
+          alarms.setExact(AlarmManager.RTC, at, alarm)
+      else -> alarms.setWindow(AlarmManager.RTC, at, WINDOW, alarm)
+    }
   }
 
   private companion object {

@@ -36,7 +36,8 @@ data class Add(val label: String, val uri: String)
 /** A row of Today's list: a Done URI or a quick-add, never both, neither for a dose. */
 data class Row(val title: String, val done: Boolean, val action: String?, val add: Add?)
 
-data class Prayer(val name: String, val at: Long)
+/** [time] is when it comes in, written in the app's digits. */
+data class Prayer(val name: String, val at: Long, val time: String)
 
 /**
  * The widget snapshot, version 1, that the app writes (lib/app/widget_snapshot.dart). Every word
@@ -55,6 +56,8 @@ data class Snapshot(
     /** Null while prayers are hidden (Excused). */
     val prayer: Prayer?,
     val hijri: String,
+    /** The app's digit setting; false in a snapshot written before it was added. */
+    val arabicDigits: Boolean,
 ) {
   companion object {
     /** Null for no snapshot, `''` (nothing set up), bad JSON or another version. */
@@ -90,7 +93,7 @@ data class Snapshot(
                       e.getString("title"),
                       e.getString("when"),
                       e.getString("kind"),
-                      e.text("action"),
+                      e.uri("action"),
                   )
                 },
             today =
@@ -99,13 +102,17 @@ data class Snapshot(
                   Row(
                       r.getString("title"),
                       r.getBoolean("done"),
-                      r.text("action"),
-                      r.optJSONObject("add")?.let { a -> Add(a.getString("label"), a.getString("uri")) },
+                      r.uri("action"),
+                      r.optJSONObject("add")?.let { a -> a.uri("uri")?.let { Add(a.getString("label"), it) } },
                   )
                 },
             todayMore = o.getInt("todayMore"),
-            prayer = o.optJSONObject("prayer")?.let { Prayer(it.getString("name"), it.getLong("at")) },
+            prayer =
+                o.optJSONObject("prayer")?.let {
+                  Prayer(it.getString("name"), it.getLong("at"), it.text("when").orEmpty())
+                },
             hijri = o.getString("hijri"),
+            arabicDigits = o.optBoolean("arabicDigits", false),
         )
       } catch (e: JSONException) {
         null
@@ -125,6 +132,9 @@ data class Snapshot(
 
     // JSON null is null here, never the text "null".
     private fun JSONObject.text(key: String): String? = if (isNull(key)) null else getString(key)
+
+    // A Done or quick-add only ever sends the app's own scheme (Task 4).
+    private fun JSONObject.uri(key: String): String? = text(key)?.takeIf { it.startsWith("mizan://") }
   }
 }
 
@@ -151,8 +161,16 @@ fun Snapshot.nextPrayer(nowMs: Long): Prayer? {
   return next
       .filter { it.kind == "prayer" && it.from > nowMs }
       .minByOrNull { it.from }
-      ?.let { Prayer(it.title, it.from) }
+      ?.let { Prayer(it.title, it.from, it.time) }
 }
+
+/**
+ * Whether the prayer widget counts down (ruling R10). A Chronometer writes the device's digits, so
+ * only when [zeroDigit] (the device's) is the app's; and only before the adhan, never counting up
+ * past it (red line 5). Otherwise the widget shows the prayer's time.
+ */
+fun countdown(zeroDigit: Char, arabicDigits: Boolean, nowMs: Long, atMs: Long): Boolean =
+    zeroDigit == (if (arabicDigits) '\u0660' else '0') && nowMs < atMs
 
 /** When what a widget shows next changes: the nearest start or end after now, or null. */
 fun Snapshot.nextBoundary(nowMs: Long): Long? =

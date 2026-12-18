@@ -20,12 +20,13 @@ class SnapshotTest {
       title: String,
       kind: String = "habit",
       action: String? = "mizan://widget/done?item=$title",
+      time: String = "",
   ) =
       JSONObject()
           .put("from", from)
           .put("until", until)
           .put("title", title)
-          .put("when", "")
+          .put("when", time)
           .put("kind", kind)
           .put("action", action ?: JSONObject.NULL)
 
@@ -40,11 +41,14 @@ class SnapshotTest {
 
   private fun snapshot(
       next: List<JSONObject> = emptyList(),
-      prayer: JSONObject? = JSONObject().put("name", "Asr").put("at", at(15, 30)),
+      prayer: JSONObject? = JSONObject().put("name", "Asr").put("at", at(15, 30)).put("when", "١٥:٣٠"),
       v: Int = 1,
+      arabicDigits: Boolean? = null,
   ) =
       JSONObject()
           .put("v", v)
+          .apply { if (arabicDigits != null) put("arabicDigits", arabicDigits) }
+          .put("addedLater", JSONObject().put("x", 1)) // unknown: ignored
           .put("rtl", true)
           .put("builtAt", at(11))
           .put("validUntil", at(23))
@@ -94,7 +98,9 @@ class SnapshotTest {
     assertEquals(Add("+250 ml", "mizan://widget/add?item=water&amount=250"), s.today[1].add)
     assertTrue(s.today[2].done)
     assertEquals(2, s.todayMore)
-    assertEquals(Prayer("Asr", at(15, 30)), s.prayer)
+    assertEquals(Prayer("Asr", at(15, 30), "١٥:٣٠"), s.prayer)
+    assertFalse(s.arabicDigits) // absent (an older snapshot): Western
+    assertTrue(Snapshot.parse(snapshot(arabicDigits = true))!!.arabicDigits)
     assertEquals("٢٧ جمادى الآخرة ١٤٤٨", s.hijri)
   }
 
@@ -156,6 +162,11 @@ class SnapshotTest {
     val s = Snapshot.parse(snapshot(next = listOf(entry(at(12), at(13), "Reminder", kind = "intake", action = null))))!!
     // JSON null, not the text "null": no Done button.
     assertNull(s.next.single().action)
+    // Only our own scheme is ever sent (Android's optString gives "null").
+    val odd = Snapshot.parse(
+        snapshot(next = listOf(entry(at(12), at(13), "A", action = "null"), entry(at(12), at(13), "B", action = "https://x"))),
+    )!!
+    assertEquals(listOf(null, null), odd.next.map { it.action })
     assertNull(s.today[2].action)
     assertNull(s.today[2].add)
   }
@@ -177,17 +188,17 @@ class SnapshotTest {
   fun `after a prayer comes in the next listed one counts down`() {
     val s = Snapshot.parse(
         snapshot(
-            prayer = JSONObject().put("name", "Asr").put("at", at(15)),
+            prayer = JSONObject().put("name", "Asr").put("at", at(15)).put("when", "15:00"),
             next = listOf(
-                entry(at(15), at(18), "Asr", kind = "prayer", action = null),
+                entry(at(15), at(18), "Asr", kind = "prayer", action = null, time = "15:00"),
                 entry(at(16), at(17), "Read"),
-                entry(at(18), at(19, 30), "Maghrib", kind = "prayer", action = null),
+                entry(at(18), at(19, 30), "Maghrib", kind = "prayer", action = null, time = "18:00"),
             ),
         ),
     )!!
-    assertEquals(Prayer("Asr", at(15)), s.nextPrayer(at(12)))
+    assertEquals(Prayer("Asr", at(15), "15:00"), s.nextPrayer(at(12)))
     // Until the app publishes again, the snapshot still knows Maghrib.
-    assertEquals(Prayer("Maghrib", at(18)), s.nextPrayer(at(15, 5)))
+    assertEquals(Prayer("Maghrib", at(18), "18:00"), s.nextPrayer(at(15, 5)))
     assertNull(s.nextPrayer(at(18))) // none listed after: the Hijri date only
   }
 
@@ -202,5 +213,21 @@ class SnapshotTest {
     assertEquals(at(18), s.nextBoundary(at(15, 30)))
     assertEquals(at(23), s.nextBoundary(at(18))) // validUntil
     assertNull(s.nextBoundary(at(23)))
+  }
+
+  @Test
+  fun `the countdown shows only in the app's digits and before the prayer`() {
+    val before = at(15) - 1
+    // The device writes Western digits, the app Arabic ones: the time instead.
+    assertFalse(countdown(zeroDigit = '0', arabicDigits = true, nowMs = before, atMs = at(15)))
+    assertFalse(countdown(zeroDigit = '\u0660', arabicDigits = false, nowMs = before, atMs = at(15)))
+    // The same digits: the countdown.
+    assertTrue(countdown(zeroDigit = '\u0660', arabicDigits = true, nowMs = before, atMs = at(15)))
+    assertTrue(countdown(zeroDigit = '0', arabicDigits = false, nowMs = before, atMs = at(15)))
+    // Persian digits are not Arabic ones.
+    assertFalse(countdown(zeroDigit = '\u06F0', arabicDigits = true, nowMs = before, atMs = at(15)))
+    // From the adhan on, never a count up.
+    assertFalse(countdown(zeroDigit = '0', arabicDigits = false, nowMs = at(15), atMs = at(15)))
+    assertFalse(countdown(zeroDigit = '0', arabicDigits = false, nowMs = at(15, 5), atMs = at(15)))
   }
 }

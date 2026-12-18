@@ -305,8 +305,13 @@ void main() {
     ];
     final en = snap(at(12, 0), items);
     expect(en['rtl'], isFalse);
+    // The native countdown checks the device's digits against this (R10).
+    expect(en['arabicDigits'], isFalse);
+    expect((en['prayer'] as Map)['when'], '14:47');
     final ar = snap(at(12, 0), items, lang: 'ar', arabicDigits: true);
     expect(ar['rtl'], isTrue);
+    expect(ar['arabicDigits'], isTrue);
+    expect((ar['prayer'] as Map)['when'], '١٤:٤٧');
     final l = lookupAppLocalizations(const Locale('ar'));
     expect((ar['strings'] as Map)['done'], l.done);
     expect((ar['strings'] as Map)['next'], l.widgetNext);
@@ -318,6 +323,23 @@ void main() {
     }
     expect(ar['hijri'] as String, isNot(matches(RegExp('[0-9]'))));
     expect(ar['hijri'] as String, isNotEmpty);
+  });
+
+  test('the next prayer is named as its card is: Jumu\'ah on a Friday', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+    final friday = tz.TZDateTime(clock.loc.zone, 2026, 12, 18, 10, 0);
+    final s = snap(friday, const []);
+    final prayer = (s['prayer'] as Map).cast<String, Object?>();
+    expect(prayer['name'], l.jumuah);
+    final card = list(
+      s,
+      'next',
+    ).firstWhere((e) => e['kind'] == 'prayer' && e['from'] == prayer['at']);
+    expect(card['title'], l.jumuah);
+    expect(prayer['when'], card['when']);
+    // Any other day, Dhuhr.
+    final monday = (snap(at(10, 0), const [])['prayer'] as Map);
+    expect(monday['name'], l.prayerDhuhr);
   });
 
   test('palette comes from tokens', () {

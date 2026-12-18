@@ -29,6 +29,7 @@ typedef _Entry = ({
   String when,
   String kind,
   String? action,
+  PrayerId? prayer,
 });
 
 /// The snapshot at [now]: [today] is its Mizan day, [tomorrow] the next.
@@ -123,6 +124,7 @@ WidgetSnapshot buildWidgetSnapshot({
             _ => hm(c.dueAt ?? c.start!),
           },
           kind: item?.kind.name ?? 'prayer',
+          prayer: prayer,
           // A prayer opens the app; a dose is answered there, never Done.
           action: item == null || item.critical
               ? null
@@ -208,6 +210,9 @@ WidgetSnapshot buildWidgetSnapshot({
     'v': 1,
     'rtl': Bidi.isRtlLanguage(l.localeName),
     'builtAt': builtAt,
+    // The digit setting, for the native countdown, which writes the
+    // device's digits: it shows only when they are the same (R10).
+    'arabicDigits': arabicDigits,
     // The latest end shown, but no later than a day on.
     'validUntil': math.min(
       cap,
@@ -241,8 +246,19 @@ WidgetSnapshot buildWidgetSnapshot({
     // Null while prayers are hidden: the countdown names none.
     'prayer': switch (queue.nextPrayer) {
       final p? => {
-        'name': prayerWord(l, p),
+        // As its card names it: Jumu'ah on a Friday, unless on the road.
+        'name':
+            entries.values
+                .where(
+                  (e) =>
+                      e.prayer == p &&
+                      e.from.isAtSameMomentAs(queue.nextPrayerAt),
+                )
+                .firstOrNull
+                ?.title ??
+            prayerWord(l, p),
         'at': queue.nextPrayerAt.millisecondsSinceEpoch,
+        'when': hm(queue.nextPrayerAt),
       },
       null => null,
     },

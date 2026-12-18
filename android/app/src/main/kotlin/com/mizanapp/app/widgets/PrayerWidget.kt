@@ -5,8 +5,13 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import com.mizanapp.app.R
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
-/** The next prayer with a countdown, and the Hijri date; only the date while prayers are hidden. */
+/**
+ * The next prayer with a countdown (or its time), and the Hijri date; only the date while prayers
+ * are hidden.
+ */
 class PrayerWidget : MizanWidget() {
   override val name = R.string.widget_prayer_name
 
@@ -17,16 +22,21 @@ class PrayerWidget : MizanWidget() {
     paint(v, R.id.root, "setBackgroundColor", s) { wall }
     paint(v, R.id.name, "setTextColor", s) { ink }
     paint(v, R.id.countdown, "setTextColor", s) { accent }
+    paint(v, R.id.time, "setTextColor", s) { accent }
     paint(v, R.id.hijri, "setTextColor", s) { inkSoft }
 
     val live = s?.takeUnless { it.expired(now) }
     val p = live?.nextPrayer(now)
     v.text(R.id.hijri, live?.hijri ?: neutral(s, now))
     v.text(R.id.name, p?.name)
-    // ponytail: Chronometer writes digits in the device's locale, not the app's digit setting.
-    v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + ((p?.at ?: now) - now), null, p != null)
+    // A Chronometer writes the device's digits: it counts down only in the app's (R10), else
+    // the prayer's time, as the app wrote it.
+    val zero = DecimalFormatSymbols.getInstance(Locale.getDefault()).zeroDigit
+    val count = live != null && p != null && countdown(zero, live.arabicDigits, now, p.at)
+    v.text(R.id.time, p?.time?.ifEmpty { null }?.takeUnless { count })
+    v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + ((p?.at ?: now) - now), null, count)
     v.setChronometerCountDown(R.id.countdown, true)
-    v.setViewVisibility(R.id.countdown, if (p == null) View.GONE else View.VISIBLE)
+    v.setViewVisibility(R.id.countdown, if (count) View.VISIBLE else View.GONE)
     return v
   }
 }
