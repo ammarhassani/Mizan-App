@@ -169,7 +169,7 @@ class _NotificationSettingsState
               ('default', l.adhanSoundDefault),
               for (final s in sounds) (s.id, s.id),
             ],
-            (id) => id == prefs.adhanSound,
+            (id) => id == resolveAdhanSound(prefs.adhanSound, sounds),
             (id) => editPrefs(ref, (x) => x.copyWith(adhanSound: id)),
             keyOf: adhanSoundKey,
           ),

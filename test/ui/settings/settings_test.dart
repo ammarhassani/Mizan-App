@@ -347,6 +347,32 @@ void main() {
       expect(sunk(tester, adhanSoundKey('makkah')), isTrue);
     });
 
+    testAxiom('a saved sound that is no longer cleared shows Default sunk', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        extra: [
+          adhanSoundsProvider.overrideWithValue(const [
+            AdhanSound(
+              id: 'makkah',
+              androidRaw: 'makkah',
+              iosFile: 'makkah.caf',
+            ),
+          ]),
+        ],
+      );
+      await tester.runAsync(
+        () => repo.saveNotificationPrefs(
+          NotificationPrefs(adhan: {PrayerId.fajr: true}, adhanSound: 'ghost'),
+        ),
+      );
+      await open(tester, const NotificationSettingsScreen());
+      expect(sunk(tester, adhanSoundKey('default')), isTrue);
+      expect(sunk(tester, adhanSoundKey('makkah')), isFalse);
+      expect((await savedPrefs(tester)).adhanSound, 'ghost');
+    });
+
     testAxiom('a tapped muhasabah notification opens the muhasabah screen', (
       tester,
     ) async {

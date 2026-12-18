@@ -24,6 +24,40 @@ void main() {
 
   test('none ships until cleared', () => expect(kAdhanSounds, isEmpty));
 
+  test('the six old files parse as not cleared', () {
+    final rows = [
+      for (final line in File('Docs/release/adhan-audio.md').readAsLinesSync())
+        if (line.startsWith('|'))
+          [for (final c in line.split('|').skip(1)) c.trim()]..removeLast(),
+    ];
+    for (final f in ['egypt', 'madinah', 'makkah']) {
+      for (final id in [f, '$f.notification']) {
+        final row = rows.singleWhere((r) => r.first == id);
+        expect(
+          row[1],
+          '${f}_adhan${id.endsWith('notification') ? '_notification' : ''}.mp3',
+        );
+        expect(row[4], 'no', reason: id);
+      }
+    }
+  });
+
+  test('a saved sound that is not cleared plays the default', () {
+    expect(resolveAdhanSound('ghost', const []), 'default');
+    const m = AdhanSound(
+      id: 'makkah',
+      androidRaw: 'makkah',
+      iosFile: 'makkah.caf',
+    );
+    expect(resolveAdhanSound('makkah', const [m]), 'makkah');
+    expect(resolveAdhanSound('ghost', const [m]), 'default');
+    expect(adhanChannel(resolveAdhanSound('ghost', const [])).id, 'adhan');
+    expect(
+      adhanChannel(resolveAdhanSound('makkah', const [m])).id,
+      'adhan.makkah',
+    );
+  });
+
   test('channel per sound', () {
     final d = adhanChannel('default');
     expect(d.id, 'adhan');

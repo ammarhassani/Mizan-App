@@ -13,6 +13,7 @@ import 'package:mizan/data/corrupt_data.dart';
 import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/event_log.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
+import 'package:mizan/services/adhan_sounds.dart';
 import 'package:mizan/services/notification_service.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -80,6 +81,7 @@ void main() {
     List<Item> items, {
     Locale? deviceLocale,
     Future<CopyPack> Function()? copyOf,
+    List<AdhanSound> sounds = const [],
   }) {
     final loader = DayContextLoader(
       clock: dayClock,
@@ -98,6 +100,7 @@ void main() {
           LogActions(EventLog(db), FakeClock(t(8, 5)), dayClock),
       deviceLocale: () => deviceLocale ?? const Locale('en'),
       copy: copyOf ?? () async => copy,
+      adhanSounds: () => sounds,
     );
   }
 
@@ -241,6 +244,31 @@ void main() {
     await service([metformin(lock: true)]).reschedule(from: t(6));
     expect(critical().title, 'Reminder: metformin');
   });
+
+  test(
+    'adhan sound: a saved one that is not cleared plays the default',
+    () async {
+      const m = AdhanSound(
+        id: 'makkah',
+        androidRaw: 'makkah',
+        iosFile: 'makkah.caf',
+      );
+      Future<String> played(String saved, List<AdhanSound> cleared) async {
+        await settings.saveNotificationPrefs(
+          NotificationPrefs(adhan: {PrayerId.fajr: true}, adhanSound: saved),
+        );
+        platform.scheduled.clear();
+        await service([], sounds: cleared).reschedule(from: t(0));
+        return platform.scheduled
+            .firstWhere((n) => n.channel == NotificationChannel.adhan)
+            .sound;
+      }
+
+      expect(await played('ghost', const []), 'default');
+      expect(await played('ghost', const [m]), 'default');
+      expect(await played('makkah', const [m]), 'makkah');
+    },
+  );
 
   test('Arabic text with Arabic digits when settings say so', () async {
     await settings.saveLanguageCode('ar');

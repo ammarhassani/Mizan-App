@@ -27,6 +27,12 @@ const List<AdhanSound> kAdhanSounds = [];
 /// Overridden in tests.
 final adhanSoundsProvider = Provider<List<AdhanSound>>((_) => kAdhanSounds);
 
+/// The sound that really plays: [saved] if it is in [cleared], else
+/// `'default'`. A restored backup, a downgrade or a pulled sound may leave a
+/// saved id with no file behind it; the saved pref is not rewritten.
+String resolveAdhanSound(String saved, List<AdhanSound> cleared) =>
+    cleared.any((s) => s.id == saved) ? saved : 'default';
+
 /// Where an adhan notification plays: Android fixes a channel's sound at
 /// creation, so each sound has its own channel (`adhan` is the default).
 ({String id, fln.AndroidNotificationSound? androidSound, String? iosSound})

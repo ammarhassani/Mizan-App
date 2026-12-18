@@ -13,6 +13,7 @@ import '../app/providers.dart' show SetupRequired;
 import '../data/repos/settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/digits.dart';
+import 'adhan_sounds.dart';
 
 /// A tapped notification button, or [open]: the notification itself.
 /// [payload] is the JSON the notification was scheduled with.
@@ -125,6 +126,9 @@ class NotificationService {
   /// The bundled copy, for the rotated wording.
   final Future<CopyPack> Function() copy;
 
+  /// The cleared adhan sounds; a saved sound outside it plays the default.
+  final List<AdhanSound> Function() adhanSounds;
+
   /// The screen a tapped notification asked for ('muhasabah'), until the
   /// app opens it.
   final ValueNotifier<String?> opens;
@@ -140,10 +144,12 @@ class NotificationService {
     required this.logActions,
     Locale Function()? deviceLocale,
     Future<CopyPack> Function()? copy,
+    List<AdhanSound> Function()? adhanSounds,
     ValueNotifier<String?>? opens,
   }) : deviceLocale =
            deviceLocale ?? (() => PlatformDispatcher.instance.locale),
        copy = copy ?? (() async => const CopyPack()),
+       adhanSounds = adhanSounds ?? (() => kAdhanSounds),
        opens = opens ?? ValueNotifier(null);
 
   Stream<NotificationAction> get actions => platform.actions;
@@ -241,7 +247,7 @@ class NotificationService {
             : jsonEncode({'ref': n.ref!.key, 'occurrenceKey': n.occurrenceKey}),
         level: n.level,
         exact: exact,
-        sound: prefs.adhanSound,
+        sound: resolveAdhanSound(prefs.adhanSound, adhanSounds()),
         actionIds: switch (n.channel) {
           NotificationChannel.critical when n.ref != null => const [
             NotificationAction.taken,

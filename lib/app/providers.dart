@@ -14,6 +14,7 @@ import '../data/db/database.dart';
 import '../data/repos/event_log.dart';
 import '../data/repos/item_repository.dart';
 import '../data/repos/settings_repository.dart';
+import '../services/adhan_sounds.dart';
 import '../services/backup_service.dart';
 import '../services/flutter_notification_platform.dart';
 import '../services/location_service.dart';
@@ -186,6 +187,7 @@ final notificationServiceProvider = Provider((ref) {
     loadDay: () => ref.read(dayContextLoaderProvider.future),
     logActions: () => ref.read(logActionsProvider.future),
     copy: () async => (await ref.read(contentProvider.future)).copy,
+    adhanSounds: () => ref.read(adhanSoundsProvider),
     opens: ref.watch(notificationOpensProvider),
   );
   ref.onDispose(s.dispose);
