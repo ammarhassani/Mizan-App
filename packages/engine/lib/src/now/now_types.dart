@@ -232,7 +232,6 @@ final class NowQueue {
   final List<NowCard> cards;
   final TodaysList todaysList;
   final AxiomBanner? banner;
-
   /// Null while a state hides prayers (Excused): [nextPrayerAt] is then a
   /// time alone, never a prayer's name (red line 10).
   final PrayerId? nextPrayer;

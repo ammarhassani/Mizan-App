@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../app/l10n_ext.dart';
 import '../../app/providers.dart';
@@ -112,7 +113,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         final scheduler = items.values.any((h) => needsAlerts(h.latest))
             ? ref.read(notificationSchedulerProvider)
             : null;
-        await s.setOnboardingDone();
+        final clock = await ref.refresh(dayClockProvider.future);
+        await s.setOnboardingDone(
+          today: clock.mizanDayOf(
+            tz.TZDateTime.from(ref.read(clockProvider).now(), clock.loc.zone),
+          ),
+        );
         // A critical dose or a reminded task added here: notifications are
         // asked for now, on Now, its first need outside onboarding.
         if (scheduler != null) unawaited(scheduler.ensurePermission());

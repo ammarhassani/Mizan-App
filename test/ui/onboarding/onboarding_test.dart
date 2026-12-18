@@ -271,6 +271,11 @@ void main() {
     expect(find.text(en.honestTitle), findsOneWidget);
     await next(tester);
     expect(await read(tester, saved.onboardingDone), isTrue);
+    // The first day (the novelty window's start) is the finishing day.
+    expect(
+      await read(tester, () => saved.firstDay(const CivilDate(1999, 1, 1))),
+      day,
+    );
     expect(find.byType(NowScreen), findsOneWidget);
     expect(find.byType(OnboardingFlow), findsNothing);
     expect(alerts.permissionRequests, 0);

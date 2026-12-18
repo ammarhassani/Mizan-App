@@ -58,6 +58,16 @@ final enrollmentsProvider = StreamProvider(
   retry: appRetry,
 );
 
+/// The first day of use (spec §6.16), read once: onboarding stores it; an
+/// install from before that stores its fallback here, one write ever.
+final firstDayProvider = FutureProvider<CivilDate>((ref) async {
+  final clock = ref.watch(clockProvider);
+  final day = await ref.read(dayClockProvider.future);
+  return ref
+      .read(settingsRepositoryProvider)
+      .firstDay(day.mizanDayOf(tz.TZDateTime.from(clock.now(), day.loc.zone)));
+}, retry: appRetry);
+
 /// What the Now screen draws from: the instant (in the location's zone), the
 /// queue, and the day it was built from.
 class NowView {
@@ -74,12 +84,7 @@ final nowViewProvider = StreamProvider<NowView>((ref) async* {
   final clock = ref.watch(clockProvider);
   final declines = ref.watch(stepUpDeclinesProvider.future);
   final loader = await ref.watch(dayContextLoaderProvider.future);
-  final settings = ref.read(settingsRepositoryProvider);
-  final first = await settings.firstDay(
-    loader.clock.mizanDayOf(
-      tz.TZDateTime.from(clock.now(), loader.clock.loc.zone),
-    ),
-  );
+  final first = await ref.watch(firstDayProvider.future);
   final noDeclines = await declines;
   NowView at(tz.TZDateTime t) {
     final now = tz.TZDateTime.from(t, loader.clock.loc.zone);
@@ -111,9 +116,7 @@ final noveltyOpenProvider = FutureProvider<bool>((ref) async {
   final view = ref.watch(nowViewProvider).value;
   if (view == null) return false;
   final declines = await ref.watch(stepUpDeclinesProvider.future);
-  final first = await ref
-      .read(settingsRepositoryProvider)
-      .firstDay(view.ctx.mizanDay);
+  final first = await ref.watch(firstDayProvider.future);
   return noveltyAllows(
     firstDay: first,
     today: view.ctx.mizanDay,
