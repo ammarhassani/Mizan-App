@@ -21,6 +21,9 @@ ValueKey<String> intakeKey(String id) => ValueKey('stats-intake-$id');
 ValueKey<String> axiomKey(String id) => ValueKey('stats-axiom-$id');
 const wellbeingAnswersKey = ValueKey('stats-wellbeing');
 
+/// The wellbeing answers listed: the latest ones.
+const wellbeingShown = 12;
+
 /// The second layer (spec §6.13): descriptive, compared only with the
 /// user's own past. Per habit its rolling consistency, the units that count
 /// as carved squares, its longest run (not in Calm mode), its path, last
@@ -57,6 +60,7 @@ class StatsScreen extends ConsumerWidget {
             _ => null, // "Not now" is no answer
           },
     ].nonNulls.toList();
+    final shown = answers.skip(math.max(0, answers.length - wellbeingShown));
     final tasks = byKind[ItemKind.task] ?? const [];
     final ts = taskStats(
       tasks,
@@ -108,14 +112,27 @@ class StatsScreen extends ConsumerWidget {
             key: wellbeingAnswersKey,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (d, a) in answers)
-                look.text(l.labelled(dateWords(l, d, context.n), a), t.body),
+              for (final (d, a) in shown)
+                look.text(
+                  l.labelled(
+                    dateWords(l, d, context.n, year: d.year != today.year),
+                    a,
+                  ),
+                  t.body,
+                ),
             ],
           ),
         ],
       ],
     );
   }
+
+  /// [u] as `unitSpan` selects it.
+  static String _unitWord(NaturalUnit u) => switch (u) {
+    NaturalUnit.day => 'day',
+    NaturalUnit.week => 'week',
+    _ => 'month',
+  };
 
   /// A block of lines under [title], keyed for the tests.
   Widget _block(BuildContext context, Key key, String title, List<Widget> c) {
@@ -144,11 +161,7 @@ class StatsScreen extends ConsumerWidget {
       for (final u in units)
         if (u.eligible) u.ok,
     ];
-    final unit = switch (naturalUnitOf(h.latest.repeat)) {
-      NaturalUnit.day => 'day',
-      NaturalUnit.week => 'week',
-      _ => 'month',
-    };
+    final unit = _unitWord(naturalUnitOf(h.latest.repeat));
     String span(int k) => l.unitSpan(unit, k, context.n(k));
     final def = pathOf(content, e, h.latest);
 
@@ -227,33 +240,20 @@ class StatsScreen extends ConsumerWidget {
 
     final start = item.startDate;
     CivilDate from(CivilDate d) => d.compareTo(start) < 0 ? start : d;
-    // Days it was due, today only once met (never judged before).
-    final days = [
-      for (final s in intakeStats(
-        h,
-        from(today.addDays(-27)),
-        today,
-        ctx.events,
-      ))
-        if (isDueOn(
-              h,
-              s.day,
-              clock: ctx.clock,
-              events: ctx.events,
-              all: ctx.items,
-              weekStart: ctx.clock.settings.weekStart,
-            ) &&
-            (s.day != today || s.met))
-          s,
-    ];
-    final met = days.where((s) => s.met).length;
+    final c = intakeConsistency(
+      h,
+      ctx.events,
+      ctx.clock,
+      today,
+      all: ctx.items,
+    );
     final unit = item.unit;
     return _block(context, intakeKey(h.id), item.name, [
-      if (days.isNotEmpty)
+      if (c.of > 0)
         look.text(
           l.consistencyLine(
-            context.n(met),
-            l.unitSpan('day', days.length, context.n(days.length)),
+            context.n(c.done),
+            l.unitSpan(_unitWord(c.unit), c.of, context.n(c.of)),
           ),
           t.secondary,
         ),

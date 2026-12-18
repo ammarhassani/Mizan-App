@@ -18,10 +18,12 @@ typedef PickedPlace = ({GeoLocation where, String? label, String? country});
 /// Where prayer times are worked out (spec §6.4): the phone's location,
 /// asked for only on that choice, or a city typed in Arabic or Latin from
 /// the bundled list. Onboarding's location page and Settings' Location
-/// both show it; [onPicked] tells each choice.
+/// both show it; [onPicked] tells each choice. [initial], a place already
+/// chosen (onboarding's Back), shows chosen.
 class LocationPicker extends ConsumerStatefulWidget {
-  const LocationPicker({super.key, required this.onPicked});
+  const LocationPicker({super.key, required this.onPicked, this.initial});
   final ValueChanged<PickedPlace> onPicked;
+  final PickedPlace? initial;
 
   @override
   ConsumerState<LocationPicker> createState() => _LocationPickerState();
@@ -33,6 +35,28 @@ class _LocationPickerState extends ConsumerState<LocationPicker> {
   var _locating = false;
   var _query = '';
   List<City> _found = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initial case final p?) {
+      if (p.label case final label?) {
+        // The city as picked, its name as shown then.
+        _city = City(
+          label,
+          p.country ?? '',
+          p.where.lat,
+          p.where.lng,
+          p.where.tzName,
+          label,
+        );
+        _found = [_city!];
+        _query = label;
+      } else {
+        _gps = Located(p.where);
+      }
+    }
+  }
 
   bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
   String _name(City c) => _arabic ? c.arabicName ?? c.name : c.name;

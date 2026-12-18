@@ -80,6 +80,55 @@ void main() {
     );
   });
 
+  group('intakeConsistency', () {
+    const today = CivilDate(2026, 12, 14); // Monday; weeks start Monday
+
+    test('a weekly intake reads in weeks: "3 of the last 4 weeks"; the '
+        'current week counts only once met', () {
+      const ref = ItemRef.item('vit');
+      final vit = one(
+        base('vit', ItemKind.intake).copyWith(
+          repeat: const TimesPerRepeat(1, RepeatPeriod.week),
+          startDate: const CivilDate(2026, 11, 2),
+        ),
+      );
+      final taken = [
+        // Weeks of 16 and 23 November and of 7 December; none the week of
+        // 30 November.
+        for (final (m, d) in [(11, 18), (11, 25), (12, 9)])
+          ev('$m-$d', ref, EventKind.done, t(d, 9, m)),
+      ];
+      ({int done, int of, NaturalUnit unit}) c(List<LogEvent> e) =>
+          intakeConsistency(
+            vit,
+            EffectiveEvents(e),
+            clock,
+            today,
+            all: {'vit': vit},
+          );
+      expect(c(taken), (done: 3, of: 4, unit: NaturalUnit.week));
+      expect(c([...taken, ev('now', ref, EventKind.done, t(14, 9))]), (
+        done: 4,
+        of: 5,
+        unit: NaturalUnit.week,
+      ));
+    });
+
+    test('a daily intake reads in days since it began; today only once '
+        'met', () {
+      const ref = ItemRef.item('water');
+      final water = one(base('water', ItemKind.intake).copyWith(target: 3));
+      final e = EffectiveEvents([
+        ev('a', ref, EventKind.amountAdded, t(13, 9), amount: 3),
+        ev('b', ref, EventKind.amountAdded, t(14, 9), amount: 1.5),
+      ]);
+      expect(
+        intakeConsistency(water, e, clock, today, all: {'water': water}),
+        (done: 1, of: 13, unit: NaturalUnit.day),
+      );
+    });
+  });
+
   test('axiom time for a week with one axiomOff day', () {
     final work = one(
       base(

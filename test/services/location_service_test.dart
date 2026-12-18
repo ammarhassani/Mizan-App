@@ -21,9 +21,10 @@ class _Source implements GeoPositionSource {
   GeoPermission permission;
   GeoPoint? point;
   bool throws = false;
-  Future<void>? gate; // a slow GPS fix: reads wait for it
+  Future<void>? gate; // a slow read: the last known place waits for it
   int requests = 0;
-  int reads = 0;
+  int reads = 0; // last known place
+  int fixes = 0; // fresh fixes: on Android these may raise a settings dialog
   int settingsOpened = 0;
   _Source(this.permission, [this.point]);
   @override
@@ -42,11 +43,18 @@ class _Source implements GeoPositionSource {
 
   @override
   Future<GeoPoint> getCurrentPosition() async {
+    fixes++;
+    if (throws) throw Exception('timeout');
+    return point!;
+  }
+
+  @override
+  Future<GeoPoint?> getLastKnownPosition() async {
     reads++;
     await Future<void>.delayed(Duration.zero);
     await gate;
-    if (throws) throw Exception('timeout');
-    return point!;
+    if (throws) throw Exception('no fix');
+    return point;
   }
 }
 
@@ -239,6 +247,22 @@ void main() {
       expect((await settings.location())!.lat, 21.4);
       await service.refreshOnResume(settings);
       expect(s.reads, 2);
+    });
+
+    test('never prompts: no fresh fix, whose settings check raises the '
+        '"Location Accuracy" dialog, only the last known place; with none, '
+        'the saved place is kept (R11)', () async {
+      await settings.saveLocation(home);
+      final s = _Source(GeoPermission.granted, const GeoPoint(21.4, 39.8));
+      await svc(s).refreshOnResume(settings);
+      expect((s.fixes, s.requests, s.reads), (0, 0, 1));
+      expect((await settings.location())!.lat, 21.4);
+
+      await settings.saveLocation(home);
+      final none = _Source(GeoPermission.granted);
+      await svc(none).refreshOnResume(settings);
+      expect((none.fixes, none.requests), (0, 0));
+      expect(await settings.location(), home);
     });
 
     test('never requests permission', () async {

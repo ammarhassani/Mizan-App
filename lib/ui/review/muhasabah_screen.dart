@@ -6,7 +6,7 @@ import '../../app/l10n_ext.dart';
 import '../../app/providers.dart';
 import '../../app/ui_providers.dart';
 import '../../design/look.dart';
-import '../now/cards/card_input.dart' show cardTitle;
+import '../now/cards/card_input.dart' show refTitle;
 import '../wall.dart';
 
 const blessingsKey = ValueKey('muhasabah-blessings');
@@ -29,7 +29,8 @@ class MuhasabahScreen extends ConsumerWidget {
     final ctx = view.ctx, today = ctx.mizanDay;
     final look = Look.of(context), t = look.t, l = context.l10n;
     final review = dayReview(ctx, view.now);
-    String name(NowCard c) => cardTitle(context, c, ctx, content.seasons);
+    String name(ItemRef r, {bool jumuah = false}) =>
+        refTitle(context, r, ctx, content.seasons, jumuah: jumuah);
     // A dose is never something to return to: no dose advice (red line 4).
     final open = [
       for (final c in review.open)
@@ -74,15 +75,11 @@ class MuhasabahScreen extends ConsumerWidget {
         line(l.muhasabahQuoteBy, quiet: true),
         if (review.done.isNotEmpty)
           section(blessingsKey, l.muhasabahBlessings, [
-            // cardTitle reads only the ref.
-            for (final r in review.done)
-              line(
-                name(NowCard(level: Ladder.prayer, ref: r, occurrenceKey: '')),
-              ),
+            for (final r in review.done) line(name(r)),
           ]),
         if (open.isNotEmpty)
           section(returnKey, l.muhasabahReturn, [
-            for (final c in open) line(name(c)),
+            for (final c in open) line(name(c.ref, jumuah: c.isJumuah)),
           ]),
         if (prayers.isNotEmpty)
           section(prayersKey, l.muhasabahPrayers, [
@@ -101,7 +98,7 @@ class MuhasabahScreen extends ConsumerWidget {
           ]),
         if (step != null)
           section(nextStepKey, l.muhasabahNextStep, [
-            line(name(step)),
+            line(name(step.ref)),
             ?_when(context, ctx, step),
           ]),
       ],

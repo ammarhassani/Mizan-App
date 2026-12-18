@@ -45,17 +45,19 @@ List<Widget> section(Look look, String title, Widget control) => [
 ];
 
 /// [write] to the settings, then the notifications re-planned at once: their
-/// wording, times and language follow.
-Future<void> saveAndReplan(
+/// wording, times and language follow. False when the write failed.
+Future<bool> saveAndReplan(
   WidgetRef ref,
   Future<void> Function(SettingsRepository) write,
 ) async {
   try {
     await write(ref.read(settingsRepositoryProvider));
   } catch (e) {
-    return debugPrint('Mizan: saving a setting failed: $e');
+    debugPrint('Mizan: saving a setting failed: $e');
+    return false;
   }
   unawaited(ref.read(notificationSchedulerProvider).runNow());
+  return true;
 }
 
 /// The prayer settings as saved (the fallback if unreadable), changed by [f].

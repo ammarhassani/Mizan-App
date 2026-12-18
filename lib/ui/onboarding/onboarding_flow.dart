@@ -56,16 +56,17 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   var _page = _Page.language;
   var _busy = false, _failed = false;
 
-  // The place: the phone's or a city, saved on Next.
-  (GeoLocation, String?)? _where;
-  String? _country; // the place's, for the suggested method
+  // The place: the phone's or a city, saved on Next; its country suggests
+  // the method.
+  PickedPlace? _where;
   var _needPlace = false;
 
   CalcMethod? _method;
   Set<PrayerId> _kept = const {};
 
-  CalcMethod get _suggested =>
-      ref.read(locationServiceProvider).suggestedMethodFor(_country ?? '');
+  CalcMethod get _suggested => ref
+      .read(locationServiceProvider)
+      .suggestedMethodFor(_where?.country ?? '');
 
   void _go(_Page p) => setState(() {
     _page = p;
@@ -98,8 +99,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       case _Page.language:
         await s.saveLanguageCode(Localizations.localeOf(context).languageCode);
       case _Page.location:
-        final (geo, label) = _where!;
-        await s.saveLocation(geo, cityLabel: label);
+        final p = _where!;
+        await s.saveLocation(p.where, cityLabel: p.label);
       case _Page.method:
         final m = _method ?? _suggested;
         await s.savePrayerSettings(
@@ -127,8 +128,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   }
 
   void _picked(PickedPlace p) => setState(() {
-    _where = (p.where, p.label);
-    _country = p.country;
+    _where = p;
     _method = null;
     _needPlace = false;
   });
@@ -165,7 +165,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       _Page.location => (
         l.onboardingLocationTitle,
         [
-          LocationPicker(onPicked: _picked),
+          LocationPicker(onPicked: _picked, initial: _where),
           if (_needPlace) ...[look.gap(3), look.text(l.chooseLocation, t.body)],
         ],
         l.next,

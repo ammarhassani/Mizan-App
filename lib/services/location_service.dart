@@ -63,8 +63,14 @@ abstract class GeoPositionSource {
   Future<GeoPermission> checkPermission();
   Future<GeoPermission> requestPermission();
 
-  /// Low accuracy, 10 s timeout; throws on failure.
+  /// Low accuracy, 10 s timeout; throws on failure. A fresh fix: on Android
+  /// it checks the location settings first, and may show Google Play
+  /// services' "Location Accuracy" dialog. Only on the user's own ask.
   Future<GeoPoint> getCurrentPosition();
+
+  /// The phone's last known place, or null: no settings check, never a
+  /// dialog.
+  Future<GeoPoint?> getLastKnownPosition();
 
   Future<bool> openAppSettings();
 }
@@ -94,6 +100,12 @@ class GeolocatorSource implements GeoPositionSource {
       ),
     );
     return GeoPoint(p.latitude, p.longitude);
+  }
+
+  @override
+  Future<GeoPoint?> getLastKnownPosition() async {
+    final p = await Geolocator.getLastKnownPosition();
+    return p == null ? null : GeoPoint(p.latitude, p.longitude);
   }
 
   @override
@@ -167,7 +179,9 @@ class LocationService {
   }
 
   /// A location saved from the device follows it; a chosen city never moves.
-  /// Never requests permission.
+  /// It never prompts: no permission request and no fresh fix (whose
+  /// settings check can show a dialog), only the phone's last known place;
+  /// with none, the saved place stays (R11).
   Future<void> refreshOnResume(SettingsRepository settings) =>
       _refreshing ??= _refresh(settings).whenComplete(() => _refreshing = null);
 
@@ -178,12 +192,14 @@ class LocationService {
       final saved = await settings.location();
       if (saved == null || await settings.cityLabel() != null) return;
       if (await _source.checkPermission() != GeoPermission.granted) return;
-      final now = await _read();
+      final pos = await _source.getLastKnownPosition();
+      if (pos == null) return;
+      final now = GeoLocation(pos.lat, pos.lng, await _zone());
       if (now.tzName == saved.tzName &&
           _km(saved.lat, saved.lng, now.lat, now.lng) <= 1) {
         return;
       }
-      // The GPS read takes seconds: a city chosen meanwhile wins.
+      // The read can take a while: a city chosen meanwhile wins.
       if (await settings.location() != saved ||
           await settings.cityLabel() != null) {
         return;

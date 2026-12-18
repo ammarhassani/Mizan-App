@@ -90,7 +90,7 @@ List<Occurrence> expandOccurrences(
   tz.TZDateTime? firstDone(String itemId) {
     final e = events
         .forRef(ItemRef.item(itemId))
-        .where((e) => e.kind == EventKind.done && e.mizanDay == mizanDay)
+        .where((e) => anchorDone(e) && e.mizanDay == mizanDay)
         .firstOrNull;
     return e == null
         ? null

@@ -296,37 +296,16 @@ bool isUntimedTask(ItemHistory? h, CivilDate day) => switch (h?.at(day)) {
 };
 
 /// Whether untimed task [h] is done for now: a once task by any `done`; a
-/// recurring one by a `done` on or after the last day it came due, so it
-/// comes back on its next (M2).
-// ponytail: looks back a year at most for the last due day; a rarer
-// repeat counts every done since its start.
-bool taskDone(DayContext ctx, ItemHistory h) {
-  final today = ctx.mizanDay, item = h.at(today);
-  var since = item?.startDate ?? today;
-  if (item != null && item.repeat is! OnceRepeat) {
-    for (var d = today, i = 0; i < 366; d = d.addDays(-1), i++) {
-      if (d.compareTo(item.startDate) < 0) break;
-      if (isDueOn(
-        h,
-        d,
-        clock: ctx.clock,
-        events: ctx.events,
-        all: ctx.items,
-        weekStart: ctx.clock.settings.weekStart,
-      )) {
-        since = d;
-        break;
-      }
-    }
-  }
-  return ctx.events
-      .forRef(ItemRef.item(h.id))
-      .any(
-        (e) =>
-            e.kind == EventKind.done &&
-            (item?.repeat is OnceRepeat || e.mizanDay.compareTo(since) >= 0),
-      );
-}
+/// recurring one by a `done` since the last day it came due, so it comes
+/// back on its next (M2; the engine's [taskDones]).
+bool taskDone(DayContext ctx, ItemHistory h) => taskDones(
+  h,
+  ctx.mizanDay,
+  clock: ctx.clock,
+  events: ctx.events,
+  all: ctx.items,
+  weekStart: ctx.clock.settings.weekStart,
+).isNotEmpty;
 
 /// The ids of the tasks picked for today: picks less unpicks, untimed live
 /// tasks only. The engine honours the first [kTaskPicksPerDay].

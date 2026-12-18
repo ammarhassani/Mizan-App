@@ -321,11 +321,14 @@ NowQueue buildNowQueue(
         deadline.compareTo(day) <= 0 &&
         !picks.contains(id) &&
         untimedTask(id) &&
-        !events
-            .forRef(ItemRef.item(id))
-            .any(
-              (e) => e.kind == EventKind.done && e.mizanDay.compareTo(day) < 0,
-            );
+        !taskDones(
+          ctx.items[id]!,
+          day,
+          clock: clock,
+          events: events,
+          all: ctx.items,
+          weekStart: weekStart,
+        ).any((e) => e.mizanDay.compareTo(day) < 0);
   }).toList()..sort();
   final tasks = [
     for (final id in [...picks, ...due])

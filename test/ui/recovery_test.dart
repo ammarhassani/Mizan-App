@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/providers.dart';
 import 'package:mizan/data/db/database.dart';
+import 'package:mizan/l10n/app_localizations.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/onboarding/onboarding_flow.dart';
 import 'package:mizan/ui/settings/data_screen.dart' show filePortsProvider;
@@ -109,6 +110,45 @@ void main() {
         containsAll(['events', 'item_revisions', 'settings_kv']),
       );
       expect((json['events'] as List).single, containsPair('kind', 'bogus'));
+    } finally {
+      await close(tester, services!.container);
+      services.dispose();
+    }
+  });
+
+  testWidgets('the recovery screen follows the saved language while the '
+      'settings can still be read', (tester) async {
+    await tester.runAsync(() async {
+      final db = MizanDatabase(NativeDatabase(file));
+      await db.customStatement(
+        "INSERT INTO settings_kv (key, json) VALUES ('languageCode', '\"ar\"')",
+      );
+      await db.customStatement(
+        "INSERT INTO events (id, occurred_at_utc, mizan_day, hijri, tz_name, "
+        "ref_key, kind, payload) VALUES ('bad', 1, '2026-12-14', "
+        "'1448-06-03', 'UTC', 'item:h1', 'bogus', '{}')",
+      );
+      await db.close();
+    });
+    final shown = <Widget>[];
+    final services = await tester.runAsync(
+      () => launch(
+        shown.add,
+        database: file,
+        exports: exports,
+        overrides: fakes(),
+      ),
+    );
+    try {
+      await tester.pumpWidget(shown.single);
+      await tester.pumpAndSettle();
+      expect(find.byType(RecoveryScreen), findsOneWidget);
+      final ar = lookupAppLocalizations(const Locale('ar'));
+      expect(find.text(ar.recoveryTitle), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.byType(RecoveryScreen))),
+        TextDirection.rtl,
+      );
     } finally {
       await close(tester, services!.container);
       services.dispose();

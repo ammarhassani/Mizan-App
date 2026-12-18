@@ -103,10 +103,55 @@ bool _due(
   return byRule && item.timings.any(present);
 }
 
+/// The effective `done`s that close untimed task [h]'s occurrence open on
+/// [day]: a one-off's, any; a recurring one's, those since its latest due
+/// day on or before [day] (a year back at most), so a Done closes only that
+/// occurrence and the task comes back on its next due day.
+Iterable<LogEvent> taskDones(
+  ItemHistory h,
+  CivilDate day, {
+  required DayClock clock,
+  required EffectiveEvents events,
+  required Map<String, ItemHistory> all,
+  required int weekStart,
+}) {
+  final item = h.at(day);
+  final dones = events
+      .forRef(ItemRef.item(h.id))
+      .where((e) => e.kind == EventKind.done);
+  if (item == null || item.repeat is OnceRepeat) return dones;
+  var since = item.startDate;
+  // ponytail: looks back a year at most for the last due day; a rarer
+  // repeat counts every done since its start.
+  for (
+    var d = day, i = 0;
+    i < 366 && d.compareTo(item.startDate) >= 0;
+    d = d.addDays(-1), i++
+  ) {
+    if (isDueOn(
+      h,
+      d,
+      clock: clock,
+      events: events,
+      all: all,
+      weekStart: weekStart,
+    )) {
+      since = d;
+      break;
+    }
+  }
+  return dones.where((e) => e.mizanDay.compareTo(since) >= 0);
+}
+
+/// Whether [e] completes its item for an [ItemDoneAnchor]: a `done`, or a
+/// dose's `taken` (R9).
+bool anchorDone(LogEvent e) =>
+    e.kind == EventKind.done || e.kind == EventKind.taken;
+
 /// Whether timing [t] of [item] ([h] on [d]) happens on [d]. It is
 /// structurally absent when its anchor can't happen today: an axiom that
 /// isn't due or is off (an axiom's own axiom anchors never resolve), an item
-/// with no effective `done` today (R75), or a window whose ends cross today
+/// not done today ([anchorDone], R75), or a window whose ends cross today
 /// (far north, [TimeResolver.crossed]); or a fast guard holds it ([_held]).
 /// With [history] false only the date guards apply: the credit rule reads
 /// this, and the other guards read the credit rule.
@@ -136,7 +181,7 @@ bool _present(
     ItemDoneAnchor(:final itemId) =>
       events
           .forRef(ItemRef.item(itemId))
-          .any((e) => e.kind == EventKind.done && e.mizanDay == d),
+          .any((e) => anchorDone(e) && e.mizanDay == d),
     _ => true,
   };
   bool resolves(TimeRef? t) => t is! AnchorOffsetRef || happens(t.anchor);

@@ -698,6 +698,12 @@ abstract class AppLocalizations {
   /// **'{weekday} {day} {month}'**
   String dayDate(String weekday, String day, String month);
 
+  /// A day's date in another year than this one: weekday, day of the month, month, year (numbers as written).
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month} {year}'**
+  String dayDateYear(String weekday, String day, String month, String year);
+
   /// A weekday's name, by its three-letter code (sun is other).
   ///
   /// In en, this message translates to:
@@ -2059,6 +2065,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a city or use your location.'**
   String get chooseLocation;
+
+  /// Location screen, at the top: the label before the place saved now (a city, or phonePlace).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved place'**
+  String get savedPlace;
+
+  /// Location screen: the saved place follows the phone, not a city.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s location'**
+  String get phonePlace;
+
+  /// Location screen: one quiet link when the chosen place's suggested calculation method differs from the one in use. A tap switches to it; it never switches by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {method}, suggested for this place'**
+  String useSuggestedMethod(String method);
 
   /// Onboarding, page 3: the calculation method.
   ///

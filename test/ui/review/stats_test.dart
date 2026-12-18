@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/app/habit_stats.dart';
 import 'package:mizan/design/clay/carved_squares.dart';
@@ -162,6 +163,34 @@ void main() {
     expect(inSection(dose, find.text('Sunday 20:02: Taken')), findsOneWidget);
     expect(inSection(dose, find.text('Monday 08:01: Skipped')), findsOneWidget);
     expect(inSection(dose, find.textContaining('of the last')), findsNothing);
+  });
+
+  testAxiom('a weekly intake reads in weeks: "3 of the last 4 weeks"', (
+    tester,
+  ) async {
+    final vit = makeItem(
+      'vit',
+      'Vitamin D3',
+      ItemKind.intake,
+      anytimeDay,
+      repeat: const TimesPerRepeat(1, RepeatPeriod.week),
+    ).copyWith(startDate: const CivilDate(2026, 11, 2));
+    await pump(
+      tester,
+      at(22, 0),
+      items: [...fixture(), vit],
+      events: [
+        ...seed(),
+        // None the week of 30 November; this week not yet.
+        for (final (mo, d) in [(11, 18), (11, 25), (12, 9)])
+          ev(at(9, 0, mo: mo, d: d), item('vit'), EventKind.done),
+      ],
+    );
+    await openStats(tester);
+    expect(
+      inSection(intakeKey('vit'), find.text('3 of the last 4 weeks')),
+      findsOneWidget,
+    );
   });
 
   testAxiom('commitments: hours this week and last, days changed; tasks done, '
@@ -351,6 +380,34 @@ void main() {
       inSection(wellbeingAnswersKey, find.textContaining('30 November')),
       findsNothing,
     );
+  });
+
+  testAxiom('wellbeing: the last 12 answers; the year shown when it is not '
+      'this one', (tester) async {
+    LogEvent answer(int y, int mo, int d) => ev(
+      at(12, 0, y: y, mo: mo, d: d),
+      const ItemRef.none(),
+      EventKind.wellbeingCheck,
+      payload: {'answer': 'helps'},
+    );
+    await pump(
+      tester,
+      at(22, 0),
+      events: [
+        ...seed(),
+        answer(2025, 11, 2),
+        answer(2025, 11, 9),
+        answer(2025, 12, 7),
+        for (var mo = 1; mo <= 11; mo++) answer(2026, mo, 2),
+      ],
+    );
+    await openStats(tester);
+    Finder lines(Finder f) => inSection(wellbeingAnswersKey, f);
+    expect(lines(find.byType(Text)), findsNWidgets(12));
+    expect(lines(find.textContaining('November 2025')), findsNothing);
+    expect(lines(find.textContaining('7 December 2025:')), findsOneWidget);
+    expect(lines(find.textContaining('2 January:')), findsOneWidget);
+    expect(lines(find.textContaining('2026')), findsNothing);
   });
 
   testAxiom('no composite score, no percentage, no shame word', (tester) async {

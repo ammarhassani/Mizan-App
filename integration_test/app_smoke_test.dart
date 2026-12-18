@@ -102,7 +102,19 @@ void main() {
       if (found(next)) await press(tester, next);
     }
 
-    // 2. A critical intake at the next minute, Riyadh time.
+    // 2. A critical intake at the next minute, Riyadh time. Within 2
+    // minutes of midnight that minute could fall on the next day: wait
+    // until midnight has passed.
+    final riyadh = tz.getLocation('Asia/Riyadh');
+    final t0 = tz.TZDateTime.now(riyadh);
+    final midnight = tz.TZDateTime(riyadh, t0.year, t0.month, t0.day + 1);
+    if (midnight.difference(t0) <= const Duration(minutes: 2)) {
+      await pumpUntil(
+        tester,
+        () => tz.TZDateTime.now(riyadh).isAfter(midnight),
+        timeout: const Duration(minutes: 3),
+      );
+    }
     await press(tester, find.byKey(addKey));
     await press(tester, find.byKey(kindKey(ItemKind.intake)));
     await press(tester, find.byKey(editorNextKey));
@@ -116,9 +128,7 @@ void main() {
     await press(tester, find.byKey(editorNextKey));
     await press(tester, find.byKey(hasTimeKey(true)));
     await press(tester, find.byKey(editorNextKey));
-    final at = tz.TZDateTime.now(
-      tz.getLocation('Asia/Riyadh'),
-    ).add(const Duration(minutes: 1));
+    final at = tz.TZDateTime.now(riyadh).add(const Duration(minutes: 1));
     final clock = find.byKey(const ValueKey('0-at-clock'));
     await waitFor(tester, clock);
     tester.widget<ClockWheels>(clock).onChanged(at.hour, at.minute);

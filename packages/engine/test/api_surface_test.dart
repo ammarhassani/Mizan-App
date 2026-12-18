@@ -51,6 +51,11 @@ void main() {
       // Plan 04, Task 15.
       hijriMonthRecap,
       consistencyUnits,
+      // Plan 06, Task 11.
+      intakeConsistency,
+      taskDones,
+      anchorDone,
+      unitOf,
     ];
     expect(refs, everyElement(isNotNull));
   });

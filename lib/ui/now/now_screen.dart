@@ -535,7 +535,9 @@ class _NowScreenState extends ConsumerState<NowScreen>
       };
     } else {
       final c = next.card!;
-      final what = next.title ?? cardTitle(context, c, ctx, content.seasons);
+      final what =
+          next.title ??
+          refTitle(context, c.ref, ctx, content.seasons, jumuah: c.isJumuah);
       final at = c.dueAt ?? c.start;
       then = at != null && at.isAfter(now)
           ? l.thenAt(what, context.hm(at))

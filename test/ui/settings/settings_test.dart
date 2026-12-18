@@ -46,6 +46,15 @@ class Replans extends NotificationScheduler {
 
 late FakePlatform alerts;
 
+/// Settings whose location write fails.
+class _NoLocationSave extends SettingsRepository {
+  _NoLocationSave(super.db);
+
+  @override
+  Future<void> saveLocation(GeoLocation l, {String? cityLabel}) async =>
+      throw StateError('disk full');
+}
+
 /// The app at noon in Riyadh, notifications on a fake platform: [granted]
 /// or not, exact alarms [exact] or not.
 Future<void> pumpSettings(
@@ -517,6 +526,86 @@ void main() {
       await press(tester, find.byKey(locationSaveKey));
       expect(await tester.runAsync(s.cityLabel), isNull);
       expect((await tester.runAsync(s.location))!.lat, riyadh.lat);
+    });
+
+    group('Location', () {
+      Future<void> openLocation(
+        WidgetTester tester, {
+        List<Override> extra = const [],
+      }) async {
+        final places = LocationService(
+          FakeGeo(GeoPermission.granted),
+          () async => riyadh.tzName,
+          rootBundle,
+        );
+        await tester.runAsync(() => places.search('warm')); // read once
+        await pumpSettings(
+          tester,
+          extra: [locationServiceProvider.overrideWithValue(places), ...extra],
+        );
+        await open(tester, const SettingsScreen());
+        await press(tester, find.byKey(locationRowKey));
+      }
+
+      Future<void> pick(WidgetTester tester, String query, String label) async {
+        await show(tester, find.byKey(citySearchKey));
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(citySearchKey),
+            matching: find.byType(EditableText),
+          ),
+          query,
+        );
+        await settle(tester);
+        await press(tester, find.text(label).first);
+      }
+
+      testAxiom('the saved place shows at the top', (tester) async {
+        await openLocation(tester);
+        expect(
+          find.text("Saved place: This phone's location"),
+          findsOneWidget,
+        );
+        await pick(tester, 'Jeddah', 'Jeddah, SA');
+        await press(tester, find.byKey(locationSaveKey));
+        await press(tester, find.byKey(locationRowKey));
+        expect(find.text('Saved place: Jeddah'), findsOneWidget);
+      });
+
+      testAxiom('a failed save keeps the screen open with one plain line', (
+        tester,
+      ) async {
+        await openLocation(
+          tester,
+          extra: [
+            settingsRepositoryProvider.overrideWith(
+              (ref) => _NoLocationSave(ref.watch(databaseProvider)),
+            ),
+          ],
+        );
+        await pick(tester, 'Jeddah', 'Jeddah, SA');
+        await press(tester, find.byKey(locationSaveKey));
+        expect(find.byType(LocationScreen), findsOneWidget);
+        expect(find.text("This can't be saved yet"), findsOneWidget);
+        expect((await tester.runAsync(repo.location))!.tzName, riyadh.tzName);
+      });
+
+      testAxiom("a place whose suggested method differs: one quiet line "
+          "offers it, one tap switches; never by itself", (tester) async {
+        const offer =
+            'Use Egyptian General Authority of Survey, suggested for this '
+            'place';
+        await openLocation(tester);
+        // Jeddah suggests Umm al-Qura, the method in use: nothing offered.
+        await pick(tester, 'Jeddah', 'Jeddah, SA');
+        expect(find.textContaining('suggested for this place'), findsNothing);
+        await pick(tester, 'Cairo', 'Cairo, EG');
+        expect(find.text(offer), findsOneWidget);
+        expect((await savedPrayer(tester)).method, CalcMethod.ummAlQura);
+        await change(tester, suggestMethodKey);
+        expect((await savedPrayer(tester)).method, CalcMethod.egyptian);
+        expect(find.text(offer), findsNothing);
+      });
     });
 
     testAxiom('Settings opens prayer settings and notifications', (

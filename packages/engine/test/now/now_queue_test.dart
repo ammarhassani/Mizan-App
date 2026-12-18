@@ -514,6 +514,50 @@ void main() {
     expect(tasks([pick('passport'), leaseDone]), ['passport']);
   });
 
+  test('a recurring untimed task with a deadline: a Done closes only that '
+      'occurrence; it joins again on its next due day', () {
+    final rent = item(
+      'rent',
+      ItemKind.task,
+      const [AnytimeTiming(AnytimePeriod.day)],
+      repeat: const WeekdaysRepeat({DateTime.monday}),
+    ).copyWith(deadline: from);
+    List<String> tasks(tz.TZDateTime at, List<LogEvent> events) => [
+      for (final e in queue(
+        at,
+        items: [rent],
+        events: events,
+      ).todaysList.tasks)
+        e.ref.id,
+    ];
+    LogEvent done(int day) =>
+        ev(t(day, 9), const ItemRef.item('rent'), EventKind.done);
+    // Done last Monday: open again this Monday.
+    expect(tasks(t(14, 10), [done(7)]), ['rent']);
+    // Closed until then.
+    expect(tasks(t(9, 10), [done(7)]), isEmpty);
+    // Done this Monday: closed on Tuesday.
+    expect(tasks(t(15, 10), [done(7), done(14)]), isEmpty);
+  });
+
+  test('a break is named only with its end: "On a break until" always has '
+      'a time while Excused (R15)', () {
+    final excused = ev(
+      t(14, 6),
+      const ItemRef.none(),
+      EventKind.stateStarted,
+      payload: {'type': 'excused'},
+    );
+    var breaks = 0;
+    for (var m = 7 * 60; m < 16 * 60; m += 5) {
+      final b = queue(t(14, m ~/ 60, m % 60), events: [excused]).banner;
+      expect(b, isNotNull, reason: '$m');
+      expect(b!.breakUntil == null, b.pausedFor == null, reason: '$m: $b');
+      if (b.pausedFor != null) breaks++;
+    }
+    expect(breaks, greaterThan(0));
+  });
+
   test('snoozed metformin hides for 15 minutes, then returns', () {
     final snooze = ev(
       t(14, 8, 5),

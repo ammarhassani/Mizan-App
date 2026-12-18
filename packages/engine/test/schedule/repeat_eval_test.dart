@@ -331,6 +331,18 @@ void main() {
     expect(due(shake, d.addDays(1), others: [gym], events: [done]), isFalse);
   });
 
+  test('after an intake: its dose taken counts as done (R9)', () {
+    final dose = h('dose', const DailyRepeat(), kind: ItemKind.intake);
+    final walk = h(
+      'walk',
+      const DailyRepeat(),
+      timings: const [AfterEventTiming(ItemDoneAnchor('dose'))],
+    );
+    expect(due(walk, d, others: [dose]), isFalse);
+    final taken = ev('t', 'dose', d, EventKind.taken);
+    expect(due(walk, d, others: [dose], events: [taken]), isTrue);
+  });
+
   test('item edited mid-history keeps past days on the old rule', () {
     final daily = h('e', const DailyRepeat()).latest;
     final x = ItemHistory('e', [

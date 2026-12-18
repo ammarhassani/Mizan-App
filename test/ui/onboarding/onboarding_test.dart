@@ -38,6 +38,9 @@ class FakeGeo implements GeoPositionSource {
   Future<GeoPoint> getCurrentPosition() async =>
       GeoPoint(riyadh.lat, riyadh.lng);
   @override
+  Future<GeoPoint?> getLastKnownPosition() async =>
+      GeoPoint(riyadh.lat, riyadh.lng);
+  @override
   Future<bool> openAppSettings() async {
     settingsOpened++;
     return true;
@@ -210,6 +213,26 @@ void main() {
       CalcMethod.muslimWorldLeague,
     );
     expect(find.text(en.keptPrayersTitle), findsOneWidget);
+  });
+
+  testNow('Back to the place page keeps the place chosen in the picker: the '
+      "city, or the phone's location", (tester) async {
+    await pumpFlow(tester, lang: 'en', permission: GeoPermission.denied);
+    await throughLocation(tester);
+    expect(find.text(en.onboardingMethodTitle), findsOneWidget);
+    await press(tester, find.bySemanticsLabel(en.back));
+    expect(find.text(en.onboardingLocationTitle), findsOneWidget);
+    expect(sunk(tester, 'Riyadh, SA'), isTrue);
+    await next(tester);
+    expect(find.text(en.onboardingMethodTitle), findsOneWidget);
+
+    await pumpFlow(tester, lang: 'en');
+    await next(tester);
+    await press(tester, find.byKey(useLocationKey));
+    await next(tester);
+    await press(tester, find.bySemanticsLabel(en.back));
+    expect(find.text(en.locationFound), findsOneWidget);
+    expect(sunk(tester, en.useMyLocation), isTrue);
   });
 
   testNow('kept prayers are saved, and only those are offered as habit '

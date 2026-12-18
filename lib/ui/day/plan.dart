@@ -87,9 +87,19 @@ const _months = [
 String weekdayWord(AppLocalizations l, CivilDate d) =>
     l.weekday(_weekdays[d.weekday - 1]);
 
-/// "Monday 14 December", [n] writing the day's number.
-String dateWords(AppLocalizations l, CivilDate d, String Function(Object) n) =>
-    l.dayDate(weekdayWord(l, d), n(d.day), l.monthName(_months[d.month - 1]));
+/// "Monday 14 December", [n] writing the numbers; with [year], "Monday 14
+/// December 2025".
+String dateWords(
+  AppLocalizations l,
+  CivilDate d,
+  String Function(Object) n, {
+  bool year = false,
+}) {
+  final (w, m) = (weekdayWord(l, d), l.monthName(_months[d.month - 1]));
+  return year
+      ? l.dayDateYear(w, n(d.day), m, n(d.year))
+      : l.dayDate(w, n(d.day), m);
+}
 
 /// [t] moved by [by]: every time in it, a clock time round the clock, an
 /// anchor's offset along with it. The anchors stay: "after Asr" stays after

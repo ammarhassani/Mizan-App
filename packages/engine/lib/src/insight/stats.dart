@@ -9,6 +9,7 @@ import '../grace/state_periods.dart';
 import '../model/anchor.dart';
 import '../model/event.dart';
 import '../model/item.dart';
+import '../model/repeat.dart';
 import '../model/timing.dart';
 import '../schedule/axioms.dart';
 import '../schedule/repeat_eval.dart';
@@ -73,6 +74,48 @@ List<IntakeDayStat> intakeStats(
         );
       }(),
   ];
+}
+
+/// Intake [h]'s consistency in its natural unit ([naturalUnitOf]: a week
+/// for "n a week", a month for "n a month" or a monthly one, else a day),
+/// over the units that reach into the last 28 days: of those with a due
+/// day, how many met their need (one day's target, or n days for "n a
+/// week"). The current unit counts only once met: never judged before.
+({int done, int of, NaturalUnit unit}) intakeConsistency(
+  ItemHistory h,
+  EffectiveEvents events,
+  DayClock clock,
+  CivilDate today, {
+  required Map<String, ItemHistory> all,
+}) {
+  final weekStart = clock.settings.weekStart;
+  final (unit, current) = unitOf(h, today, weekStart, clock);
+  final from = unitOf(h, today.addDays(-27), weekStart, clock).$2;
+  final units = groupBy(
+    intakeStats(h, from, today, events).where(
+      (s) => isDueOn(
+        h,
+        s.day,
+        clock: clock,
+        events: events,
+        all: all,
+        weekStart: weekStart,
+      ),
+    ),
+    (IntakeDayStat s) => unitOf(h, s.day, weekStart, clock).$2,
+  );
+  var done = 0, of = 0;
+  units.forEach((first, days) {
+    final need = switch (h.at(days.last.day)!.repeat) {
+      TimesPerRepeat(:final count) => count,
+      _ => 1,
+    };
+    final ok = days.where((s) => s.met).length >= need;
+    if (first == current && !ok) return;
+    of++;
+    if (ok) done++;
+  });
+  return (done: done, of: of, unit: unit);
 }
 
 /// Total axiom segment time over [from]..[to] (prayer breaks excluded).

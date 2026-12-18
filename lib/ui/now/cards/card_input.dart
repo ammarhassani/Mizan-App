@@ -95,22 +95,24 @@ class CardInput {
   }
 }
 
-/// What [c] is called, on its card and in the Then line.
-String cardTitle(
+/// What [ref] is called: on its card and in the Then line (a Friday
+/// Dhuhr card is [jumuah]), and in the muhasabah.
+String refTitle(
   BuildContext context,
-  NowCard c,
+  ItemRef ref,
   DayContext ctx,
-  SeasonPack seasons,
-) => switch (c.ref.type) {
+  SeasonPack seasons, {
+  bool jumuah = false,
+}) => switch (ref.type) {
   RefType.prayer => context.prayerName(
-    PrayerId.values.byName(c.ref.id),
-    jumuah: c.isJumuah,
+    PrayerId.values.byName(ref.id),
+    jumuah: jumuah,
   ),
-  RefType.season => switch (seasons.cards.where((d) => d.id == c.ref.id)) {
+  RefType.season => switch (seasons.cards.where((d) => d.id == ref.id)) {
     final defs when defs.isNotEmpty => context.pick(defs.first.title),
     _ => context.l10n.freshStart, // the engine's own card
   },
-  _ => ctx.items[c.ref.id]!.latest.name,
+  _ => ctx.items[ref.id]!.latest.name,
 };
 
 /// Where every item but prayer is written: its body and right under it the

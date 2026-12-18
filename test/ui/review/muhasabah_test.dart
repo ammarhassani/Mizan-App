@@ -1,5 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/l10n_ext.dart';
+import 'package:mizan/app/providers.dart';
+import 'package:mizan/app/ui_providers.dart';
+import 'package:mizan/ui/now/cards/card_input.dart' show refTitle;
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart' show menuKey;
 import 'package:mizan/ui/review/muhasabah_screen.dart';
@@ -72,6 +77,23 @@ void main() {
       expect(badCopy(w), isFalse, reason: w);
       expect(noScore.hasMatch(w), isFalse, reason: w);
     }
+  });
+
+  testAxiom("a ref is named by refTitle: a prayer, Jumu'ah, an item, a "
+      'season card', (tester) async {
+    await pump(tester, at(22, 0));
+    await openMuhasabah(tester);
+    final context = tester.element(find.byType(MuhasabahScreen));
+    final c = ProviderScope.containerOf(context);
+    final ctx = c.read(nowViewProvider).value!.ctx;
+    final seasons = c.read(contentProvider).value!.seasons;
+    String name(ItemRef r, {bool jumuah = false}) =>
+        refTitle(context, r, ctx, seasons, jumuah: jumuah);
+    expect(name(ItemRef.prayer(PrayerId.fajr)), 'Fajr');
+    expect(name(ItemRef.prayer(PrayerId.dhuhr), jumuah: true), "Jumu'ah");
+    expect(name(const ItemRef.item('metformin')), 'Metformin');
+    final card = seasons.cards.first;
+    expect(name(ItemRef.season(card.id)), context.pick(card.title));
   });
 
   testAxiom('the five prayers within their window, privately: "19 of the '

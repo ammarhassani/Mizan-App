@@ -264,6 +264,30 @@ void main() {
     expect(occ.singleWhere((o) => o.ref.id == 'gym').triggered, isFalse);
   });
 
+  test('ItemDone anchor: a dose taken counts as done (R9)', () {
+    final dose = item(
+      'dose',
+      const [FixedTiming(ClockRef(8, 0))],
+      kind: ItemKind.intake,
+      critical: true,
+    );
+    final walk = item('walk', const [
+      AfterEventTiming(ItemDoneAnchor('dose'), offset: Duration(minutes: 30)),
+    ]);
+    final taken = clock.stamp(
+      id: 'e1',
+      at: t(14, 8, 5),
+      ref: const ItemRef.item('dose'),
+      kind: EventKind.taken,
+    );
+    final w = expand([
+      dose,
+      walk,
+    ], events: [taken]).singleWhere((o) => o.ref.id == 'walk');
+    expect(w.start, t(14, 8, 35));
+    expect(w.triggered, isTrue);
+  });
+
   test('two timings produce indexes 0 and 1 with distinct keys', () {
     const ref = ItemRef.item('med');
     final occ = expand([

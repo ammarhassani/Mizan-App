@@ -22,8 +22,10 @@ import 'wall.dart';
 export 'wall.dart';
 
 /// Boots and shows the app. Any failure, a corrupt row in the history
-/// included, shows [RecoveryScreen] instead: never a blank screen. Its Try
-/// again launches afresh. Returns the services it booted, if it got that far.
+/// included, shows [RecoveryScreen] instead: never a blank screen, in the
+/// saved language while the settings can still be read, else the device's.
+/// Its Try again launches afresh. Returns the services it booted, if it got
+/// that far.
 Future<MizanServices?> launch(
   void Function(Widget app) show, {
   File? database,
@@ -77,8 +79,20 @@ Future<MizanServices?> launch(
         : f != null && o != null && f.existsSync()
         ? copy
         : null;
+    Locale? saved;
+    try {
+      // Never held up for long: the screen comes first.
+      final code = await s?.container
+          .read(settingsRepositoryProvider)
+          .languageCode()
+          .timeout(const Duration(seconds: 2));
+      if (code != null) saved = Locale(code == 'ar' ? 'ar' : 'en');
+    } catch (_) {
+      // Unreadable or slow: the device's language.
+    }
     show(
       mizanMaterialApp(
+        locale: saved,
         home: RecoveryScreen(
           exportRaw: export,
           asFile: s == null,

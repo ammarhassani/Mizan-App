@@ -678,6 +678,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String dayDateYear(String weekday, String day, String month, String year) {
+    return '$weekday $day $month $year';
+  }
+
+  @override
   String weekday(String day) {
     String _temp0 = intl.Intl.selectLogic(day, {
       'mon': 'الإثنين',
@@ -1654,6 +1659,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chooseLocation => 'اختر مدينة أو استخدم موقعك.';
+
+  @override
+  String get savedPlace => 'المكان المحفوظ';
+
+  @override
+  String get phonePlace => 'موقع هذا الهاتف';
+
+  @override
+  String useSuggestedMethod(String method) {
+    return 'استخدم طريقة «$method» المقترحة لهذا المكان';
+  }
 
   @override
   String get onboardingMethodTitle => 'طريقة حساب مواقيت الصلاة';

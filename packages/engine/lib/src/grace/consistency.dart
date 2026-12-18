@@ -68,7 +68,8 @@ typedef ConsistencyUnit = ({
   bool eligible,
 });
 
-(NaturalUnit, CivilDate) _unitOf(
+/// The natural unit of [h]'s revision on [d], and the unit's first day.
+(NaturalUnit, CivilDate) unitOf(
   ItemHistory h,
   CivilDate d,
   int weekStart,
@@ -118,7 +119,7 @@ List<ConsistencyUnit> consistencyUnits(
       d = d.addDays(1)
     )
       d,
-  ], (d) => _unitOf(h, d, weekStart, clock));
+  ], (d) => unitOf(h, d, weekStart, clock));
 
   final out = <ConsistencyUnit>[];
   for (final MapEntry(key: (unit, first), value: days) in units.entries) {
@@ -225,7 +226,7 @@ Consistency consistencyFor(
   }
 
   // The current unit opening a new Hijri month has already refilled them.
-  final now = clock.hijriDaytime(_unitOf(h, today, weekStart, clock).$2);
+  final now = clock.hijriDaytime(unitOf(h, today, weekStart, clock).$2);
   if ((now.year, now.month) != month) reserves = reservesPerMonth;
   final last = eligible.skip(math.max(0, eligible.length - window));
   return Consistency(
