@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:drift/drift.dart' show OrderingTerm, TableUpdateQuery;
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../db/database.dart';
@@ -92,7 +92,31 @@ class SettingsRepository {
 
   Future<bool> onboardingDone() =>
       _read('onboardingDone', false, (j) => j as bool);
-  Future<void> setOnboardingDone() => _put('onboardingDone', true);
+  Future<void> setOnboardingDone({CivilDate? today}) async {
+    await _put('onboardingDone', true);
+    if (today != null && await _storedFirstDay() == null) {
+      await _put('firstDay', today.toIso());
+    }
+  }
+
+  Future<CivilDate?> _storedFirstDay() =>
+      _read<CivilDate?>('firstDay', null, (j) => CivilDate.parse(j as String));
+
+  /// The first day of use, for the 90-day novelty window (spec §6.16): the
+  /// stored onboarding day, else the earliest event's Mizan day, else
+  /// [today]. Stored once found, so it never moves.
+  Future<CivilDate> firstDay(CivilDate today) async {
+    final stored = await _storedFirstDay();
+    if (stored != null) return stored;
+    final first =
+        await (_db.select(_db.events)
+              ..orderBy([(t) => OrderingTerm.asc(t.mizanDay)])
+              ..limit(1))
+            .getSingleOrNull();
+    final day = first == null ? today : CivilDate.parse(first.mizanDay);
+    await _put('firstDay', day.toIso());
+    return day;
+  }
 
   static const themeModes = {'system', 'light', 'dark'};
 

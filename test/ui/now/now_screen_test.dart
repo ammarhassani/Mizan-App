@@ -277,6 +277,7 @@ Future<void> pump(
   ContentBundle? bundle,
   AsyncValue<ContentBundle>? contentValue,
   List<Override> extra = const [],
+  CivilDate? firstDay,
 }) async {
   tester.view
     ..physicalSize = size
@@ -302,7 +303,7 @@ Future<void> pump(
     await s.savePrayerSettings(settings ?? umm);
     await s.saveLanguageCode(lang);
     await s.saveArabicDigits(arabicDigits);
-    await s.setOnboardingDone();
+    await s.setOnboardingDone(today: firstDay);
   });
   await tester.pumpWidget(
     ProviderScope(
@@ -1218,6 +1219,50 @@ void main() {
       ]),
     );
     expect(find.text('A new month begins'), findsNothing);
+  });
+
+  group('novelty window', () {
+    // Hijri day 1 (9 March 2027), lapsed: its last credit is a month old.
+    final first = CivilDate(2027, 3, 9);
+    Future<void> onDay1(WidgetTester tester, CivilDate firstDay) => pump(
+      tester,
+      at(5, 30, y: 2027, mo: 3, d: 9),
+      items: [fixture().firstWhere((i) => i.id == 'quran')],
+      events: [
+        prayed(PrayerId.fajr, at(5, 10, y: 2027, mo: 3, d: 9), on: first),
+        ev(
+          at(12, 0, y: 2027, mo: 2, d: 1),
+          item('quran'),
+          EventKind.done,
+          key: key(item('quran'), 0, CivilDate(2027, 2, 1)),
+        ),
+      ],
+      firstDay: firstDay,
+    );
+
+    testNow('fresh start waits out week 1', (tester) async {
+      const body = 'Then: A fresh start';
+      await onDay1(tester, first.addDays(-3));
+      expect(find.text(body), findsNothing);
+      await onDay1(tester, first.addDays(-7));
+      expect(find.text(body), findsOneWidget);
+    });
+
+    testNow('a dated season (Ashura) is never held', (tester) async {
+      var d = CivilDate(2026, 6, 1);
+      while (clock.hijriDaytime(d).month != 1 ||
+          clock.hijriDaytime(d).day != 10) {
+        d = d.addDays(1);
+      }
+      await pump(
+        tester,
+        at(12, 0, y: d.year, mo: d.month, d: d.day),
+        items: const [],
+        events: const [],
+        firstDay: d.addDays(-2),
+      );
+      expect(find.textContaining('Ashura'), findsOneWidget);
+    });
   });
 
   group('season cards', () {

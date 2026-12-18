@@ -110,6 +110,8 @@ void main() {
     final s = SettingsRepository(db);
     await s.saveLocation(riyadh);
     await s.savePrayerSettings(umm);
+    // The first day is stored once; a first write mid-test would rebuild.
+    await s.setOnboardingDone(today: from);
   }
 
   ProviderContainer container() {

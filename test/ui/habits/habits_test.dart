@@ -638,6 +638,59 @@ void main() {
       expect(find.textContaining('Ready for'), findsNothing);
     });
 
+    testAxiom('waits out the first week (novelty window)', (tester) async {
+      Future<void> onDay(int age, {required bool shown}) async {
+        await pump(
+          tester,
+          at(8, 5),
+          items: [steadyQuran],
+          events: daily('quran', steadySince, day, amount: 1),
+          enrollments: steadyOnPath(),
+          firstDay: day.addDays(-age),
+        );
+        await open(tester, const HabitScreen('quran'));
+        expect(
+          find.text('Ready for 2 pages?'),
+          shown ? findsOneWidget : findsNothing,
+          reason: 'day ${age + 1}',
+        );
+      }
+
+      await onDay(5, shown: false);
+      await onDay(7, shown: true);
+    });
+
+    testAxiom('one new thing a week', (tester) async {
+      Future<void> after(int daysSinceNew, {required bool shown}) async {
+        await pump(
+          tester,
+          at(8, 5),
+          items: [steadyQuran],
+          events: [
+            ...daily('quran', steadySince, day, amount: 1),
+            // Another habit's step-up, accepted [daysSinceNew] days ago.
+            ev(
+              at(9, 0, d: 14 - daysSinceNew),
+              item('other'),
+              EventKind.stepUpAccepted,
+              amount: 2,
+            ),
+          ],
+          enrollments: steadyOnPath(),
+          firstDay: day.addDays(-20),
+        );
+        await open(tester, const HabitScreen('quran'));
+        expect(
+          find.text('Ready for 2 pages?'),
+          shown ? findsOneWidget : findsNothing,
+          reason: '$daysSinceNew days after',
+        );
+      }
+
+      await after(3, shown: false);
+      await after(7, shown: true);
+    });
+
     testAxiom('never past a Sunnah ceiling (red line 8)', (tester) async {
       final q = content.paths['quran_wird']!;
       final capped = PathDef(

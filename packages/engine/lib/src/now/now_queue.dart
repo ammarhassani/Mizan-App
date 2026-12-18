@@ -28,7 +28,14 @@ const _answered = {
 
 /// The Now screen at [now]: cards by the priority ladder, Today's list, the
 /// axiom banner and what comes next (spec §6.1.4, §6.2, §6.5, §6.11, §6.12).
-NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
+///
+/// [freshStartAllowed] is false inside the novelty window (§6.16); dated
+/// season cards are never held.
+NowQueue buildNowQueue(
+  tz.TZDateTime now,
+  DayContext ctx, {
+  bool freshStartAllowed = true,
+}) {
   final DayContext(:clock, mizanDay: day, :events) = ctx;
   assert(day == clock.mizanDayOf(now), 'ctx.mizanDay must be the day of now');
   final settings = clock.settings;
@@ -343,13 +350,14 @@ NowQueue buildNowQueue(tz.TZDateTime now, DayContext ctx) {
         periods: periods,
         events: events,
       ),
-      ?freshStartCard(
-        day,
-        clock: clock,
-        events: events,
-        periods: periods,
-        habitIds: habitIds,
-      ),
+      if (freshStartAllowed)
+        ?freshStartCard(
+          day,
+          clock: clock,
+          events: events,
+          periods: periods,
+          habitIds: habitIds,
+        ),
     ])
       if (open(s.visibleFrom, s.visibleUntil) &&
           !hidden(occurrenceKey(ItemRef.season(s.defId), day, 0), const {

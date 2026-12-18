@@ -276,12 +276,14 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
     final enrolled = ref.watch(enrollmentsProvider).value;
     final prefs = ref.watch(notificationPrefsProvider).value;
     final declines = ref.watch(stepUpDeclinesProvider).value;
+    final novel = ref.watch(noveltyOpenProvider).value;
     final h = view?.ctx.items[widget.itemId];
     if (view == null ||
         content == null ||
         enrolled == null ||
         prefs == null ||
         declines == null ||
+        novel == null ||
         h == null ||
         h.latest.kind != ItemKind.habit) {
       return const WallScreen(children: []);
@@ -323,6 +325,7 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
           .firstOrNull;
       final no = declines[h.id];
       if (next != null &&
+          novel &&
           (no == null || no.daysUntil(today) >= kStepUpQuietDays) &&
           stepUpEligible(def, e, c, today, events: ctx.events)) {
         up = atFloor(item, next, content.presets, pathId: def.id);

@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/repos/enrollment_repository.dart';
 import '../data/repos/settings_repository.dart';
+import 'novelty.dart';
 import 'providers.dart';
 
 /// [read] from the settings, again after every settings write (as
@@ -71,14 +72,51 @@ class NowView {
 /// instant and the day it was built from. The one source for Now.
 final nowViewProvider = StreamProvider<NowView>((ref) async* {
   final clock = ref.watch(clockProvider);
+  final declines = ref.watch(stepUpDeclinesProvider.future);
   final loader = await ref.watch(dayContextLoaderProvider.future);
+  final settings = ref.read(settingsRepositoryProvider);
+  final first = await settings.firstDay(
+    loader.clock.mizanDayOf(
+      tz.TZDateTime.from(clock.now(), loader.clock.loc.zone),
+    ),
+  );
+  final noDeclines = await declines;
   NowView at(tz.TZDateTime t) {
     final now = tz.TZDateTime.from(t, loader.clock.loc.zone);
     final ctx = loader.load(loader.clock.mizanDayOf(now));
-    return NowView(now, buildNowQueue(now, ctx), ctx);
+    return NowView(
+      now,
+      buildNowQueue(
+        now,
+        ctx,
+        // The fresh-start card is new content: held in the novelty window.
+        freshStartAllowed: noveltyAllows(
+          firstDay: first,
+          today: ctx.mizanDay,
+          lastIntroduced: lastIntroducedOn(ctx.events, noDeclines),
+        ),
+      ),
+      ctx,
+    );
   }
 
   yield at(clock.now());
   // yield*, not await-for: a rebuild must be able to cancel it at once.
   yield* clock.ticks.map(at);
+}, retry: appRetry);
+
+/// Whether a new offer (a step-up) may show now: the 90-day novelty window
+/// (spec §6.16). The next rung after a completion is not gated by this.
+final noveltyOpenProvider = FutureProvider<bool>((ref) async {
+  final view = ref.watch(nowViewProvider).value;
+  if (view == null) return false;
+  final declines = await ref.watch(stepUpDeclinesProvider.future);
+  final first = await ref
+      .read(settingsRepositoryProvider)
+      .firstDay(view.ctx.mizanDay);
+  return noveltyAllows(
+    firstDay: first,
+    today: view.ctx.mizanDay,
+    lastIntroduced: lastIntroducedOn(view.ctx.events, declines),
+  );
 }, retry: appRetry);

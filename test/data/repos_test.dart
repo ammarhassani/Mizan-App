@@ -282,6 +282,29 @@ void main() {
       },
     );
 
+    test('firstDay falls back and sticks', () async {
+      // Earliest event's day, whatever order they were written in.
+      await EventLog(db).appendAll([ev('b', d2), ev('a', d1)]);
+      final s = SettingsRepository(db);
+      expect(await s.firstDay(d2.addDays(30)), d1);
+      expect(await s.firstDay(d2.addDays(60)), d1);
+    });
+
+    test(
+      'firstDay is today with no events, and the onboarding day wins',
+      () async {
+        final s = SettingsRepository(db);
+        expect(await s.firstDay(d2), d2);
+        expect(await s.firstDay(d2.addDays(9)), d2);
+        final t = SettingsRepository(
+          MizanDatabase.forTesting(NativeDatabase.memory()),
+        );
+        await t.setOnboardingDone(today: d1);
+        await t.setOnboardingDone(today: d2); // never moves
+        expect(await t.firstDay(d2.addDays(9)), d1);
+      },
+    );
+
     test('round trip', () async {
       final s = SettingsRepository(db);
       final ps = PrayerSettings.defaults(method: CalcMethod.ummAlQura);
