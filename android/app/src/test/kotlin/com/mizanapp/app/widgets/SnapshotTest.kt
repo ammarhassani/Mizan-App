@@ -166,10 +166,29 @@ class SnapshotTest {
     assertNull(s.prayer)
     assertNull(s.nextPrayer(at(12))) // the prayer widget shows the Hijri date only
     assertEquals("٢٧ جمادى الآخرة ١٤٤٨", s.hijri)
-    // With a prayer, it counts down until the prayer comes in.
-    val p = Snapshot.parse(snapshot())!!
-    assertEquals("Asr", p.nextPrayer(at(12))?.name)
-    assertNull(p.nextPrayer(at(15, 30)))
+    // Even with prayers listed in next: hidden means hidden.
+    val listed = Snapshot.parse(
+        snapshot(prayer = null, next = listOf(entry(at(15), at(18), "Asr", kind = "prayer", action = null))),
+    )!!
+    assertNull(listed.nextPrayer(at(12)))
+  }
+
+  @Test
+  fun `after a prayer comes in the next listed one counts down`() {
+    val s = Snapshot.parse(
+        snapshot(
+            prayer = JSONObject().put("name", "Asr").put("at", at(15)),
+            next = listOf(
+                entry(at(15), at(18), "Asr", kind = "prayer", action = null),
+                entry(at(16), at(17), "Read"),
+                entry(at(18), at(19, 30), "Maghrib", kind = "prayer", action = null),
+            ),
+        ),
+    )!!
+    assertEquals(Prayer("Asr", at(15)), s.nextPrayer(at(12)))
+    // Until the app publishes again, the snapshot still knows Maghrib.
+    assertEquals(Prayer("Maghrib", at(18)), s.nextPrayer(at(15, 5)))
+    assertNull(s.nextPrayer(at(18))) // none listed after: the Hijri date only
   }
 
   @Test

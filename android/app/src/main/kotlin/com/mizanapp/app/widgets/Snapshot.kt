@@ -140,8 +140,19 @@ fun Snapshot.current(nowMs: Long): Entry? =
 /** Past [Snapshot.validUntil] a widget shows its neutral state. */
 fun Snapshot.expired(nowMs: Long): Boolean = nowMs >= validUntil
 
-/** The prayer to count down to, or null: Hijri date only (Excused, or it has come in). */
-fun Snapshot.nextPrayer(nowMs: Long): Prayer? = prayer?.takeIf { !expired(nowMs) && it.at > nowMs }
+/**
+ * The prayer to count down to: [Snapshot.prayer], and once it has come in, the soonest prayer still
+ * listed in `next` (the app may not publish again for hours). Null, the Hijri date only, while
+ * prayers are hidden (Excused), once expired, or with none left.
+ */
+fun Snapshot.nextPrayer(nowMs: Long): Prayer? {
+  if (prayer == null || expired(nowMs)) return null
+  if (prayer.at > nowMs) return prayer
+  return next
+      .filter { it.kind == "prayer" && it.from > nowMs }
+      .minByOrNull { it.from }
+      ?.let { Prayer(it.title, it.from) }
+}
 
 /** When what a widget shows next changes: the nearest start or end after now, or null. */
 fun Snapshot.nextBoundary(nowMs: Long): Long? =
