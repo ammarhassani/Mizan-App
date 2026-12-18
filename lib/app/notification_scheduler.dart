@@ -1,14 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../services/notification_service.dart';
+import '../services/widget_service.dart';
 import 'clock.dart';
 
 /// Keeps the pending notifications fresh: [schedule] after any data change
 /// (debounced), [runNow] on app start, resume and a permission grant. Runs
-/// never overlap.
+/// never overlap. Each run ends by publishing the home-screen widgets.
 class NotificationScheduler {
   final NotificationService _service;
   final Clock _clock;
+  final WidgetPublisher? _widgets;
   final Duration debounce;
   Timer? _timer;
   Future<void>? _running;
@@ -18,6 +22,7 @@ class NotificationScheduler {
     this._service,
     this._clock, {
     this.debounce = const Duration(seconds: 2),
+    this._widgets,
   });
 
   void schedule() {
@@ -56,6 +61,13 @@ class NotificationScheduler {
       } catch (_) {
         // ponytail: no location yet, or no plugin (tests, desktop). Nothing
         // to schedule; the next change retries. Log it if this ever hides a bug.
+      }
+      // Without notification permission too. A failure here never stops a
+      // run: the next one publishes again.
+      try {
+        await _widgets?.publish();
+      } catch (e) {
+        debugPrint('Mizan: widget publish failed: $e');
       }
     } while (_dirty);
   }

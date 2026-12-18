@@ -1989,4 +1989,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLocation => 'Location';
+
+  @override
+  String get widgetNext => 'Next';
+
+  @override
+  String get widgetNothingDue => 'Nothing due now';
+
+  @override
+  String get widgetOpenApp => 'Open Mizan';
+
+  @override
+  String hijriDate(String day, String month, String year) {
+    return '$day $month $year';
+  }
 }

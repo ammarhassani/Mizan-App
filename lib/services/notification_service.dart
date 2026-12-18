@@ -82,6 +82,21 @@ abstract class NotificationPlatform {
   Stream<NotificationAction> get actions;
 }
 
+/// The saved language; unset (before onboarding), [device]'s if the app has
+/// it, else English. What notifications and widgets speak.
+Future<AppLocalizations> savedL10n(
+  SettingsRepository settings,
+  Locale device,
+) async {
+  final code = device.languageCode;
+  final known = AppLocalizations.supportedLocales.any(
+    (l) => l.languageCode == code,
+  );
+  return lookupAppLocalizations(
+    Locale(await settings.languageCode() ?? (known ? code : 'en')),
+  );
+}
+
 /// FNV-1a 32-bit over the UTF-8 bytes, masked to 31 bits (a platform id).
 int notificationId(String id) {
   var h = 0x811c9dc5;
@@ -129,17 +144,7 @@ class NotificationService {
 
   Stream<NotificationAction> get actions => platform.actions;
 
-  /// The saved language; unset (before onboarding), the device's if the
-  /// app has it, else English.
-  Future<AppLocalizations> _l10n() async {
-    final device = deviceLocale().languageCode;
-    final known = AppLocalizations.supportedLocales.any(
-      (l) => l.languageCode == device,
-    );
-    return lookupAppLocalizations(
-      Locale(await settings.languageCode() ?? (known ? device : 'en')),
-    );
-  }
+  Future<AppLocalizations> _l10n() => savedL10n(settings, deviceLocale());
 
   Future<void> init() async {
     final l = await _l10n();

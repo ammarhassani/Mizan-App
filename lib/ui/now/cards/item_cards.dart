@@ -197,11 +197,8 @@ Widget tickRow(
 }
 
 /// "+250 ml": a quick-add amount; under a litre, litres read as millilitres.
-String plusAmount(BuildContext context, num q, String unit) {
-  final l = context.l10n;
-  final (v, u) = unit == 'L' && q < 1 ? ((q * 1000).round(), 'ml') : (q, unit);
-  return l.plusAmount(context.qty(v), l.unitName(v, u));
-}
+String plusAmount(BuildContext context, num q, String unit) =>
+    plusAmountWord(context.l10n, q, unit, arabic: context.arabicDigits);
 
 /// For an item with a target amount: "Log part" opens "4 of 10 pages" and
 /// a slab per quick amount, each logging a `partial`. Nothing for a yes/no

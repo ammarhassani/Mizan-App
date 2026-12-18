@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mizan/services/notification_service.dart';
+import 'package:mizan/services/widget_service.dart';
 import 'package:mizan_engine/mizan_engine.dart' show NotificationChannel;
 
 class FakePlatform implements NotificationPlatform {
@@ -60,6 +62,25 @@ class FakePlatform implements NotificationPlatform {
     if (failExact && n.exact) throw StateError("exact alarm refused");
     scheduled.add(n);
   }
+}
+
+class FakeWidgetPlatform implements WidgetPlatform {
+  /// Every snapshot saved, in order.
+  final saved = <String>[];
+  int refreshes = 0;
+  bool fail = false;
+
+  /// The latest snapshot, decoded.
+  Map<String, Object?> get last => (jsonDecode(saved.last) as Map).cast();
+
+  @override
+  Future<void> save(String json) async {
+    if (fail) throw StateError('no widget storage');
+    saved.add(json);
+  }
+
+  @override
+  Future<void> refresh() async => refreshes++;
 }
 
 /// Polls [probe] until it returns a value.

@@ -18,6 +18,7 @@ import '../services/backup_service.dart';
 import '../services/flutter_notification_platform.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
+import '../services/widget_service.dart';
 import 'clock.dart';
 import 'day_context_loader.dart';
 import 'event_cache.dart';
@@ -191,12 +192,27 @@ final notificationServiceProvider = Provider((ref) {
   return s;
 });
 
+final widgetPlatformProvider = Provider<WidgetPlatform>(
+  (ref) => HomeWidgetPlatform(),
+);
+
+final widgetPublisherProvider = Provider(
+  (ref) => WidgetPublisher(
+    platform: ref.watch(widgetPlatformProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    loadDay: () => ref.read(dayContextLoaderProvider.future),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
 /// Reschedules on start and on any items/events/settings change (the loader
 /// rebuilds on all three); [DeviceTimeZone.onResume] runs it on resume.
+/// Every run republishes the widgets.
 final notificationSchedulerProvider = Provider((ref) {
   final s = NotificationScheduler(
     ref.watch(notificationServiceProvider),
     ref.watch(clockProvider),
+    widgets: ref.watch(widgetPublisherProvider),
   );
   ref.onDispose(s.dispose);
   ref.listen(dayContextLoaderProvider, (_, _) => s.schedule());

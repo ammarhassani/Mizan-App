@@ -2755,6 +2755,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location'**
   String get settingsLocation;
+
+  /// Home-screen widget: the heading over the next item due.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get widgetNext;
+
+  /// Home-screen widget: nothing timed is due. Neutral, never a verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due now'**
+  String get widgetNothingDue;
+
+  /// Home-screen widget with nothing current to show (no or an expired snapshot): a tap opens the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Mizan'**
+  String get widgetOpenApp;
+
+  /// A Hijri date ('14 Ramadan 1447'), on the home-screen widget; day and year as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String hijriDate(String day, String month, String year);
 }
 
 class _AppLocalizationsDelegate

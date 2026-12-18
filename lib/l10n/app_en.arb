@@ -885,5 +885,13 @@
   "keepIt": "Keep it",
   "@keepIt": {"description": "Cancels stopping an item."},
   "settingsLocation": "Location",
-  "@settingsLocation": {"description": "Settings row: where prayer times are worked out; opens the same place picker as onboarding."}
+  "@settingsLocation": {"description": "Settings row: where prayer times are worked out; opens the same place picker as onboarding."},
+  "widgetNext": "Next",
+  "@widgetNext": {"description": "Home-screen widget: the heading over the next item due."},
+  "widgetNothingDue": "Nothing due now",
+  "@widgetNothingDue": {"description": "Home-screen widget: nothing timed is due. Neutral, never a verdict."},
+  "widgetOpenApp": "Open Mizan",
+  "@widgetOpenApp": {"description": "Home-screen widget with nothing current to show (no or an expired snapshot): a tap opens the app."},
+  "hijriDate": "{day} {month} {year}",
+  "@hijriDate": {"description": "A Hijri date ('14 Ramadan 1447'), on the home-screen widget; day and year as written.", "placeholders": {"day": {"type": "String"}, "month": {"type": "String"}, "year": {"type": "String"}}}
 }

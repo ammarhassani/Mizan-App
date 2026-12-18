@@ -2134,4 +2134,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsLocation => 'الموقع';
+
+  @override
+  String get widgetNext => 'التالي';
+
+  @override
+  String get widgetNothingDue => 'لا شيء الآن';
+
+  @override
+  String get widgetOpenApp => 'افتح ميزان';
+
+  @override
+  String hijriDate(String day, String month, String year) {
+    return '$day $month $year';
+  }
 }

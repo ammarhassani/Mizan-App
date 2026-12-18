@@ -18,17 +18,15 @@ class DigitScope extends InheritedWidget {
 extension L10nX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 
+  /// The user's digit setting here ([DigitScope]).
+  bool get arabicDigits =>
+      dependOnInheritedWidgetOfExactType<DigitScope>()?.arabic ?? false;
+
   /// [value] written in the user's digits.
-  String n(Object value) => formatDigits(
-    '$value',
-    arabic: dependOnInheritedWidgetOfExactType<DigitScope>()?.arabic ?? false,
-  );
+  String n(Object value) => formatDigits('$value', arabic: arabicDigits);
 
   /// [t] as HH:MM in the user's digits.
-  String hm(DateTime t) => n(
-    '${t.hour.toString().padLeft(2, '0')}:'
-    '${t.minute.toString().padLeft(2, '0')}',
-  );
+  String hm(DateTime t) => clockWord(t, arabic: arabicDigits);
 
   /// An amount, as [amountText] writes it, in the user's digits.
   String qty(num v) => n(amountText(v));
@@ -37,55 +35,17 @@ extension L10nX on BuildContext {
   String prayerName(PrayerId p, {bool jumuah = false}) =>
       prayerWord(l10n, p, jumuah: jumuah);
 
-  /// [a] in words, whatever its kind: "Fajr", "Fajr ends", "Sunrise", "Work
-  /// starts", "Work ends", "Gym is done"; [items] name a commitment or an
-  /// item.
-  String anchorName(AnchorRef a, Map<String, ItemHistory> items) {
-    final l = l10n;
-    String name(String id) => items[id]?.latest.name ?? '';
-    return switch (a) {
-      PrayerStartAnchor(:final prayer) => prayerName(prayer),
-      PrayerEndAnchor(:final prayer) => l.anchorPrayerEnds(prayerName(prayer)),
-      SunriseAnchor() => l.sunrise,
-      AxiomStartAnchor(:final axiomId) => l.anchorStarts(name(axiomId)),
-      AxiomEndAnchor(:final axiomId) => l.anchorEnds(name(axiomId)),
-      ItemDoneAnchor(:final itemId) => l.anchorDone(name(itemId)),
-    };
-  }
+  /// [anchorWord] in the UI language.
+  String anchorName(AnchorRef a, Map<String, ItemHistory> items) =>
+      anchorWord(l10n, a, items);
 
-  /// "After …" for [a], every kind named ([anchorName]).
+  /// [afterWord] in the UI language.
   String afterAnchor(AnchorRef a, Map<String, ItemHistory> items) =>
-      a is SunriseAnchor
-      ? l10n.afterSunrise
-      : l10n.afterAnchor(anchorName(a, items));
+      afterWord(l10n, a, items);
 
-  /// "After …" for [a] where [ctx]'s day is shown (Now, the muhasabah): as
-  /// [afterAnchor], but while a state hides prayers (Excused) a prayer
-  /// anchor is its time on [day] (by default [ctx]'s), "After 14:47",
-  /// never the prayer's name (red line 10), as the day view has it.
-  String afterOn(AnchorRef a, DayContext ctx, {CivilDate? day}) {
-    final p = switch (a) {
-      PrayerStartAnchor(:final prayer) ||
-      PrayerEndAnchor(:final prayer) => prayer,
-      _ => null,
-    };
-    if (p == null ||
-        coverageForPrayer(
-              p,
-              ctx.mizanDay,
-              statePeriodsFrom(ctx.events),
-              ctx.clock,
-            ) !=
-            Coverage.hidden) {
-      return afterAnchor(a, ctx.items);
-    }
-    final at = TimeResolver(
-      ctx.clock,
-      day ?? ctx.mizanDay,
-    ).anchored(a, Duration.zero)?.$1;
-    // ponytail: a prayer's time always resolves; '' only guards the type.
-    return l10n.afterAnchor(at == null ? '' : hm(at));
-  }
+  /// [afterOnWord] in the UI language and the user's digits.
+  String afterOn(AnchorRef a, DayContext ctx, {CivilDate? day}) =>
+      afterOnWord(l10n, a, ctx, arabic: arabicDigits, day: day);
 
   /// Bundled bilingual content ({en, ar}) in the UI language.
   String pick(Map<String, String> t) =>
@@ -103,6 +63,89 @@ String amountText(num v) {
   return r == r.roundToDouble()
       ? '${r.round()}'
       : r.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
+}
+
+/// [t] as HH:MM, in Arabic-Indic digits when [arabic].
+String clockWord(DateTime t, {required bool arabic}) => formatDigits(
+  '${t.hour.toString().padLeft(2, '0')}:'
+  '${t.minute.toString().padLeft(2, '0')}',
+  arabic: arabic,
+);
+
+/// [a] in words, whatever its kind: "Fajr", "Fajr ends", "Sunrise", "Work
+/// starts", "Work ends", "Gym is done"; [items] name a commitment or an
+/// item.
+String anchorWord(
+  AppLocalizations l,
+  AnchorRef a,
+  Map<String, ItemHistory> items,
+) {
+  String name(String id) => items[id]?.latest.name ?? '';
+  return switch (a) {
+    PrayerStartAnchor(:final prayer) => prayerWord(l, prayer),
+    PrayerEndAnchor(:final prayer) => l.anchorPrayerEnds(prayerWord(l, prayer)),
+    SunriseAnchor() => l.sunrise,
+    AxiomStartAnchor(:final axiomId) => l.anchorStarts(name(axiomId)),
+    AxiomEndAnchor(:final axiomId) => l.anchorEnds(name(axiomId)),
+    ItemDoneAnchor(:final itemId) => l.anchorDone(name(itemId)),
+  };
+}
+
+/// "After …" for [a], every kind named ([anchorWord]).
+String afterWord(
+  AppLocalizations l,
+  AnchorRef a,
+  Map<String, ItemHistory> items,
+) => a is SunriseAnchor
+    ? l.afterSunrise
+    : l.afterAnchor(anchorWord(l, a, items));
+
+/// "After …" for [a] where [ctx]'s day is shown (Now, the muhasabah, the
+/// widgets): as [afterWord], but while a state hides prayers (Excused) a
+/// prayer anchor is its time on [day] (by default [ctx]'s), "After 14:47",
+/// never the prayer's name (red line 10), as the day view has it.
+String afterOnWord(
+  AppLocalizations l,
+  AnchorRef a,
+  DayContext ctx, {
+  required bool arabic,
+  CivilDate? day,
+}) {
+  final p = switch (a) {
+    PrayerStartAnchor(:final prayer) ||
+    PrayerEndAnchor(:final prayer) => prayer,
+    _ => null,
+  };
+  if (p == null ||
+      coverageForPrayer(
+            p,
+            ctx.mizanDay,
+            statePeriodsFrom(ctx.events),
+            ctx.clock,
+          ) !=
+          Coverage.hidden) {
+    return afterWord(l, a, ctx.items);
+  }
+  final at = TimeResolver(
+    ctx.clock,
+    day ?? ctx.mizanDay,
+  ).anchored(a, Duration.zero)?.$1;
+  // ponytail: a prayer's time always resolves; '' only guards the type.
+  return l.afterAnchor(at == null ? '' : clockWord(at, arabic: arabic));
+}
+
+/// "+250 ml": a quick add of [q] [unit]; under a litre, in millilitres.
+String plusAmountWord(
+  AppLocalizations l,
+  num q,
+  String unit, {
+  required bool arabic,
+}) {
+  final (v, u) = unit == 'L' && q < 1 ? ((q * 1000).round(), 'ml') : (q, unit);
+  return l.plusAmount(
+    formatDigits(amountText(v), arabic: arabic),
+    l.unitName(v, u),
+  );
 }
 
 /// [items] joined with [languageCode]'s comma: «، » in Arabic.
