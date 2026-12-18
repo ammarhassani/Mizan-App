@@ -1,4 +1,5 @@
-// Dev tool: lists every hadith/reference item for the reviewer.
+// Dev tool: lists every hadith/reference item, and every ARB key citing a
+// scholar or a companion, for the reviewer.
 //   dart run tool/hadith_refs.dart
 // Writes Docs/release/hadith-check.md. The last two columns stay empty, for the
 // reviewer. Allowed sources: binbaz.org.sa, binothaimeen.net, alifta.gov.sa, or
@@ -17,8 +18,12 @@ class HadithRow {
 String _cell(String s) =>
     s.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
 
+// A hadith by its number; a scholar, a fatwa or a Majmu' volume cited; or a
+// companion's words.
 final _ref = RegExp(
-    r"(Bukhari|Muslim|Tirmidhi|Abu Dawud|Nasa'i|Ibn Majah|Ahmad)\s+(\d+)");
+    r"(Bukhari|Muslim|Tirmidhi|Abu Dawud|Nasa'i|Ibn Majah|Ahmad)\s+(\d+)"
+    r"|Ibn Baz|Ibn Uthaymeen|Permanent Committee|[Ff]atwa\s+\d+"
+    r"|Majmu'\s+[\d/]+|\bUmar\b");
 
 String _text(Object? t, String lang) =>
     t is Map ? '${t[lang] ?? ''}' : (t is String && lang == 'en' ? t : '');

@@ -73,9 +73,10 @@ class _Entry {
 
 class _NowScreenState extends ConsumerState<NowScreen>
     with SingleTickerProviderStateMixin {
-  /// The moment's whole life, hold included: at most one second. Preserve:
-  /// under reduce motion Flutter would run it at 5% and the words would
-  /// never be seen.
+  /// The moment's whole life, hold included: at most one second. Under
+  /// reduce motion it never runs: it stands still and [_hold] takes it
+  /// away. Preserve only matters should the platform's flag and MediaQuery
+  /// ever disagree: a run then keeps its full time, never 5% of it.
   late final AnimationController _moment;
   Moment? _shown;
 

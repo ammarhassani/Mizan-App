@@ -22,11 +22,13 @@ import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/design/clay/opening.dart';
 import 'package:mizan/design/clay/slab.dart';
 import 'package:mizan/design/tokens.dart';
+import 'package:mizan/l10n/app_localizations.dart';
 import 'package:mizan/ui/app.dart';
 import 'package:mizan/ui/day/day_screen.dart';
 import 'package:mizan/ui/editor/item_editor.dart';
 import 'package:mizan/ui/menu_screen.dart';
 import 'package:mizan/ui/now/now_screen.dart';
+import 'package:mizan/ui/now/status_line.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -1488,6 +1490,46 @@ void main() {
       expect(find.text('On a break until 12:08'), findsOneWidget);
       expect(find.textContaining('Paused'), findsNothing);
       expect(find.text('Dhuhr'), findsNothing);
+    });
+
+    testWidgets('while excused, a pause with no break end names nothing '
+        '(red line 10, should the engine ever give one)', (tester) async {
+      final ctx = DayContext(
+        clock: clock,
+        mizanDay: day,
+        items: const {},
+        events: EffectiveEvents([
+          ev(
+            at(5, 0),
+            const ItemRef.none(),
+            EventKind.stateStarted,
+            payload: const {'type': 'excused'},
+          ),
+        ]),
+        seasons: const SeasonPack([]),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: [MizanTokens.defaults()]),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StatusLine(
+            now: at(12, 0),
+            banner: AxiomBanner(
+              'work',
+              until: at(16, 0),
+              pausedFor: PrayerId.dhuhr,
+            ),
+            ctx: ctx,
+            onAdd: () {},
+            onMenu: () {},
+          ),
+        ),
+      );
+      expect(find.text('12:00'), findsOneWidget);
+      expect(find.textContaining('Paused'), findsNothing);
+      expect(find.textContaining('Dhuhr'), findsNothing);
+      expect(find.textContaining('break'), findsNothing);
     });
   });
 

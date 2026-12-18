@@ -79,6 +79,23 @@ void main() {
     }
   });
 
+  testAxiom("Friday's Dhuhr is thanked for as Jumu'ah, as Now names it", (
+    tester,
+  ) async {
+    const friday = CivilDate(2026, 12, 18);
+    await pump(
+      tester,
+      at(22, 0, d: 18),
+      events: [
+        ...seed(),
+        prayed(PrayerId.dhuhr, at(12, 0, d: 18), on: friday),
+      ],
+    );
+    await openMuhasabah(tester);
+    expect(inSection(blessingsKey, find.text("Jumu'ah")), findsOneWidget);
+    expect(inSection(blessingsKey, find.text('Dhuhr')), findsNothing);
+  });
+
   testAxiom("a ref is named by refTitle: a prayer, Jumu'ah, an item, a "
       'season card', (tester) async {
     await pump(tester, at(22, 0));

@@ -37,6 +37,13 @@ class MuhasabahScreen extends ConsumerWidget {
         if (c.level != Ladder.criticalIntake) c,
     ];
     final periods = statePeriodsFrom(ctx.events);
+    // Friday's Dhuhr prayed is named Jumu'ah, as the Now queue decides it
+    // (not on the road, nor when the user keeps Dhuhr). The return list
+    // keeps the names the review gives.
+    final jumuah =
+        ctx.clock.prayerDay(today).isFriday &&
+        !ctx.clock.settings.jumuahAsDhuhr &&
+        !onTheRoad(view.now, periods);
     // Private, and only prayers that are logged and have days to count.
     final prayers = [
       if (ctx.clock.settings.logPrayers)
@@ -75,7 +82,10 @@ class MuhasabahScreen extends ConsumerWidget {
         line(l.muhasabahQuoteBy, quiet: true),
         if (review.done.isNotEmpty)
           section(blessingsKey, l.muhasabahBlessings, [
-            for (final r in review.done) line(name(r)),
+            for (final r in review.done)
+              line(
+                name(r, jumuah: jumuah && r == ItemRef.prayer(PrayerId.dhuhr)),
+              ),
           ]),
         if (open.isNotEmpty)
           section(returnKey, l.muhasabahReturn, [

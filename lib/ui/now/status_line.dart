@@ -39,6 +39,17 @@ class StatusLine extends StatelessWidget {
     final ps = statePeriodsFrom(ctx.events);
     final excused =
         b?.pausedFor != null && excusedOn(ctx.mizanDay, ps, ctx.clock);
+    // While excused never a prayer's name, whatever the banner holds (red
+    // line 10): its break's end, else nothing.
+    final pause = switch (b) {
+      AxiomBanner(pausedFor: final p?) when !excused => l.pausedFor(
+        context.prayerName(p),
+      ),
+      AxiomBanner(pausedFor: _?, breakUntil: final u?) => l.onBreakUntil(
+        context.hm(u),
+      ),
+      _ => null,
+    };
     // Sick or Travelling, one quiet line; Excused never (red line 10).
     final travel = activeState(StateType.travelling, now, ps);
     final states = [
@@ -82,14 +93,7 @@ class StatusLine extends StatelessWidget {
             ),
             t.label,
           ),
-        if (b?.pausedFor case final p?)
-          look.text(
-            excused && b!.breakUntil != null
-                ? l.onBreakUntil(context.hm(b.breakUntil!))
-                : l.pausedFor(context.prayerName(p)),
-            t.label,
-            color: look.muted,
-          ),
+        if (pause != null) look.text(pause, t.label, color: look.muted),
       ],
     );
     return Row(

@@ -15,7 +15,6 @@ int _count(Object? n) {
 }
 
 void main() {
-  hadithSheetGuards();
   test('hadith_refs lists every referenced item', () {
     final rows = hadithRows(Directory('.'));
     var expected = 0;
@@ -37,6 +36,17 @@ void main() {
     expect(rows.any((r) => r.key == 'stateHadith'), isTrue);
   });
 
+  test('a scholar or a companion named in a key gets a row', () {
+    final refs = {
+      for (final r in hadithRows(Directory('.'))) r.key: r.reference,
+    };
+    expect(refs['stateHope'], allOf(contains('Ibn Baz'), contains('fatwa')));
+    expect(refs['stateQuranNote'], contains('Ibn Uthaymeen'));
+    expect(refs['stateFourDays'], contains('Ibn Baz'));
+    expect(refs['stateStaying'], contains("Majmu' 30/236"));
+    expect(refs['muhasabahQuote'], contains('Umar'));
+  });
+
   test('hadith_refs output is deterministic and sorted', () {
     final a = hadithSheet(Directory('.'));
     expect(hadithSheet(Directory('.')), a);
@@ -44,16 +54,18 @@ void main() {
     expect(lines, [...lines]..sort());
     expect(a, contains('verified source URL | verified by'));
   });
-}
 
-void hadithSheetGuards() {
   test('no reference holds a placeholder', () {
     expect(hadithRows(Directory('.')).where((r) => r.reference.contains('{')),
         isEmpty);
   });
 
   test('the committed sheet is current', () {
-    expect(File('Docs/release/hadith-check.md').readAsStringSync(),
+    // A Windows checkout (core.autocrlf) may give it CRLF line ends.
+    expect(
+        File('Docs/release/hadith-check.md')
+            .readAsStringSync()
+            .replaceAll('\r\n', '\n'),
         hadithSheet(Directory('.')));
   });
 }

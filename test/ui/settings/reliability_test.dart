@@ -62,6 +62,25 @@ void main() {
     }
   });
 
+  test('every maker group and alias, any casing', () {
+    for (final (maker, steps) in [
+      ('samsung', en.batteryStepsSamsung),
+      ('Xiaomi', en.batteryStepsXiaomi),
+      ('redmi', en.batteryStepsXiaomi),
+      ('poco', en.batteryStepsXiaomi),
+      ('huawei', en.batteryStepsHuawei),
+      ('HONOR', en.batteryStepsHuawei),
+      ('oneplus', en.batteryStepsOneplus),
+      ('oppo', en.batteryStepsOneplus),
+      ('realme', en.batteryStepsOneplus),
+      ('vivo', en.batteryStepsVivo),
+      ('google', en.batteryStepsGeneric),
+      ('', en.batteryStepsGeneric), // no channel
+    ]) {
+      expect(batterySteps(en, maker), steps, reason: maker);
+    }
+  });
+
   testAxiom('steps follow the maker', (tester) async {
     await reliability(tester, 'Redmi');
     expect(find.text(first(en.batteryStepsXiaomi)), findsOneWidget);
