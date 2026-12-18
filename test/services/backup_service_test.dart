@@ -346,6 +346,92 @@ void main() {
     },
   );
 
+  group('the app dies during an import; the next boot', () {
+    late File backup;
+    setUp(() async {
+      await seed();
+      backup = (await svc.exportJson()).copySync('${dir.path}/shared.json');
+      await EventLog(db).append(ev('old-only', 15)); // not in the backup
+    });
+
+    /// Imports the backup, the process dying just before rename [n] of the
+    /// swap (3: after both). Returns the database file as the next launch
+    /// finds it: a copy of the folder at that moment.
+    Future<File> crashAt(int n) async {
+      final out = Directory('${dir.path}/after-crash')..createSync();
+      void freeze() {
+        for (final f in dir.listSync().whereType<File>()) {
+          f.copySync('${out.path}/${f.uri.pathSegments.last}');
+        }
+      }
+
+      var renames = 0;
+      await BackupService(
+        db: () => db,
+        dbFile: live,
+        outDir: exports,
+        reopen: () async => db = open(),
+        rename: (from, to) {
+          if (++renames == n) {
+            freeze();
+            throw const FileSystemException('the process died');
+          }
+          from.renameSync(to);
+        },
+      ).importJson(backup);
+      if (renames < n) freeze();
+      return File('${out.path}/mizan.sqlite');
+    }
+
+    /// The next launch: prepares the file, opens it, reads every event id.
+    Future<Set<String>> boot(File f) async {
+      await prepareDatabaseFile(f);
+      final d = MizanDatabase.forTesting(NativeDatabase(f));
+      try {
+        return {for (final e in await EventLog(d).all()) e.id};
+      } finally {
+        await d.close();
+      }
+    }
+
+    bool leftOver(File f, String suffix) => f.parent.listSync().any(
+      (e) => e.uri.pathSegments.last.startsWith('mizan.sqlite$suffix'),
+    );
+
+    test('crash before the swap: the old data opens, the half-written '
+        'import is removed', () async {
+      final f = await crashAt(1);
+      // As if it died while writing: half the temp file, and its journal.
+      final tmp = File('${f.path}.import-tmp');
+      final bytes = tmp.readAsBytesSync();
+      tmp.writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
+      File('${tmp.path}-journal').writeAsBytesSync(bytes.sublist(0, 512));
+      expect(await boot(f), contains('old-only'));
+      expect(leftOver(f, '.import-tmp'), isFalse);
+    });
+
+    test('crash between the renames: the pre-import copy is put back and '
+        'the old data opens', () async {
+      final f = await crashAt(2);
+      expect(f.existsSync(), isFalse);
+      expect(File('${f.path}.pre-import').existsSync(), isTrue);
+      expect(await boot(f), contains('old-only'));
+      expect(leftOver(f, '.pre-import'), isFalse);
+      expect(leftOver(f, '.import-tmp'), isFalse);
+    });
+
+    test('crash after the swap: the new data opens; the boot never removes '
+        'the pre-import copy', () async {
+      final f = await crashAt(3);
+      final ids = await boot(f);
+      expect(ids, containsAll(['e1', 'e2', 'e3']));
+      expect(ids, isNot(contains('old-only')));
+      // Kept until delete all (ruling P33, the privacy line), so it is
+      // never gone before the new file has opened.
+      expect(File('${f.path}.pre-import').existsSync(), isTrue);
+    });
+  });
+
   test('tmp to live failure rolls back and reopens', () async {
     await seed();
     final f = await svc.exportJson();

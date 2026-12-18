@@ -167,6 +167,66 @@ void main() {
     c.dispose();
   });
 
+  testWidgets('failed migration keeps the data: a .bak-v1 copy, the live '
+      'file byte for byte, and the recovery screen shares an export', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = MizanDatabase(NativeDatabase(file));
+      await db.customStatement(
+        "INSERT INTO events (id, occurred_at_utc, mizan_day, hijri, tz_name, "
+        "ref_key, kind, payload) VALUES ('kept', 1, '2026-12-14', "
+        "'1448-06-03', 'UTC', 'item:h1', 'done', '{}')",
+      );
+      await db.close();
+    });
+    final before = file.readAsBytesSync();
+    final shown = <Widget>[];
+    final services = await tester.runAsync(
+      () => launch(
+        shown.add,
+        database: file,
+        exports: exports,
+        overrides: [
+          ...fakes(),
+          // A test-only v2 whose migration writes, then throws.
+          schemaVersionProvider.overrideWithValue(2),
+          databaseProvider.overrideWith((ref) {
+            late final MizanDatabase db;
+            db = MizanDatabase.forTesting(
+              NativeDatabase(ref.watch(databaseFileProvider)),
+              schemaVersion: 2,
+              onUpgrade: (m, from, to) async {
+                await db.customStatement(
+                  'ALTER TABLE events ADD COLUMN note TEXT',
+                );
+                throw StateError('migration failed');
+              },
+            );
+            ref.onDispose(db.close);
+            return db;
+          }),
+        ],
+      ),
+    );
+    try {
+      expect(File('${file.path}.bak-v1').readAsBytesSync(), before);
+      expect(file.readAsBytesSync(), before);
+      await tester.pumpWidget(shown.single);
+      await tester.pumpAndSettle();
+      expect(find.byType(RecoveryScreen), findsOneWidget);
+
+      final copy = File('${exports.path}/mizan-raw.sqlite');
+      await tester.tap(find.text('Export raw data'));
+      await until(tester, () => find.text(copy.path).evaluate().isNotEmpty);
+      expect([for (final f in ports.shared) f.path], [copy.path]);
+      expect(copy.readAsBytesSync(), before);
+    } finally {
+      await close(tester, services!.container);
+      services.dispose();
+    }
+  });
+
   testWidgets('the database will not open: Export raw data falls back to '
       'copying the file', (tester) async {
     await tester.runAsync(() async {

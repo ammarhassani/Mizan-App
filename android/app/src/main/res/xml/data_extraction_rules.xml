@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup and device transfer from Android 12; the same rules as backup_rules.xml (see there). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="mizan.sqlite" />
+        <include domain="file" path="mizan.sqlite-wal" />
+        <include domain="file" path="mizan.sqlite-shm" />
+        <exclude domain="file" path="mizan.sqlite.import-tmp" />
+        <exclude domain="file" path="mizan.sqlite.pre-import" />
+        <exclude domain="file" path="mizan.sqlite.bak-v1" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="mizan.sqlite" />
+        <include domain="file" path="mizan.sqlite-wal" />
+        <include domain="file" path="mizan.sqlite-shm" />
+        <exclude domain="file" path="mizan.sqlite.import-tmp" />
+        <exclude domain="file" path="mizan.sqlite.pre-import" />
+        <exclude domain="file" path="mizan.sqlite.bak-v1" />
+    </device-transfer>
+</data-extraction-rules>

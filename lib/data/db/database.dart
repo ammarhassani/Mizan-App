@@ -62,23 +62,40 @@ class SettingsKv extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-const mizanSchemaVersion = 1; // keep in step with MizanDatabase.schemaVersion
+const mizanSchemaVersion = 1; // MizanDatabase opens at this version
 
 @DriftDatabase(tables: [ItemRevisions, Events, PathEnrollments, SettingsKv])
 class MizanDatabase extends _$MizanDatabase {
-  MizanDatabase(super.e);
+  MizanDatabase(super.e) : schemaVersion = mizanSchemaVersion, _upgrade = null;
 
-  MizanDatabase.forTesting(super.e);
+  /// [schemaVersion] and [onUpgrade]: a test's schema bump.
+  MizanDatabase.forTesting(
+    super.e, {
+    this.schemaVersion = mizanSchemaVersion,
+    OnUpgrade? onUpgrade,
+  }) : _upgrade = onUpgrade;
 
   /// Opens a database on an explicit executor (e.g. an import temp file).
-  MizanDatabase.at(super.e);
+  MizanDatabase.at(super.e)
+    : schemaVersion = mizanSchemaVersion,
+      _upgrade = null;
 
   @override
-  int get schemaVersion => 1;
+  final int schemaVersion;
+
+  /// The migration steps; none yet (version 1).
+  final OnUpgrade? _upgrade;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    // One transaction: a migration that fails half-way leaves the file as it
+    // was (boot has copied it to `.bak-v<from>` too).
+    onUpgrade: (m, from, to) => transaction(() async {
+      final up = _upgrade;
+      if (up == null) throw UnsupportedError('no migration $from to $to');
+      await up(m, from, to);
+    }),
     // Runs after create/upgrade on every open, so a rebuilt events table
     // can never lose the trigger.
     beforeOpen: (_) => _ensureAppendOnlyTrigger(),
@@ -118,16 +135,18 @@ Future<void> restorePreImportIfMissing(File db) async {
 /// Gets the database file ready to open, at boot and again before reopening
 /// after an import: finishes a crashed import, drops an abandoned import
 /// temp file, and backs the file up if its schema is about to be migrated.
-Future<void> prepareDatabaseFile(File file) async {
+Future<void> prepareDatabaseFile(
+  File file, {
+  int schemaVersion = mizanSchemaVersion,
+}) async {
   await restorePreImportIfMissing(file);
-  final tmp = File('${file.path}.import-tmp'); // abandoned import
-  if (tmp.existsSync()) tmp.deleteSync();
+  // An abandoned import, and its journal if it died while writing.
+  for (final s in ['', '-journal']) {
+    final tmp = File('${file.path}.import-tmp$s');
+    if (tmp.existsSync()) tmp.deleteSync();
+  }
   if (file.existsSync()) {
-    await backupBeforeMigration(
-      file,
-      readUserVersion(file),
-      mizanSchemaVersion,
-    );
+    await backupBeforeMigration(file, readUserVersion(file), schemaVersion);
   }
 }
 

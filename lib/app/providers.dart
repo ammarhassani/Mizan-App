@@ -46,6 +46,10 @@ final databaseFileProvider = Provider<File>(
   (ref) => throw UnimplementedError('override databaseFileProvider'),
 );
 
+/// The schema version boot prepares the file for (its `.bak-v<from>` copy);
+/// a test bumps it along with [databaseProvider].
+final schemaVersionProvider = Provider((ref) => mizanSchemaVersion);
+
 /// Holds exports only: [BackupService.deleteAll] empties it.
 final exportDirProvider = Provider<Directory>(
   (ref) => throw UnimplementedError('override exportDirProvider'),

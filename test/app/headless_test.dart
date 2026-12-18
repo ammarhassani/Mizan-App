@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/bootstrap.dart';
 import 'package:mizan/app/clock.dart';
 import 'package:mizan/app/day_context_loader.dart';
 import 'package:mizan/app/headless.dart';
@@ -13,6 +14,7 @@ import 'package:mizan/data/db/database.dart';
 import 'package:mizan/data/repos/item_repository.dart';
 import 'package:mizan/data/repos/settings_repository.dart';
 import 'package:mizan/services/background_service.dart';
+import 'package:mizan/services/widget_actions.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -125,6 +127,89 @@ void main() {
     );
     expect(pendingDays(), {3, 4, 5});
   });
+
+  group(
+    'only the app recovers the file (R12): the replan and a widget tap',
+    () {
+      setUp(() {
+        clock = FakeClock(at(0, 10));
+        final log = debugPrint; // a skipped run is logged
+        debugPrint = (_, {wrapWidth}) {};
+        addTearDown(() => debugPrint = log);
+      });
+
+      /// Each file in the folder, with its bytes.
+      Map<String, List<int>> files() => {
+        for (final f in dir.listSync().whereType<File>())
+          f.uri.pathSegments.last: f.readAsBytesSync(),
+      };
+
+      /// A background replan, then a widget tap: whether the replan ran.
+      Future<bool> background() async {
+        final ran = await handleBackgroundTask(
+          kReplanTask,
+          database: file,
+          overrides: fakes(),
+        );
+        await widgetCallback(
+          Uri.parse('mizan://widget/add?item=water&amount=1&day=2026-12-14'),
+          database: file,
+          overrides: fakes(),
+        );
+        return ran;
+      }
+
+      test('headless waits out an import', () async {
+        await seed(const [ClockRef(20, 0)]);
+        File('${file.path}.import-tmp').writeAsStringSync('half an import');
+        final before = files();
+        expect(await background(), isFalse);
+        expect(files(), before);
+        expect(platform.initCalls, 0);
+      });
+
+      test('headless after a crashed import', () async {
+        await seed(const [ClockRef(20, 0)]);
+        file.renameSync('${file.path}.pre-import'); // died between the renames
+        final before = files();
+        expect(await background(), isFalse);
+        expect(files(), before);
+        expect(platform.initCalls, 0);
+
+        // The next app boot puts the old data back.
+        final app = await boot(
+          database: file,
+          exports: Directory('${dir.path}/exports'),
+          overrides: fakes(),
+        );
+        final db = app.container.read(databaseProvider);
+        try {
+          expect((await ItemRepository(db).loadAll()).keys, ['metformin']);
+          // It replans from the old data; settled before the file closes.
+          await app.container.read(notificationSchedulerProvider).runNow();
+          expect(platform.scheduled, isNotEmpty);
+        } finally {
+          app.dispose();
+          await db.close();
+        }
+      });
+
+      test('headless with no database', () async {
+        expect(await background(), isFalse);
+        expect(dir.listSync(), isEmpty);
+      });
+
+      test(
+        'a finished import keeps .pre-import (P33): headless still runs',
+        () async {
+          await seed(const [ClockRef(20, 0)]);
+          File('${file.path}.pre-import').writeAsStringSync('the data before');
+          expect(await background(), isTrue);
+          expect(platform.scheduled, isNotEmpty);
+        },
+      );
+    },
+  );
 
   test('background task survives a failed boot', () async {
     clock = FakeClock(at(0, 10));
