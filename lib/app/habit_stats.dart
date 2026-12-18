@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mizan_engine/mizan_engine.dart';
 
 /// A habit's rolling consistency and the units behind it.
@@ -8,6 +9,7 @@ class HabitStats {
 }
 
 /// How many times [habitStats] computed rather than reused (for tests).
+@visibleForTesting
 int habitStatsRuns = 0;
 
 /// One memo per events snapshot (a new snapshot is a data change); it also

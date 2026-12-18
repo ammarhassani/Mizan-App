@@ -1,5 +1,8 @@
 # Screenshots for review, not checks: run them with
 #   flutter test --tags golden --run-skipped --update-goldens
+# Measurements, not checks: flutter test --tags perf --run-skipped
 tags:
   golden:
     skip: "goldens: flutter test --tags golden --run-skipped"
+  perf:
+    skip: "perf: flutter test --tags perf --run-skipped"

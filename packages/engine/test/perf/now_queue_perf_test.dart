@@ -46,28 +46,42 @@ void main() {
     expect(ms, lessThan(20));
   });
 
-  // DayContextLoader.load (lib/app) is a constructor call over snapshots
-  // already in memory, and the file imports Flutter, so it cannot run here.
-  // What it stands for is measured: the DayContext it builds, and the
-  // EffectiveEvents resolve that happens once per data change.
-  test('DayContext + EffectiveEvents load < 30 ms', () {
-    final build = median(
-      () => DayContext(
-        clock: data.clock,
-        mizanDay: PerfData.today,
-        items: data.items,
-        events: effective,
-        seasons: const SeasonPack([]),
-      ),
-    );
-    final resolve = median(() => EffectiveEvents(data.events), runs: 20);
+  // DayContextLoader.load (lib/app) is a constructor over snapshots in
+  // memory, and its file imports Flutter, so it cannot run here. What a data
+  // change pays is measured instead: a fresh EffectiveEvents over all the
+  // events, its three lazy lookup tables built (forRef, onDay,
+  // forOccurrence), then the first Now queue on that snapshot.
+  test('data change: resolve + lookup tables + first queue < 30 ms', () {
+    final events = data.events;
+    final item = ItemRef.item('habit0');
+    final key = occurrenceKey(item, PerfData.today.addDays(-1), 0);
+    EffectiveEvents fresh() {
+      final e = EffectiveEvents(events);
+      e.forRef(item);
+      e.onDay(PerfData.today);
+      e.forOccurrence(key);
+      return e;
+    }
+
+    final tables = median(fresh);
+    final withQueue = median(() {
+      buildNowQueue(
+        data.at(15),
+        DayContext(
+          clock: data.clock,
+          mizanDay: PerfData.today,
+          items: data.items,
+          events: fresh(),
+          seasons: const SeasonPack([]),
+        ),
+      );
+    });
     print(
-      'DayContext build median: ${build.toStringAsFixed(3)} ms; '
-      'EffectiveEvents resolve median: ${resolve.toStringAsFixed(2)} ms '
-      '(budget 30)',
+      'data change median: resolve + 3 lookup tables '
+      '${tables.toStringAsFixed(2)} ms; with first buildNowQueue '
+      '${withQueue.toStringAsFixed(2)} ms (budget 30)',
     );
-    expect(build, lessThan(30));
-    expect(resolve, lessThan(30));
+    expect(withQueue, lessThan(30));
   });
 
   test('consistencyFor over all habits < 100 ms', () {
@@ -103,29 +117,26 @@ void main() {
     expect(warm, lessThan(100));
   });
 
-  test(
-    'consistencyFor + consistencyUnits over all habits (a stats screen)',
-    () {
-      final habits = data.habits;
-      final ms = median(() {
-        final periods = statePeriodsFrom(effective);
-        for (final h in habits) {
-          consistencyUnits(
-            h,
-            PerfData.today,
-            events: effective,
-            periods: periods,
-            clock: data.clock,
-            all: data.items,
-            weekStart: 1,
-            quranInExcused: false,
-          );
-        }
-      });
-      print(
-        'consistencyUnits x${habits.length} median: '
-        '${ms.toStringAsFixed(2)} ms',
-      );
-    },
-  );
+  test('consistencyUnits over all habits (no budget; reported)', () {
+    final habits = data.habits;
+    final ms = median(() {
+      final periods = statePeriodsFrom(effective);
+      for (final h in habits) {
+        consistencyUnits(
+          h,
+          PerfData.today,
+          events: effective,
+          periods: periods,
+          clock: data.clock,
+          all: data.items,
+          weekStart: 1,
+          quranInExcused: false,
+        );
+      }
+    });
+    print(
+      'consistencyUnits x${habits.length} median: '
+      '${ms.toStringAsFixed(2)} ms',
+    );
+  });
 }

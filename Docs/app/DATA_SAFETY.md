@@ -32,7 +32,7 @@ The database is `<app support>/mizan.sqlite`. On Android that is `files/` (path_
 Once any file is included, Auto Backup leaves out everything else. The excludes repeat that for the files that matter. Rule paths take no wildcards, so `*.bak-v*` is listed as `mizan.sqlite.bak-v1`, the first copy a migration will make.
 
 **Size.** Auto Backup stores at most 25 MB per app. Only the database counts here.
-- Measured: the two-year dataset (60 items, 37,970 events) is a SQLite file of 8,454,144 bytes (8.1 MiB). That leaves about 16.9 MB under the 25 MB limit, 3.0 times the size. See Docs/app/PERFORMANCE.md.
+- Measured: the two-year dataset (60 items, 37,970 events) is a SQLite file of 8,454,144 bytes (8.45 MB). That leaves 16.55 MB under the 25 MB limit, 3.0 times the size. See Docs/app/PERFORMANCE.md.
 
 **iOS.** iCloud device backup includes `Library/Application Support` and leaves out `Caches` and `tmp`, where the exports go. The user turns iCloud Backup on or off, and Apple encrypts it. No code is needed.
 
