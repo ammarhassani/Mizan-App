@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widget picker's names and descriptions: the only words the native widgets own. -->
 <resources>
+    <string name="app_name">Mizan</string>
     <string name="widget_next_name">Next item</string>
     <string name="widget_next_description">Your next item and its time, with Done.</string>
     <string name="widget_today_name">Today</string>

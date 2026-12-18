@@ -64,3 +64,7 @@ android/.gradle/
 android/local.properties
 *.iml
 .idea/
+
+# Release signing (never commit)
+android/key.properties
+*.jks
