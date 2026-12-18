@@ -31,6 +31,13 @@ Run: `cd packages/engine && dart test -t perf --run-skipped`. The `perf` tag is 
 
 `StatsScreen` and `HabitScreen` watch `nowViewProvider`, which emits on every minute tick, and used to recount every habit's whole history each time. `lib/app/habit_stats.dart` now memoizes `consistencyFor` and `consistencyUnits` per habit. The key is the items snapshot, the events snapshot, the day clock (settings) and the Mizan day. Any data or settings change builds new snapshots, and the Mizan day rolling over changes the day. Tests: `stats recompute only on change` (`test/ui/review/stats_test.dart`): five minutes of ticks, with no data change, recompute nothing; `test/app/habit_stats_test.dart`: a log, a settings write and a new Mizan day each recompute.
 
+## Widget snapshot (reported, not gated)
+
+From the final review's own scratch measurement, not a committed benchmark and not a gate: one publish (`buildWidgetSnapshot`, `lib/app/widget_snapshot.dart`) runs about 17 `buildNowQueue` calls: one at each instant a card can come up over today and tomorrow, and one for Today's list. On the PC with the two-year dataset the median was about 100 ms.
+
+- It runs on the UI isolate, at the end of every scheduler run, so 2 s (the debounce) after each data or settings change.
+- If it shows as a dropped frame after a log on a real phone, move the build to `Isolate.run`, or build fewer instants.
+
 ## Database size (Auto Backup, R3)
 
 The dataset above, written through the app's own `ItemRepository` and `EventLog` into an on-disk drift/SQLite file, then `PRAGMA wal_checkpoint(TRUNCATE)`:

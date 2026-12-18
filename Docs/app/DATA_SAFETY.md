@@ -1,6 +1,6 @@
 # Data safety
 
-Mizan sends nothing anywhere (red line 11). The only way the data leaves the phone is the phone's own encrypted backup, which the user controls, and a file the user exports and shares. Spec §7.9 protects the data in three ways:
+Mizan sends nothing anywhere (red line 11). The only ways the data leaves the phone are the phone's own backup, which the user controls, and a file the user exports and shares. On Android 12 and later the cloud backup is made only when it is end-to-end encrypted; on Android 7 to 11 it has no such gate (below). Spec §7.9 protects the data in three ways:
 
 - the phone's own backup;
 - the manual JSON export and import (Settings → Data);

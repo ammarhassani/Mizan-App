@@ -1,5 +1,21 @@
 # Mizan Reboot — Build Handoff
 
+## Current state (read this first)
+
+- **Plans 01–05 are done**, on branch `reboot`.
+- **Plan 06 Part A is done** (Tasks 1–12, on the Windows PC) and pushed after its final whole-branch review.
+- **The prototype is retired:** git keeps it at the tag `prototype-final` (see the note under the table below).
+- **Next: plan 06 Part B, on the Mac** (Xcode). Prepare the machine as in §1, then:
+  ```bash
+  git checkout reboot
+  git pull
+  claude "Read Docs/superpowers/HANDOFF.md, Docs/superpowers/plans/2026-12-15-mizan-06-widgets-platform-release.md and Docs/superpowers/plans/2026-12-15-mizan-06-rulings.md. Execute plan 06 Part B, Tasks 13 and 14 (iOS widgets, then the iOS platform pass), with superpowers:subagent-driven-development, then stop for the Part B review."
+  ```
+
+§2, §3 and the Executor instructions below are **historical**: they ran plans 01–03 and stopped for the prototype review. Do not follow them again.
+
+---
+
 This repository is being rebuilt from a SwiftUI iOS app into a Flutter app for iPhone and Android: a Muslim-first **life tracker** with prayer at the top of the day. Everything needed to build it is in this repo.
 
 | Document | Path |
@@ -29,7 +45,7 @@ The prototype plan 03 built was retired in plan 06 Task 11: it is no longer in t
    git checkout reboot
    ```
 
-## 2. Run the build (owner)
+## 2. Run the build (owner) — historical, done
 
 From the repository root:
 
@@ -41,7 +57,7 @@ The run is long. To avoid approving every file edit and test run, start Claude C
 
 It builds plans 01 → 02 → 03 and **stops** after plan 03 with a prototype for you to review.
 
-## 3. After the stop (owner)
+## 3. After the stop (owner) — historical, done
 
 1. Done: the review's answers are in `Docs/prototype/REVIEW.md` and the design knobs in `Docs/prototype/chosen-tokens.json`. The prototype itself is retired (see the note under the table).
 2. Then continue with:
@@ -51,7 +67,9 @@ It builds plans 01 → 02 → 03 and **stops** after plan 03 with a prototype fo
 
 ---
 
-## Executor instructions (for Claude)
+## Executor instructions (for Claude) — historical: plans 01–03 only
+
+These built plans 01–03. For the current work, follow "Current state" at the top.
 
 1. Read the spec, the roadmap, and then each plan before executing it. The spec decides when a plan is unclear; if they conflict, stop and ask the owner instead of guessing.
 2. Execute **plan 01**, then **plan 02**, then **plan 03**, each with **`superpowers:subagent-driven-development`** (fresh implementer per task, fresh reviewer per task, whole-branch review at the end of each plan). Use `superpowers:test-driven-development` inside tasks. Use `frontend-design:frontend-design` for every UI task in plan 03.

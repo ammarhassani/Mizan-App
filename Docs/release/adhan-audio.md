@@ -19,4 +19,5 @@ The six files below come from the old Swift app (git tag `swift-final`, `MizanAp
 2. Convert (iOS notification sounds must be 30 s or less):
    - iOS: `ffmpeg -i in.mp3 -t 30 -ac 1 -ar 22050 out.caf`, saved as `<id>.caf` and added to the Runner bundle.
    - Android: `ffmpeg -i in.mp3 -t 30 -ac 1 -ar 22050 out.ogg`, saved as `android/app/src/main/res/raw/<id>.ogg`.
-3. Add an `AdhanSound` to `kAdhanSounds` in `lib/services/adhan_sounds.dart`.
+3. Before the first sound ships: give `AdhanSound` a display-name field, with an en and an ar ARB key per sound (`"x-review": "native-arabic"` on the Arabic one). Today the sounds row in Notifications settings shows the raw id (`lib/ui/settings/notification_settings.dart`, `(s.id, s.id)`).
+4. Add an `AdhanSound` to `kAdhanSounds` in `lib/services/adhan_sounds.dart`.

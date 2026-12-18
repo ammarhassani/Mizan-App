@@ -5,7 +5,8 @@ Tick each line before submitting. Items marked (Mac) wait for Part B of plan 06.
 ## 1. Store paperwork
 
 - [ ] App Store privacy label: "Data Not Collected".
-- [ ] Play Data safety form: no data collected, none shared. Cloud backup is encrypted-only; a phone with no screen lock gets no cloud backup (`Docs/app/DATA_SAFETY.md`).
+- [ ] Play Data safety form: no data collected, none shared. Cloud backup is end-to-end encrypted or not made on Android 12 and later only; on Android 7 to 11 the cloud copy has no encryption gate (`Docs/app/DATA_SAFETY.md`).
+- [ ] **Owner decision: cloud backup on Android 7 to 11.** `backup_rules.xml` has no encryption gate there. Either add `requireFlags="clientSideEncryption"` to its includes (first check which of those versions honour it, and what it does to device-to-device transfer), or accept the unencrypted cloud copy on those versions. The cost already paid on Android 12 and later (R14): a phone with no screen lock gets no cloud backup of Mizan; device transfer and the manual export still work.
 - [ ] Play exact alarms: the app uses `SCHEDULE_EXACT_ALARM` with the user grant and an inexact fallback, not `USE_EXACT_ALARM`. Play limits `USE_EXACT_ALARM` to alarm-clock and calendar apps. Re-check the policy before submitting (`Docs/release/play-exact-alarm.md`).
 - [ ] The Time Sensitive Notifications entitlement is in the provisioning profile (Mac).
 - [ ] `ios/Runner/PrivacyInfo.xcprivacy` is in the Runner target (Mac, Task 14). It declares:
@@ -18,7 +19,7 @@ Tick each line before submitting. Items marked (Mac) wait for Part B of plan 06.
 
 ## 2. Reviews
 
-- [ ] Scholar review of every `"x-review": "scholar"` content item (`assets/content/`), and of the keys `stateHadith`, `stateHope`, `stateQuranNote`, `stateFourDays`, `stateExcusedNote`, `stateFastOptional`, and the muhasabah copy.
+- [ ] Scholar review of every `"x-review": "scholar"` content item (`assets/content/`), and of the keys `stateHadith`, `stateHope`, `stateQuranNote`, `stateFourDays`, `stateStaying`, `stateExcusedNote`, `stateFastOptional`, and the muhasabah copy.
 - [ ] The open questions in `Docs/fiqh/2026-12-14-decisions.md`.
 - [ ] Native-Arabic review of every `"x-review": "native-arabic"` key.
 - [ ] Every row of `Docs/release/hadith-check.md` verified (binbaz.org.sa, binothaimeen.net, alifta.gov.sa, or the printed collection). Regenerate with `dart run tool/hadith_refs.dart` after any content change.
@@ -39,6 +40,7 @@ All current:
 - [ ] `Docs/app/DATA_SAFETY.md`
 - [ ] `Docs/app/ACCESSIBILITY.md`
 - [ ] `Docs/app/PERFORMANCE.md` (cold start 2096 ms on the emulator; measure on a real device)
+- [ ] Every item those docs leave owed, done on real phones: the audio TalkBack walk and VoiceOver (`Docs/app/ACCESSIBILITY.md`, "Owner and Claude Design follow-ups"); the maker steps on each maker's phone and the re-run of drill 2's device-location half (`Docs/app/RELIABILITY.md`, "Still to do on real phones"); the widget buttons at 40/36 dp and the sun band's ticks under 48 dp (`Docs/app/ACCESSIBILITY.md`); the cold start on a real device (`Docs/app/PERFORMANCE.md`).
 
 ## 5. Red-line read-through
 

@@ -8,9 +8,9 @@ The spec is one product but several subsystems, so it is built through a sequenc
 
 | # | Plan | Status | Depends on | Ends with |
 |---|---|---|---|---|
-| 01 | Foundation & Engine — `2026-12-14-mizan-01-foundation-engine.md` | Ready | — | Flutter workspace; `mizan_engine` fully tested (prayer, Mizan day, items, occurrences, axioms, grace, paths, seasons, Now queue, facts, stats, notification plan) |
-| 02 | Data Layer & Services — `2026-12-14-mizan-02-data-services.md` | Ready | 01 | Drift event log, repositories, live Now queue, location, notifications, backup, l10n scaffold |
-| 03 | Visual Prototype — `2026-12-14-mizan-03-visual-prototype.md` | Ready | 01 | Clickable prototype + screenshots + `Docs/prototype/REVIEW.md` → **STOP for owner review** |
+| 01 | Foundation & Engine — `2026-12-14-mizan-01-foundation-engine.md` | Done (built on branch `reboot`) | — | Flutter workspace; `mizan_engine` fully tested (prayer, Mizan day, items, occurrences, axioms, grace, paths, seasons, Now queue, facts, stats, notification plan) |
+| 02 | Data Layer & Services — `2026-12-14-mizan-02-data-services.md` | Done (built on branch `reboot`) | 01 | Drift event log, repositories, live Now queue, location, notifications, backup, l10n scaffold |
+| 03 | Visual Prototype — `2026-12-14-mizan-03-visual-prototype.md` | Done (reviewed; retired in plan 06 Task 11, tag `prototype-final`) | 01 | Clickable prototype + screenshots + `Docs/prototype/REVIEW.md` → **STOP for owner review** |
 | 04 | Design System & Screens — `2026-12-14-mizan-04-design-system-screens.md` | Done (built on branch `reboot`) | 02, 03, **05** + owner feedback | The real app on both platforms |
 | 05 | Content Library — `2026-12-14-mizan-05-content-library.md` | Done (built on branch `reboot`) | 01 | Full paths, seasons, presets and copy in AR + EN |
 | 06 | Widgets, Platform Polish & Release Prep — `2026-12-15-mizan-06-widgets-platform-release.md` | Part A done on the PC (Tasks 1-12), waiting for the final review; Part B waits for the Mac (Xcode) | 04 | Widgets, adhan audio, accessibility and performance pass, release checklist |

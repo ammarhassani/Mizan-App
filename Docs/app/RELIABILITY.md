@@ -2,7 +2,7 @@
 
 Reminders on Android can be held back in two ways: the phone's battery saver pauses the app, or exact alarms are not allowed. Mizan handles both without asking for a new permission.
 
-- **Exact alarms not allowed:** Notifications shows one notice with "Allow exact alarms" (R31). Until then every reminder is scheduled inexact and still arrives, a few minutes off at most (drill 3).
+- **Exact alarms not allowed:** Notifications shows one notice with "Allow exact alarms" (R31). Until then every reminder is scheduled inexact and still arrives, usually a few minutes off (drill 3: 32 s late, inside a 3 min 12 s window). Doze and the app standby buckets can defer an inexact alarm further on an idle phone.
 - **Battery saver:** Notifications → "Reminders not arriving?" (Android only) opens plain steps for the phone's maker and one slab, "Open battery settings".
   - The maker comes from `Build.MANUFACTURER` over the `mizan/platform` channel (`MainActivity.kt`, `PlatformService`).
   - Copy groups: Samsung; Xiaomi, Redmi and POCO; Huawei and Honor; OnePlus, OPPO and realme; vivo; every other phone (generic).
@@ -65,7 +65,7 @@ adb shell dumpsys notification --noredact | grep -ci metformin
 - **On time:** posted at 11:51:00.032, 32 ms after the dose time.
 - **Lock screen:** the whole unredacted record says "Reminder" and "Time for your reminder.", with Taken and Skipped. No public version is needed, because the private text itself has no name. "Metformin" appears nowhere in the dump.
 
-### 2. Time zone: PASS
+### 2. Time zone: PASS (chosen city); device location: re-run owed
 
 **Chosen city (Riyadh).** The app was open; the zone changed under it, then the app was reopened.
 
@@ -112,6 +112,7 @@ adb shell input keyevent KEYCODE_HOME; adb shell monkey -p com.mizanapp.app -c a
   - The notifications were replanned: the alarm set changed (`1797592380000`, `1797600780000`, … replaced the Riyadh instants), and the critical dose at its fixed 16:55 moved to Dubai's 16:55 (`1797598500000`).
   - The widgets were republished and redrawn.
 - **Finding (not changed in this task).** On the first reopen with device location, Google Play services showed its "Location Accuracy" dialog over the app ("For a better experience, your device will need to use Location Accuracy … No thanks / Turn on"). geolocator's settings check raises it during the resume refresh, which runs without a user action. It is not a permission prompt, but it is a system dialog nobody asked for. I tapped "Turn on" to go on.
+- **Since then (plan 06 ruling R11, Task 11):** the resume refresh no longer asks for a fresh fix. It reads only the last known position, and with none it keeps the saved place, so the dialog has no cause to appear. The device-location half above ran on the old code: **re-run owed**, on a real phone (see "Still to do on real phones").
 
 ### 3. Exact alarms denied: PASS
 
@@ -262,3 +263,4 @@ Location Accuracy stays on in the emulator's Google settings, from drill 2.
 
 - The maker-specific steps (Samsung, Xiaomi, Huawei, OnePlus, vivo) are written from those phones' public settings paths. This emulator can only show the generic group. Menu names differ between OS versions: check each group on a real phone of that maker, in en and ar.
 - The Arabic copy carries `x-review: native-arabic` and waits for a native reader.
+- Drill 2's device-location half, again, on the R11 code: move between two zones, reopen, and confirm the times follow and no Location Accuracy dialog appears.
