@@ -15,6 +15,7 @@ final class DayClock {
   final GeoLocation loc;
   final PrayerSettings settings;
   final Map<CivilDate, PrayerDay> _cache = {};
+  final Map<CivilDate, HijriDate> _hijri = {};
 
   DayClock(this.loc, this.settings);
 
@@ -49,8 +50,12 @@ final class DayClock {
     );
   }
 
-  HijriDate hijriDaytime(CivilDate mizanDay) =>
-      hijriOf(mizanDay, offsetDays: settings.hijriOffsetDays);
+  /// Cached: the settings are fixed per clock, and a consistency count asks
+  /// once per unit of a habit's whole history.
+  HijriDate hijriDaytime(CivilDate mizanDay) => _hijri.putIfAbsent(
+    mizanDay,
+    () => hijriOf(mizanDay, offsetDays: settings.hijriOffsetDays),
+  );
 
   tz.TZDateTime resolveClock(CivilDate mizanDay, ClockRef c) {
     final zone = loc.zone;

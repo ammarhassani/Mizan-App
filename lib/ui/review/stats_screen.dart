@@ -6,6 +6,7 @@ import 'package:mizan_engine/mizan_engine.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../app/day_context_loader.dart';
+import '../../app/habit_stats.dart';
 import '../../app/l10n_ext.dart';
 import '../../app/providers.dart';
 import '../../app/ui_providers.dart';
@@ -31,8 +32,6 @@ class StatsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ponytail: recounts every habit's whole history on each minute tick;
-    // watch a day-level provider if that shows in profiles.
     final view = ref.watch(nowViewProvider).value;
     final content = ref.watch(contentProvider).value;
     final enrolled = ref.watch(enrollmentsProvider).value;
@@ -137,28 +136,8 @@ class StatsScreen extends ConsumerWidget {
     bool calm,
   ) {
     final look = Look.of(context), t = look.t, l = context.l10n;
-    final today = ctx.mizanDay, s = ctx.clock.settings;
-    final periods = statePeriodsFrom(ctx.events);
-    final c = consistencyFor(
-      h,
-      today,
-      events: ctx.events,
-      periods: periods,
-      clock: ctx.clock,
-      all: ctx.items,
-      weekStart: s.weekStart,
-      quranInExcused: s.quranInExcused,
-    );
-    final units = consistencyUnits(
-      h,
-      today,
-      events: ctx.events,
-      periods: periods,
-      clock: ctx.clock,
-      all: ctx.items,
-      weekStart: s.weekStart,
-      quranInExcused: s.quranInExcused,
-    );
+    final today = ctx.mizanDay;
+    final hs = habitStats(ctx, h), c = hs.consistency, units = hs.units;
     // The units that count, as in "of the last 28": one a day a state
     // hides (Excused) is not among them, so it leaves no gap.
     final cells = [

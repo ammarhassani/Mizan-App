@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mizan_engine/mizan_engine.dart';
 
 import '../../app/day_context_loader.dart';
+import '../../app/habit_stats.dart';
 import '../../app/l10n_ext.dart';
 import '../../app/now_controller.dart';
 import '../../app/providers.dart';
@@ -269,8 +270,6 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // ponytail: rebuilt on every minute tick, recounting consistency;
-    // watch a day-level provider if that shows in profiles.
     final view = ref.watch(nowViewProvider).value;
     final content = ref.watch(contentProvider).value;
     final enrolled = ref.watch(enrollmentsProvider).value;
@@ -292,16 +291,7 @@ class _HabitScreenState extends ConsumerState<HabitScreen> {
     final look = Look.of(context), t = look.t, l = context.l10n;
     final s = ctx.clock.settings;
     final periods = statePeriodsFrom(ctx.events);
-    final c = consistencyFor(
-      h,
-      today,
-      events: ctx.events,
-      periods: periods,
-      clock: ctx.clock,
-      all: ctx.items,
-      weekStart: s.weekStart,
-      quranInExcused: s.quranInExcused,
-    );
+    final c = habitStats(ctx, h).consistency;
     final unit = switch (naturalUnitOf(item.repeat)) {
       NaturalUnit.day => 'day',
       NaturalUnit.week => 'week',

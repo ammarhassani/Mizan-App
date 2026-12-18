@@ -1,0 +1,5 @@
+# Benchmarks against the plan 06 budgets, not checks of behaviour:
+#   dart test -t perf --run-skipped
+tags:
+  perf:
+    skip: "perf: dart test -t perf --run-skipped"

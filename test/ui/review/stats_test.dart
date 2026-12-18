@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan/app/habit_stats.dart';
 import 'package:mizan/design/clay/carved_squares.dart';
 import 'package:mizan/design/tokens.dart';
 import 'package:mizan/ui/menu_screen.dart';
@@ -45,6 +46,24 @@ List<LogEvent> duhaDone() => [
 
 void main() {
   setUpAll(loadContentAndFonts);
+
+  testAxiom('stats recompute only on change', (tester) async {
+    await pump(
+      tester,
+      at(22, 0),
+      items: [...fixture(), duha],
+      events: [...seed(), ...duhaDone()],
+    );
+    await openStats(tester);
+    final runs = habitStatsRuns;
+    expect(runs, greaterThan(0));
+    // Five minutes of ticks, no data change: nothing is recounted.
+    for (var i = 0; i < 5; i++) {
+      fake.advance(const Duration(minutes: 1));
+      await settle(tester);
+    }
+    expect(habitStatsRuns, runs);
+  });
 
   testAxiom('a habit: rolling consistency, 28 carved squares, the longest '
       'run, where it stands on its path', (tester) async {
