@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:sqlite3/common.dart' show CommonDatabase;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 part 'database.g.dart';
@@ -100,6 +101,7 @@ Future<void> backupBeforeMigration(File db, int from, int to) async {
 int readUserVersion(File db) {
   final conn = sqlite.sqlite3.open(db.path, mode: sqlite.OpenMode.readOnly);
   try {
+    configureConnection(conn); // a headless boot may meet the app's commit
     return conn.select('PRAGMA user_version').first.values.first as int;
   } finally {
     conn.close();
@@ -129,9 +131,19 @@ Future<void> prepareDatabaseFile(File file) async {
   }
 }
 
+/// Run on every connection to the file. The app, the background replan and
+/// a widget tap each open it from their own isolate: a connection meeting
+/// another's lock waits up to 5 s instead of failing at once ("database is
+/// locked") and losing its write.
+void configureConnection(CommonDatabase db) =>
+    db.execute('PRAGMA busy_timeout = 5000');
+
 /// A connection to [file] on drift's background isolate, opened on the first
 /// query.
 QueryExecutor openDatabaseFile(File file) => driftDatabase(
   name: 'mizan',
-  native: DriftNativeOptions(databasePath: () async => file.path),
+  native: DriftNativeOptions(
+    databasePath: () async => file.path,
+    setup: configureConnection,
+  ),
 );

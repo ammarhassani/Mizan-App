@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +127,9 @@ void main() {
 
   test('background task survives a failed boot', () async {
     clock = FakeClock(at(0, 10));
+    final log = debugPrint; // the failure is logged: keep the output clean
+    debugPrint = (_, {wrapWidth}) {};
+    addTearDown(() => debugPrint = log);
     // Its folder is a file: the database cannot open.
     final blocker = File('${dir.path}/blocker')..writeAsStringSync('');
     expect(

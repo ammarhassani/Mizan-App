@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -126,5 +127,43 @@ void main() {
       );
       await d.close();
     });
+  });
+
+  test('a write waits for another connection\'s write, then succeeds', () async {
+    // The app, the background replan and a widget tap each open the file,
+    // each connection on its own isolate with openDatabaseFile's setup
+    // (which itself needs path_provider, so not here).
+    final dir = Directory.systemTemp.createTempSync('mizan_busy');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/mizan.sqlite');
+    MizanDatabase open() => MizanDatabase(
+      NativeDatabase.createInBackground(file, setup: configureConnection),
+    );
+    final a = open(), b = open();
+    addTearDown(() async {
+      await a.close();
+      await b.close();
+    });
+    Future<void> insert(MizanDatabase d, String id) => d.customStatement(
+      "INSERT INTO events (id, occurred_at_utc, mizan_day, hijri, tz_name, "
+      "ref_key, kind, payload) VALUES ('$id', 1, '2026-12-14', '1448-06-03', "
+      "'UTC', 'r', 'done', '{}')",
+    );
+    await a.customSelect('SELECT 1').get(); // creates the schema
+    await b.customSelect('SELECT 1').get();
+
+    final held = Completer<void>();
+    final aWrites = a.transaction(() async {
+      await insert(a, 'from-a');
+      held.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await held.future; // a holds the write lock
+    await insert(b, 'from-b');
+    await aWrites;
+    expect(
+      {for (final e in await b.select(b.events).get()) e.id},
+      {'from-a', 'from-b'},
+    );
   });
 }
