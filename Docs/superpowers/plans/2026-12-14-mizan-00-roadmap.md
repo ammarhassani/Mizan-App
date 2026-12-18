@@ -13,7 +13,7 @@ The spec is one product but several subsystems, so it is built through a sequenc
 | 03 | Visual Prototype — `2026-12-14-mizan-03-visual-prototype.md` | Done (reviewed; retired in plan 06 Task 11, tag `prototype-final`) | 01 | Clickable prototype + screenshots + `Docs/prototype/REVIEW.md` → **STOP for owner review** |
 | 04 | Design System & Screens — `2026-12-14-mizan-04-design-system-screens.md` | Done (built on branch `reboot`) | 02, 03, **05** + owner feedback | The real app on both platforms |
 | 05 | Content Library — `2026-12-14-mizan-05-content-library.md` | Done (built on branch `reboot`) | 01 | Full paths, seasons, presets and copy in AR + EN |
-| 06 | Widgets, Platform Polish & Release Prep — `2026-12-15-mizan-06-widgets-platform-release.md` | Part A done on the PC (Tasks 1-12), waiting for the final review; Part B waits for the Mac (Xcode) | 04 | Widgets, adhan audio, accessibility and performance pass, release checklist |
+| 06 | Widgets, Platform Polish & Release Prep — `2026-12-15-mizan-06-widgets-platform-release.md` | Part A done on the PC (Tasks 1-12, final review passed; rulings in `2026-12-15-mizan-06-rulings.md`); Part B (Tasks 13-14) waits for the Mac (Xcode) | 04 | Widgets, adhan audio, accessibility and performance pass, release checklist |
 
 ## Gate: owner prototype review (after plan 03)
 

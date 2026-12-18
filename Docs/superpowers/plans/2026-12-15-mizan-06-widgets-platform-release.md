@@ -223,6 +223,8 @@ Spec §6.16: "The first 90 days are treated as the habit-forming window: new run
   "arabicDigits": false,
   "builtAt": 0,
   "validUntil": 0,
+  "todayUntil": 0,
+  "hijriUntil": 0,
   "palette": {"light": {"wall":0,"wallShade":0,"ink":0,"inkSoft":0,"accent":0,"onAccent":0},
               "dark":  {"wall":0,"wallShade":0,"ink":0,"inkSoft":0,"accent":0,"onAccent":0}},
   "strings": {"next":"","nothingDue":"","openApp":"","done":"","more":""},
@@ -370,6 +372,7 @@ There are three RemoteViews widgets. **Next** is next item and its time, with Do
 - **Colours** come from `palette.light` or `palette.dark`, following the system night mode.
 - **Layout direction** comes from `rtl`.
 - **Neutral state:** with no snapshot, an expired one, or nothing due, the widget shows `strings.nothingDue` or `strings.openApp`, and a tap opens the app.
+- **Day-bound fields (ruling R17):** `today` rows show only while now < `todayUntil` (the next Fajr), and `hijri` only while now < `hijriUntil` (the next Maghrib); both are boundaries for the redraw alarm. A snapshot without them falls back to `validUntil`.
 - **Taps:**
   - Done and quick-add send their URI through `HomeWidgetBackgroundIntent`.
   - Any other tap opens the app.
@@ -699,7 +702,7 @@ Run Part B in a Claude Code session on the Mac, after Part A is pushed. Pull `re
 **The extension:**
 - Created in Xcode with File › New › Target › Widget Extension. Its deployment target is **iOS 17.0**, for interactive widgets; iOS 16 users get no widget.
 - Families are `systemSmall` and `systemMedium` only. No `accessory*` families, so no Lock Screen widget (red line 4).
-- The timeline uses snapshot entries: one timeline entry per `from`/`until` boundary, with a policy of `.after(validUntil)`.
+- The timeline uses snapshot entries: one timeline entry per `from`/`until` boundary, plus `todayUntil` and `hijriUntil` (ruling R17: no Today rows after Fajr, no Hijri date after Maghrib, until the next publish), with a policy of `.after(validUntil)`.
 
 **Behaviour:**
 - It matches Task 5.
@@ -720,6 +723,7 @@ Run Part B in a Claude Code session on the Mac, after Part A is pushed. Pull `re
 
 - [ ] **Background replan:**
   - Register `workmanager_apple` in `AppDelegate.swift`: register the periodic task `mizan.replan` (3 h) and the plugin registrant callback, as the package's iOS setup page says for the resolved version.
+  - Then lift the Android-only guard on the periodic-task registration in `lib/main.dart` (ruling R18), so iOS registers `mizan.replan` too.
   - Simulate it in the Xcode debugger: `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"mizan.replan"]`.
   - Confirm the pending notifications were rewritten.
 - [ ] **Capabilities and files:**
