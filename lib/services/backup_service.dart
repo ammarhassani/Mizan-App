@@ -213,6 +213,12 @@ class BackupService {
     }
     String? error;
     try {
+      // ponytail: a headless connection (a widget tap, the background
+      // replan) already open when the import starts is not stopped. Its
+      // autocommit INSERT mid-journal at the rename, then a crash, could
+      // leave a hot journal that SQLite applies to the imported file. The
+      // window is milliseconds. Upgrade path: hold BEGIN EXCLUSIVE on a raw
+      // connection across the swap.
       await db().close();
       if (_pre.existsSync()) _pre.deleteSync();
       _rename(dbFile, _pre.path);

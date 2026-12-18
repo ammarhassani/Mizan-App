@@ -113,4 +113,63 @@ void main() {
     app.onResume();
     await eventually(() => seen == 1 ? true : null);
   });
+
+  test('a resume re-reads the events only: the day clock stays', () async {
+    final dir = Directory.systemTemp.createTempSync('mizan_resume_clock');
+    final file = File('${dir.path}/mizan.sqlite');
+    initEngineTimeZones();
+    final at = tz.TZDateTime(tz.getLocation('Asia/Riyadh'), 2026, 12, 14, 8);
+    final app = await boot(
+      database: file,
+      exports: Directory('${dir.path}/exports'),
+      overrides: [
+        databaseExecutorProvider.overrideWithValue(NativeDatabase.new),
+        clockProvider.overrideWithValue(FakeClock(at)),
+        notificationPlatformProvider.overrideWithValue(FakePlatform()),
+        widgetPlatformProvider.overrideWithValue(FakeWidgetPlatform()),
+        deviceTimeZoneProvider.overrideWith(_Zone.new),
+      ],
+    );
+    final other = MizanDatabase(NativeDatabase(file));
+    addTearDown(() async {
+      await other.close();
+      await app.container.read(databaseProvider).close();
+      app.dispose();
+      dir.deleteSync(recursive: true);
+    });
+    final clock = DayClock(
+      const GeoLocation(24.7136, 46.6753, 'Asia/Riyadh'),
+      PrayerSettings.defaults(method: CalcMethod.ummAlQura),
+    );
+    await app.container
+        .read(settingsRepositoryProvider)
+        .saveLocation(clock.loc, cityLabel: 'Riyadh');
+    final clocks = <DayClock>{};
+    app.container.listen(dayClockProvider, (_, v) {
+      if (v case AsyncData(:final value)) clocks.add(value);
+    }, fireImmediately: true);
+    var seen = -1;
+    app.container.listen(eventsProvider, (_, v) {
+      if (v case AsyncData(:final value)) seen = value.events.length;
+    }, fireImmediately: true);
+    await eventually(() => clocks.isNotEmpty && seen == 0 ? true : null);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final built = clocks.length;
+
+    // A widget tap, in another isolate.
+    await EventLog(other).append(
+      clock.stamp(
+        id: 'tap',
+        at: at,
+        ref: const ItemRef.item('walk'),
+        kind: EventKind.done,
+      ),
+    );
+    app.onResume();
+    await eventually(() => seen == 1 ? true : null);
+    // A settings re-read would have rebuilt it by now: cold caches and a
+    // second scheduler run.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(clocks, hasLength(built));
+  });
 }

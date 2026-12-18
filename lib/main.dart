@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart' show HomeWidget;
 import 'package:workmanager/workmanager.dart';
@@ -20,6 +21,10 @@ Future<void> main() async {
 /// already registered runs on, its timing intact. The first run waits a
 /// period: the app replans as it starts. Never blocks the launch.
 Future<void> _replanInBackground() async {
+  // ponytail: Android only for now. On iOS no BGTaskScheduler launch
+  // handler is registered yet, and a task firing without one crashes the
+  // app; plan 06 Task 14 registers it in AppDelegate and enables iOS here.
+  if (defaultTargetPlatform != TargetPlatform.android) return;
   try {
     await Workmanager().initialize(callbackDispatcher);
     await Workmanager().registerPeriodicTask(

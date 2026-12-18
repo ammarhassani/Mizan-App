@@ -22,14 +22,16 @@ class MizanServices {
     _lifecycle = lifecycle ? AppLifecycleListener(onResume: onResume) : null;
   }
 
-  /// Back in the foreground: another isolate (a widget tap, the background
-  /// replan) may have written, and drift hears only this connection's
-  /// writes, so the tables are re-read. Time may have jumped and a border
+  /// Back in the foreground: a widget tap in another isolate may have
+  /// logged, and drift hears only this connection's writes, so the events
+  /// are re-read. Only the events: nothing else is written from another
+  /// isolate, and a settings re-read would rebuild the day clock (cold
+  /// caches, a second scheduler run). Time may have jumped and a border
   /// been crossed: re-ticks the clock, refreshes a device-following
   /// location, reschedules.
   void onResume() {
     final db = container.read(databaseProvider);
-    db.markTablesUpdated([db.itemRevisions, db.events, db.settingsKv]);
+    db.markTablesUpdated([db.events]);
     container.read(deviceTimeZoneProvider.notifier).onResume();
   }
 
@@ -44,11 +46,13 @@ class MizanServices {
 /// directory, and the database is opened before the services start, so a
 /// file that will not open fails the boot (there is no recovery screen).
 ///
-/// Only the app's own boot recovers a crashed import (R12). A headless boot
-/// fails, to run again later, while an import is under way or the file is
-/// missing: it must not delete the import's temp file, put the pre-import
-/// copy back between the import's renames, or create an empty database that
-/// stops the app's next boot from restoring that copy.
+/// Only the app's own boot recovers a crashed import (R12) or migrates the
+/// schema. A headless boot fails, to run again later, while an import is
+/// under way, the file is missing, or its schema is older than this build's:
+/// it must not delete the import's temp file, put the pre-import copy back
+/// between the import's renames, create an empty database that stops the
+/// app's next boot from restoring that copy, or race the app's migration
+/// after an update.
 // ponytail: checked, then opened: an import starting in between still races
 // (a tiny window, no longer the whole run); a no-create open would close it.
 Future<MizanServices> boot({
@@ -74,10 +78,12 @@ Future<MizanServices> boot({
     final version = container.read(schemaVersionProvider);
     if (headless) {
       if (!database.existsSync() ||
-          File('${database.path}.import-tmp').existsSync()) {
-        throw StateError('database missing or an import under way');
+          File('${database.path}.import-tmp').existsSync() ||
+          readUserVersion(database) < version) {
+        throw StateError(
+          'database missing, an import under way, or a migration owed',
+        );
       }
-      await backupBeforeMigration(database, readUserVersion(database), version);
       await container.read(databaseProvider).doWhenOpened((_) {});
     } else {
       await prepareDatabaseFile(database, schemaVersion: version);

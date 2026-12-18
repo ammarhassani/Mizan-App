@@ -194,6 +194,41 @@ void main() {
         }
       });
 
+      test('headless leaves a migration to the app', () async {
+        await seed(const [ClockRef(20, 0)]);
+        final before = files();
+        // Updated to a v2 app: its own boot migrates, never a background
+        // run racing it.
+        final v2 = [
+          ...fakes(),
+          schemaVersionProvider.overrideWithValue(2),
+          databaseProvider.overrideWith((ref) {
+            final db = MizanDatabase.forTesting(
+              NativeDatabase(ref.watch(databaseFileProvider)),
+              schemaVersion: 2,
+              onUpgrade: (m, from, to) async {},
+            );
+            ref.onDispose(db.close);
+            return db;
+          }),
+        ];
+        expect(
+          await handleBackgroundTask(
+            kReplanTask,
+            database: file,
+            overrides: v2,
+          ),
+          isFalse,
+        );
+        await widgetCallback(
+          Uri.parse('mizan://widget/add?item=water&amount=1&day=2026-12-14'),
+          database: file,
+          overrides: v2,
+        );
+        expect(files(), before); // no .bak-v1; still version 1
+        expect(platform.initCalls, 0);
+      });
+
       test('headless with no database', () async {
         expect(await background(), isFalse);
         expect(dir.listSync(), isEmpty);

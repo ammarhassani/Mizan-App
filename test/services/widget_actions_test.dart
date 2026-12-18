@@ -198,6 +198,14 @@ void main() {
     expect(await logged(), hasLength(1));
   });
 
+  test('before Fajr the Mizan day is still yesterday', () async {
+    // The control for the 06:00 tap above: Fajr rolls the day, not midnight.
+    // (The 16:00 read has closed by 03:00; the anytime Quran is open.)
+    clock.set(tz.TZDateTime(rz, 2026, 12, 15, 3));
+    expect(await tap(done('quran')), WidgetActionResult.logged);
+    expect((await logged()).single.mizanDay, today);
+  });
+
   test('critical and prayers are refused', () async {
     expect(await tap(done('met')), WidgetActionResult.refused);
     expect(
