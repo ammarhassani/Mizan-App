@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ebru: Android Next widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300..600&amp;family=Aref+Ruqaa:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+.ebw-btn{min-width:96px;height:52px;border:0;padding:0 18px;cursor:pointer;font:500 16px/1 'Alexandria',sans-serif;border-radius:46% 54% 52% 48% / 58% 44% 56% 42%;transition:transform 380ms cubic-bezier(.34,1.7,.5,1)}
+.ebw-btn:active{transform:scale(1.06,.9);transition:transform 100ms}
+.ebw-btn:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.ebw-btn{transition:none}.ebw-btn:active{transform:none}}
+</style>
+</helmet>
+<div style="width: 880px; height: 440px; display: flex; gap: 24px; font-family: 'Alexandria', sans-serif;">
+  <sc-for list="{{ widgets }}" as="w" hint-placeholder-count="2">
+    <div style="flex: 1; height: 440px; border-radius: 36px; display: flex; align-items: center; justify-content: center; background: {{ w.wall }};">
+      <div dir="{{ w.dir }}" lang="{{ w.lang }}" style="position: relative; width: 376px; height: 168px; border-radius: 26px; overflow: hidden; background: {{ w.c.ground }}; box-shadow: 0 18px 40px -22px rgba(0,0,0,.45);">
+        <canvas ref="{{ w.setCv }}" aria-hidden="true" width="376" height="168" style="position: absolute; inset: 0; width: 376px; height: 168px;"></canvas>
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding-inline: 22px 14px;">
+          <div style="flex: none; width: 98px; text-align: center; font: 700 {{ w.nameSize }} 'Aref Ruqaa', serif; color: {{ w.c.calmInk }};">{{ w.name }}</div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+            <div style="font-size: 13px; line-height: 18px; color: {{ w.c.calmSoft }};">{{ w.small }}</div>
+            <div style="font: {{ w.bigFont }}; color: {{ w.c.calmInk }}; font-variant-numeric: tabular-nums;">{{ w.big }}</div>
+          </div>
+          <sc-if value="{{ w.hasBtn }}" hint-placeholder-val="{{ true }}">
+            <button class="ebw-btn" onClick="{{ w.act }}" style="background: {{ w.btnBg }}; color: {{ w.btnInk }}; box-shadow: inset 0 -4px 8px rgba(0,0,0,.22), inset 0 3px 6px rgba(255,255,255,.3);">{{ w.btn }}</button>
+          </sc-if>
+          <sc-if value="{{ w.noBtn }}" hint-placeholder-val="{{ false }}">
+            <button class="ebw-btn" aria-label="Play again" onClick="{{ w.act }}" style="min-width: 48px; width: 48px; height: 48px; padding: 0; background: {{ w.c.calm }}; color: {{ w.c.calmInk }};"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 3.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":440}}'>
+const EBW = [
+  { lang: 'en', wall: 'linear-gradient(160deg,#DCE4E8,#9DB0C0)',
+    t: [{ name: 'Dhuhr', small: 'Open until', big: '15:21', btn: 'Prayed' }, { name: 'Asr 15:21', small: 'After Dhuhr', big: 'Read 1 page', btn: 'Done' }, { name: 'Asr', small: 'Done until Asr', big: '15:21', btn: '' }],
+    c: { ground: '#D5DEE3', bath: ['#24398A', '#2A9595', '#F4F1E8', '#7E9FC2', '#1B2A5A', '#B9C8D8', '#2F5FA8'], calm: '#F7F5EF', calmInk: '#1A1C3A', calmSoft: '#4A4D6A', ring: ['#E9A23B', '#2F8F6B', '#9C4F8A'], btn: [['#E9A23B', '#1A1C3A'], ['#23735A', '#F8F5EE']], edge: 'rgba(20,20,40,.18)' } },
+  { lang: 'ar', wall: 'linear-gradient(160deg,#1A2236,#06080F)',
+    t: [{ name: 'الظهر', small: 'مفتوحة حتى', big: '١٥:٢١', btn: 'صلّيت' }, { name: 'العصر ١٥:٢١', small: 'بعد الظهر', big: 'قراءة صفحة', btn: 'تم' }, { name: 'العصر', small: 'انتهيت حتى العصر', big: '١٥:٢١', btn: '' }],
+    c: { ground: '#0B0E2A', bath: ['#24348C', '#1D6A73', '#3A2A6A', '#151B4A', '#E6DECC', '#2B4FA8'], calm: '#161A44', calmInk: '#F6EEDC', calmSoft: '#C9C2D8', ring: ['#F0B44C', '#38B58A', '#C27BB4'], btn: [['#F0B44C', '#141838'], ['#38B58A', '#0B0E2A']], edge: 'rgba(0,0,0,.3)' } }
+];
+function ebwPaint(cv, w, stage) {
+  if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = 376, H = 168, c = w.c, rtl = w.lang === 'ar';
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = c.ground; g.fillRect(0, 0, W, H);
+  // Static marbling, Jaffer's drop and tine maps, painted once per state.
+  const drops = [];
+  const push = (cx, cy, r) => drops.forEach((d) => { for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - cx, dy = d.p[i + 1] - cy, m = dx * dx + dy * dy || 1e-4, f = Math.sqrt(1 + (r * r) / m); d.p[i] = cx + dx * f; d.p[i + 1] = cy + dy * f; } });
+  const tine = (x0, y0, mx, my, z, cc) => { const u = 1 / Math.pow(2, 1 / cc); drops.forEach((d) => { for (let i = 0; i < d.p.length; i += 2) { const dd = Math.abs((d.p[i] - x0) * -my + (d.p[i + 1] - y0) * mx), s = z * Math.pow(u, dd); d.p[i] += mx * s; d.p[i + 1] += my * s; } }); };
+  const circ = (x, y, r) => { const p = []; for (let i = 0; i < 160; i++) { const a = (i / 160) * Math.PI * 2; p.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } return p; };
+  let seed = 5 + stage; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) { const x = -30 + rnd() * 436, y = -30 + rnd() * 228, r = 14 + rnd() * 36; push(x, y, r); drops.push({ col: c.bath[Math.floor(rnd() * c.bath.length)], p: circ(x, y, r) }); }
+  [[60, 1], [140, -1], [220, 1], [300, -1]].forEach((l) => tine(l[0], 0, 0, l[1], 34, 9));
+  drops.forEach((d) => { g.beginPath(); g.moveTo(d.p[0], d.p[1]); for (let i = 2; i < d.p.length; i += 2) g.lineTo(d.p[i], d.p[i + 1]); g.closePath(); g.fillStyle = d.col; g.fill(); g.strokeStyle = c.edge; g.stroke(); });
+  // The calm pigment that holds the words, edged with the colour of what is next.
+  const x0 = rtl ? 118 : 10, x1 = rtl ? W - 10 : W - 118, ring = c.ring[stage];
+  const blob = (inset) => { g.beginPath(); g.roundRect(x0 + inset, 12 + inset, x1 - x0 - inset * 2, H - 24 - inset * 2, (H - 24 - inset * 2) / 2); };
+  blob(0); g.fillStyle = ring; g.fill();
+  blob(stage === 2 ? 5 : 7); g.fillStyle = c.calm; g.fill();
+}
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { s: [0, 0] }; this.cvs = []; }
+  componentDidMount() { this.paint(); }
+  componentDidUpdate() { this.paint(); }
+  paint() { EBW.forEach((w, i) => ebwPaint(this.cvs[i], w, this.state.s[i])); }
+  renderVals() {
+    return {
+      widgets: EBW.map((w, i) => {
+        const st = this.state.s[i], tx = w.t[st], b = w.c.btn[Math.min(1, st)];
+        return {
+          dir: w.lang === 'ar' ? 'rtl' : 'ltr', lang: w.lang, wall: w.wall, c: w.c,
+          name: tx.name, small: tx.small, big: tx.big, btn: tx.btn, btnBg: b[0], btnInk: b[1],
+          nameSize: st === 1 ? '17px/1.3' : '31px/1.2',
+          bigFont: st === 1 ? '500 17px/1.3 \'Alexandria\', sans-serif' : '700 34px/1.2 \'Aref Ruqaa\', serif',
+          hasBtn: st < 2, noBtn: st === 2,
+          setCv: (el) => { this.cvs[i] = el; },
+          act: () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} const s = this.state.s.slice(); s[i] = (st + 1) % 3; this.setState({ s }); }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

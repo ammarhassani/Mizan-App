@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mizan redesign, round 3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@160..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</head><body><div id="root" style="width:1320px;height:780px"><div style="width: 1320px; height: 780px; box-sizing: border-box; padding: 44px 56px 48px; display: flex; flex-direction: column; gap: 26px; background: #DCDFE7; font-family: 'Readex Pro', system-ui, sans-serif; color: #10132A;">
+  <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 24px;">
+    <h1 style="margin: 0; font-weight: 300; font-size: 44px; line-height: 52px; letter-spacing: -0.02em;">Mizan, round 3</h1>
+    <div style="font-size: 18px; line-height: 26px; color: #3C4158;">One calm light. Glass only where you act.</div>
+  </div>
+  <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px;">
+    <div style="border-radius: 36px; background: #E6E8EE; box-sizing: border-box; padding: 28px 32px 26px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div style="display: flex; justify-content: center; gap: 22px;">
+        <img src="still-DaylightPhone-prayer.png" alt="Daylight: Dhuhr card with the Prayed button" style="width: 224px; height: 485px; display: block;">
+        <img src="still-DaylightPhone-end.png" alt="Daylight: Done until Asr, 15:21" style="width: 224px; height: 485px; display: block;">
+      </div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;">
+        <div>
+          <div style="font-size: 30px; line-height: 36px;">Daylight</div>
+          <div style="font-size: 16px; line-height: 22px; color: #3C4158;">A frosted card under the real sun</div>
+        </div>
+      </div>
+    </div>
+    <div style="border-radius: 36px; background: #15161C; box-sizing: border-box; padding: 28px 32px 26px; display: flex; flex-direction: column; justify-content: space-between; color: #F5F6FF;">
+      <div style="display: flex; justify-content: center; gap: 22px;">
+        <img src="still-GlowPhone-prayer.png" alt="Glow: Dhuhr in large type with the Prayed button" style="width: 224px; height: 485px; display: block;">
+        <img src="still-GlowPhone-end.png" alt="Glow: Done until Asr, 15:21" style="width: 224px; height: 485px; display: block;">
+      </div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;">
+        <div>
+          <div style="font-size: 30px; line-height: 36px;">Glow</div>
+          <div style="font-size: 16px; line-height: 22px; color: #C9CDE0;">Type on the dark, light under the glass</div>
+        </div>
+        <div style="flex: none; height: 36px; padding: 0 16px; border-radius: 18px; display: grid; place-items: center; font-size: 15px; line-height: 20px; background: #F5F6FF; color: #0A0B1E;">Recommended</div>
+      </div>
+    </div>
+  </div>
+</div></div>
+<script>
+class DCLogic { constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(p) { const n = typeof p === 'function' ? p(this.state, this.props) : p; this.state = Object.assign({}, this.state, n); DC_render(); }
+  forceUpdate() { DC_render(); } }
+let DC_inst, DC_binds = [], DC_vals = {};
+function DC_get(path) { path = path.trim(); if (path === 'true') return true; if (path === 'false') return false;
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DC_vals); }
+function DC_interp(t) { return t.replace(/\{\{([^}]+)\}\}/g, (_, p) => { const v = DC_get(p); return v == null ? '' : String(v); }); }
+function DC_render(first) { DC_vals = DC_inst.renderVals();
+  for (const b of DC_binds) {
+    if (b.kind === 'ref') { if (first) { const f = DC_get(b.path); f && f(b.el); } }
+    else if (b.kind === 'attr') b.el.setAttribute(b.name, DC_interp(b.tpl));
+    else b.node.nodeValue = DC_interp(b.tpl); }
+  if (!first && DC_inst.componentDidUpdate) DC_inst.componentDidUpdate(); }
+function DC_boot(Cls, props) {
+  const root = document.getElementById('root');
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const at of [...el.attributes]) {
+      if (!at.value.includes('{{')) continue;
+      const m = at.value.trim().match(/^\{\{([^}]+)\}\}$/);
+      if (at.name.startsWith('on')) { const path = m[1]; el.removeAttribute(at.name); el.addEventListener(at.name.slice(2), (e) => { const f = DC_get(path); f && f(e); }); }
+      else if (at.name === 'ref') { el.removeAttribute('ref'); DC_binds.push({ kind: 'ref', el, path: m[1] }); }
+      else DC_binds.push({ kind: 'attr', el, name: at.name, tpl: at.value });
+    } }
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) if (n.nodeValue.includes('{{')) DC_binds.push({ kind: 'text', node: n, tpl: n.nodeValue });
+  DC_inst = new Cls(props); DC_render(true); DC_inst.componentDidMount && DC_inst.componentDidMount(); }
+</script>
+<script>class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+DC_boot(Component, (new URLSearchParams(location.search).get('rm') ? {reduceMotion: true} : {}));
+</script></body></html>

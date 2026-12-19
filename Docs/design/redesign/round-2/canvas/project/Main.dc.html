@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mizan redesign, round 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..600&amp;family=Reem+Kufi:wght@400..700&amp;family=Aref+Ruqaa:wght@700&amp;family=Alexandria:wght@300..500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1320px; height: 820px; box-sizing: border-box; padding: 48px 56px; display: flex; flex-direction: column; gap: 32px; background: #F2F3F1; font-family: 'Readex Pro', sans-serif; color: #15181C;">
+  <h1 style="margin: 0; font: 500 30px/1.2 'Readex Pro', sans-serif; letter-spacing: -0.01em;">Mizan, round 2</h1>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; flex: 1;">
+    <div style="position: relative; border-radius: 28px; overflow: hidden; background: #A8C2CF;">
+      <canvas ref="{{ setA }}" aria-hidden="true" width="588" height="656" style="position: absolute; inset: 0; width: 100%; height: 100%;"></canvas>
+      <div style="position: absolute; inset-inline: 0; bottom: 0; padding: 28px 32px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; background: linear-gradient(0deg, rgba(168,194,207,.96), rgba(168,194,207,0));">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <div style="font: 500 44px/1.1 'Reem Kufi', sans-serif; color: #0B2230;">Rawshan <span lang="ar">روشن</span></div>
+          <div style="font-size: 18px; line-height: 26px; color: #1E3D4C;">Light through the lattice</div>
+        </div>
+      </div>
+    </div>
+    <div style="position: relative; border-radius: 28px; overflow: hidden; background: #D5DEE3;">
+      <canvas ref="{{ setB }}" aria-hidden="true" width="588" height="656" style="position: absolute; inset: 0; width: 100%; height: 100%;"></canvas>
+      <div style="position: absolute; inset-inline: 0; bottom: 0; padding: 28px 32px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; background: linear-gradient(0deg, rgba(247,245,239,.97), rgba(247,245,239,.85) 70%, rgba(247,245,239,0));">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <div style="font: 700 44px/1.25 'Aref Ruqaa', serif; color: #1A1C3A;">Ebru <span lang="ar">إبرو</span></div>
+          <div style="font-size: 18px; line-height: 26px; color: #34375A;">The day on water</div>
+        </div>
+        <div style="flex: none; padding: 10px 18px; border-radius: 22px; background: #1A1C3A; color: #F7F5EF; font-size: 16px; line-height: 20px;">Recommended</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":820}}'>
+function mzLattice(cv) {
+  if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = 588, H = 656;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#A8C2CF'; g.fillRect(0, 0, W, H);
+  g.save();
+  g.beginPath(); g.moveTo(130, 0); g.lineTo(W + 20, 0); g.lineTo(W + 20, 560); g.lineTo(-40, 620); g.lineTo(-40, 120); g.closePath(); g.clip();
+  g.filter = 'blur(1.2px)';
+  g.fillStyle = 'rgba(255,250,240,.78)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'destination-out';
+  const S = 52; g.setTransform(dpr, 0, -0.22 * dpr, 0.92 * dpr, 0, 0);
+  g.lineWidth = S * 0.15; g.strokeStyle = '#000'; g.beginPath();
+  for (let v = -S; v < H / 0.92 + S; v += S) for (let u = -S * 6; u < W + S * 6; u += S) {
+    for (let i = 0; i < 16; i++) { const r = i % 2 ? S * 0.383 : S / 2, a = (i * Math.PI) / 8, x = u + Math.cos(a) * r, y = v + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath();
+  }
+  g.stroke();
+  g.lineWidth = S * 0.3; g.beginPath(); for (let u = -S * 6 - S / 2; u < W + S * 6; u += S * 5) { g.moveTo(u, -S); g.lineTo(u, H + S * 2); } g.stroke();
+  g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.save(); g.shadowColor = 'rgba(255,250,240,1)'; g.shadowBlur = 40; g.fillStyle = 'rgba(255,250,240,.97)';
+  g.beginPath(); const cx = 294, cy = 250, R = 186;
+  for (let i = 0; i < 16; i++) { const r = i % 2 ? R * 0.6 : R, a = -Math.PI / 2 + Math.PI / 8 + (i * Math.PI) / 8, x = cx + Math.cos(a) * r - Math.sin(a) * r * 0.1, y = cy + Math.sin(a) * r * 0.94; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.closePath(); g.fill(); g.restore();
+  g.fillStyle = '#0B2230'; g.font = '600 76px "Reem Kufi"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('الحمد لله', cx, cy);
+}
+function mzEbru(cv) {
+  if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = 588, H = 656;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#D5DEE3'; g.fillRect(0, 0, W, H);
+  const drops = [], bath = ['#24398A', '#2A9595', '#F4F1E8', '#7E9FC2', '#1B2A5A', '#B9C8D8', '#2F5FA8', '#F4F1E8'];
+  const push = (cx, cy, r) => drops.forEach((d) => { for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - cx, dy = d.p[i + 1] - cy, m = dx * dx + dy * dy || 1e-4, f = Math.sqrt(1 + (r * r) / m); d.p[i] = cx + dx * f; d.p[i + 1] = cy + dy * f; } });
+  const tine = (x0, y0, mx, my, z, cc) => { const u = 1 / Math.pow(2, 1 / cc); drops.forEach((d) => { for (let i = 0; i < d.p.length; i += 2) { const dd = Math.abs((d.p[i] - x0) * -my + (d.p[i + 1] - y0) * mx), s = z * Math.pow(u, dd); d.p[i] += mx * s; d.p[i + 1] += my * s; } }); };
+  const stir = (x, y, mx, my, sg) => drops.forEach((d) => { if (d.calm) return; for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - x, dy = d.p[i + 1] - y, w = Math.exp(-(dx * dx + dy * dy) / (sg * sg)); d.p[i] += mx * w; d.p[i + 1] += my * w; } });
+  const refine = () => drops.forEach((d) => { const p = d.p, o = []; if (p.length > 3000) return; for (let i = 0; i < p.length; i += 2) { const x = p[i], y = p[i + 1], x2 = p[(i + 2) % p.length], y2 = p[(i + 3) % p.length]; o.push(x, y); if ((x2 - x) ** 2 + (y2 - y) ** 2 > 64) o.push((x + x2) / 2, (y + y2) / 2); } d.p = o; });
+  const circ = (x, y, r) => { const p = []; for (let i = 0; i < 200; i++) { const a = (i / 200) * Math.PI * 2; p.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } return p; };
+  let seed = 23; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 60; i++) { const x = -60 + rnd() * 708, y = -60 + rnd() * 756, r = 30 + rnd() * 80; push(x, y, r); drops.push({ col: bath[Math.floor(rnd() * bath.length)], p: circ(x, y, r) }); refine(); }
+  [[80, 1], [200, -1], [320, 1], [440, -1], [540, 1]].forEach((l) => { tine(l[0], 0, 0, l[1], 80, 14); refine(); });
+  const cx = 294, cy = 250;
+  [['#E9A23B', 110], ['#F7F5EF', 90], ['#2F8F6B', 74], ['#F7F5EF', 140]].forEach((s) => { push(cx, cy, s[1]); drops.push({ col: s[0], p: circ(cx, cy, s[1]) }); refine(); });
+  for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 4; let px; let py; for (let s = 0; s <= 24; s++) { const r = 150 + s * 6.5, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (s) { drops[drops.length - 1].calm = true; stir(x, y, (x - px) * 0.95, (y - py) * 0.95, 18); refine(); } px = x; py = y; } }
+  drops.forEach((d) => { g.beginPath(); g.moveTo(d.p[0], d.p[1]); for (let i = 2; i < d.p.length; i += 2) g.lineTo(d.p[i], d.p[i + 1]); g.closePath(); g.fillStyle = d.col; g.fill(); g.strokeStyle = 'rgba(20,20,40,.18)'; g.stroke(); });
+  g.fillStyle = '#1A1C3A'; g.font = '700 70px "Aref Ruqaa"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('الحمد لله', cx, cy + 6);
+}
+class Component extends DCLogic {
+  componentDidMount() {
+    const go = () => { mzLattice(this.a); mzEbru(this.b); };
+    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 76px "Reem Kufi"'), document.fonts.load('700 70px "Aref Ruqaa"')]).then(go, go); else go();
+  }
+  renderVals() { return { setA: (el) => { this.a = el; }, setB: (el) => { this.b = el; } }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Horizon: hero flow, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Markazi+Text:wght@400..700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1498px; min-height: 2600px; box-sizing: border-box; padding: 64px; background: #1B1F26; color: #E6EAF0; font-family: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; gap: 56px;">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; max-width: 1000px;">
+    <h1 style="margin: 0; font-size: 40px; line-height: 48px; font-weight: 600;">Horizon: the hero flow, dark</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 30px; color: #B5BFCB;">Dark is the same sky seen through tinted glass: each prayer period keeps its hue at low light, the ground turns to night, and the action turns pale. These Arabic screens use Western digits, the other setting.</p>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 24px;">
+    <h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600;">English</h2>
+    <div style="display: flex; gap: 64px;">
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="en" theme="dark" screen="prayer" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">1. Dhuhr is open</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">The Dhuhr sky at low light. The sun keeps a soft gold, the only warm colour on the screen.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="en" theme="dark" screen="after" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">2. After Prayed</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">The pale action reads as light on the night ground, so the one thing to tap is still the brightest shape.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="en" theme="dark" screen="end" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">3. The queue ends</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">No action at all. The time of Asr is the largest thing on the screen.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 24px;">
+    <h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; text-align: right;">Arabic, right to left</h2>
+    <div style="display: flex; flex-direction: row-reverse; gap: 64px;">
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="ar" theme="dark" screen="prayer" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">1. الظهر, open</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">Western digits inside Arabic text, set left to right as the W3C Arabic layout notes require.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="ar" theme="dark" screen="after" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">2. After صلّيت</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">تخطَّ اليوم and أجِّل stay quiet text, never a second button.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="HorizonPhone" lang="ar" theme="dark" screen="end" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">3. The queue ends</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 24px; color: #B5BFCB;">تمّ كل شيء حتى العصر, in the app's existing Arabic copy.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1498,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

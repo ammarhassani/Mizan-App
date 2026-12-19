@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack: spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..900&display=swap">
+<style>
+body{margin:0}
+a{color:#1A3274}a:hover{color:#1B1E2B}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:21px}
+.t th,.t td{padding:9px 10px;border-bottom:1px solid #C6C9BF;text-align:start;vertical-align:top}
+.t thead th{font-weight:700;color:#3E4252;border-bottom:2px solid #1B1E2B}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1600px; min-height: 4000px; box-sizing: border-box; padding: 72px 80px; background: #ECEDE7; color: #1B1E2B; font-family: 'Kufam', sans-serif; display: flex; flex-direction: column; gap: 56px;">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 1120px;">
+    <h1 style="margin: 0; font-size: 56px; line-height: 66px; font-weight: 800;">Stack <span lang="ar" style="color: #4E5262;">الرّصّة</span>: spec</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 31px; color: #2E3242;">Now is a short stack of painted slabs. The top slab is the one thing to do; the edges under it show how much is left, and the last thing in every stack is the end plate, so the queue visibly ends before you reach it. Tap and the slab leaves toward the past; the next one rises. Colour and pattern come from Al-Qatt Al-Asiri, the painted rooms of Asir: flat colour fields, heavy lines and bands of triangles on white gypsum.</p>
+    <p style="margin: 0; font-size: 17px; line-height: 28px; color: #4E5262;">Kept from Clay and Sky: kinds told apart by more than colour, and a Saudi heritage source. Dropped: the sky, the plaster texture and the underlined text links.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px;">
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 700;">References that drove it</h2>
+      <ol style="margin: 0; padding-inline-start: 24px; display: flex; flex-direction: column; gap: 14px; font-size: 16px; line-height: 25px;">
+        <li><a href="https://ich.unesco.org/en/RL/al-qatt-al-asiri-female-traditional-interior-wall-decoration-01261" style="font-weight: 700;">Al-Qatt Al-Asiri</a>, UNESCO Intangible Cultural Heritage, 2017. <span style="color: #4E5262;">Lines, triangles and bands in bright colour on white gypsum, painted by the women of Asir. Shows in the limewash wall, the slab colours and the frieze on each slab. Its red is left out on purpose.</span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/wallet" style="font-weight: 700;">Apple Wallet</a>, Human Interface Guidelines. <span style="color: #4E5262;">Passes as physical cards, stacked so you read them edge-on. Shows in a stack whose edges say how much is left.</span></li>
+        <li><a href="https://www.macstories.net/reviews/clear/" style="font-weight: 700;">Clear</a>, Realmac Software with Impending. <span style="color: #4E5262;">A list made only of flat colour strips that you act on directly. Shows in slabs with no borders, icons or shadows: colour and type only.</span></li>
+        <li><a href="https://teenage.engineering/products/op-1" style="font-weight: 700;">OP-1</a>, teenage engineering. <span style="color: #4E5262;">One colour per function on physical controls, and keys that travel. Shows in one colour per kind and keys with a real 6 dp press.</span></li>
+        <li><a href="https://culturedcode.com/things/blog/2017/06/back-from-wwdc/" style="font-weight: 700;">Things 3</a>, Cultured Code, Apple Design Award 2017. <span style="color: #4E5262;">Restraint: few concepts, nothing extra on screen. Shows in only the top slab ever carrying content.</span></li>
+        <li><a href="https://github.com/originaltype/kufam" style="font-weight: 700;">Kufam</a>, Wael Morcos (Arabic) and Artur Schmal (Latin), begun in the Khatt Foundation's Typographic Matchmaking in the City. <span style="color: #4E5262;">A bilingual Kufi from early Kufic inscriptions, made for signage and wayfinding. Shows as the only typeface, built to be read at a glance.</span></li>
+        <li><a href="https://www.itsnicethat.com/articles/morcos-key-graphic-design-220222" style="font-weight: 700;">Morcos Key</a>, It's Nice That. <span style="color: #4E5262;">Arabic and Latin given equal presence in one identity. Shows in English screens keeping الظهر above Dhuhr.</span></li>
+        <li><a href="https://www.dandad.org/work/d-ad-awards-archive/saudi-design-festival-visual-identity" style="font-weight: 700;">Saudi Design Festival identity</a>, D&amp;AD 2023 Graphite Pencil, credited to Tarek Atrissi Design. <span style="color: #4E5262;">Geometric Arabic letterforms set huge as the main image. Shows in the prayer name as the slab's only picture.</span></li>
+        <li><a href="https://developer.apple.com/videos/play/wwdc2022/110441/" style="font-weight: 700;">Design for Arabic</a>, WWDC22, Mohamed Samir, Apple. <span style="color: #4E5262;">Time runs right to left in Arabic. Shows in done slabs leaving to the right in Arabic and to the left in English: toward the past.</span></li>
+        <li><a href="https://developer.apple.com/videos/play/wwdc2018/803/" style="font-weight: 700;">Designing Fluid Interfaces</a>, WWDC18 session 803, Apple. <span style="color: #4E5262;">Physical, interruptible motion with momentum. Shows in press, lift and throw.</span></li>
+        <li><a href="https://developer.apple.com/news/?id=3m0ht22s" style="font-weight: 700;">Gentler Streak</a>, Gentler Stories, ADA 2024 Social Impact. <span style="color: #4E5262;">Rest treated as normal, in kind words. Shows in an end plate that is a rest, never a trophy.</span></li>
+      </ol>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 22px;">
+      <h2 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 700;">Palette</h2>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 700;">Light</h3>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; font-size: 13px; line-height: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #ECEDE7; border: 1px solid #B9BCB2; box-sizing: border-box;"></div><strong>#ECEDE7</strong><span style="color: #4E5262;">Limewash wall</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #DCDED6;"></div><strong>#DCDED6</strong><span style="color: #4E5262;">End plate</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #1B1E2B;"></div><strong>#1B1E2B</strong><span style="color: #4E5262;">Ink, 14.1:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #4E5262;"></div><strong>#4E5262</strong><span style="color: #4E5262;">Ink soft, 6.6:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #FAFAF6; border: 1px solid #B9BCB2; box-sizing: border-box;"></div><strong>#FAFAF6</strong><span style="color: #4E5262;">Key; ink on it 15.8:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #2747A0;"></div><strong>#2747A0</strong><span style="color: #4E5262;">Lapis, prayer; white 8.4:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #1A3274;"></div><strong>#1A3274</strong><span style="color: #4E5262;">Lapis edge</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #F2B630;"></div><strong>#F2B630</strong><span style="color: #4E5262;">Saffron, habit; ink 9.1:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #C48B12;"></div><strong>#C48B12</strong><span style="color: #4E5262;">Saffron edge</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #C6C9BF;"></div><strong>#C6C9BF</strong><span style="color: #4E5262;">Wall edge</span></div>
+      </div>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 700;">Dark</h3>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; font-size: 13px; line-height: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #15171F;"></div><strong>#15171F</strong><span style="color: #4E5262;">Night wall</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #1E212B;"></div><strong>#1E212B</strong><span style="color: #4E5262;">End plate</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #ECEDE7; border: 1px solid #B9BCB2; box-sizing: border-box;"></div><strong>#ECEDE7</strong><span style="color: #4E5262;">Ink, 15.2:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #A6AAB8;"></div><strong>#A6AAB8</strong><span style="color: #4E5262;">Ink soft, 7.7:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #ECEDE7; border: 1px solid #B9BCB2; box-sizing: border-box;"></div><strong>#ECEDE7</strong><span style="color: #4E5262;">Key; wall on it 15.2:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #3253B0;"></div><strong>#3253B0</strong><span style="color: #4E5262;">Lapis, prayer; white 7.0:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #1D3375;"></div><strong>#1D3375</strong><span style="color: #4E5262;">Lapis edge</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #DDA52A;"></div><strong>#DDA52A</strong><span style="color: #4E5262;">Saffron, habit; wall 8.1:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #9C710E;"></div><strong>#9C710E</strong><span style="color: #4E5262;">Saffron edge</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 4px; background: #0C0D12;"></div><strong>#0C0D12</strong><span style="color: #4E5262;">Wall edge</span></div>
+      </div>
+
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 700;">One colour and one frieze per kind</h3>
+      <table class="t" style="width: 100%;">
+        <thead><tr><th scope="col" style="width: 16%;">Kind</th><th scope="col" style="width: 17%;">Light face</th><th scope="col" style="width: 17%;">Light edge</th><th scope="col" style="width: 17%;">Dark face</th><th scope="col" style="width: 15%;">Text, light and dark</th><th scope="col" style="width: 18%;">Frieze</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Prayer</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #2747A0; margin-inline-end: 6px;"></span>#2747A0</td><td>#1A3274</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #3253B0; margin-inline-end: 6px;"></span>#3253B0</td><td>White</td><td>Saffron triangles</td></tr>
+          <tr><th scope="row">Habit</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #F2B630; margin-inline-end: 6px;"></span>#F2B630</td><td>#C48B12</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #DDA52A; margin-inline-end: 6px;"></span>#DDA52A</td><td>#1B1E2B, #15171F</td><td>Ink zigzag</td></tr>
+          <tr><th scope="row">Task</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #8FC2B5; margin-inline-end: 6px;"></span>#8FC2B5</td><td>#5E9A8B</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #5E9C8C; margin-inline-end: 6px;"></span>#5E9C8C</td><td>#1B1E2B, #15171F</td><td>Ink chequer</td></tr>
+          <tr><th scope="row">Medicine</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #FAFAF6; border: 1px solid #B9BCB2; margin-inline-end: 6px;"></span>#FAFAF6</td><td>#BEC4D6</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #ECEDE7; margin-inline-end: 6px;"></span>#ECEDE7</td><td>#1B1E2B, #15171F</td><td>None, on purpose</td></tr>
+          <tr><th scope="row">End plate</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #DCDED6; margin-inline-end: 6px;"></span>#DCDED6</td><td>#C6C9BF</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #1E212B; margin-inline-end: 6px;"></span>#1E212B</td><td>#1B1E2B, #ECEDE7</td><td>Limewash triangles</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 15px; line-height: 24px; color: #4E5262;">Kinds always differ by frieze and lightness as well as hue. There is no red: Al-Qatt's red is dropped, and nothing in the palette marks lateness or failure. Medicine stays plain so it never looks like a game piece.</p>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px;">
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 700;">Font</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 25px;">
+        <li><strong>Kufam</strong>, variable weight 400 to 900, Arabic and Latin drawn as a pair. The only family. <a href="https://github.com/google/fonts/blob/main/ofl/kufam/OFL.txt">SIL Open Font License 1.1</a>.</li>
+      </ul>
+      <p style="margin: 0; font-size: 15px; line-height: 24px; color: #4E5262;">Bundled as an app asset and through res/font for widgets; today's widget falls back to Roboto, which must go. Kufam is a signage face: long paragraphs (the hadith in My state, settings notes) need a reading test at 16 sp in stage 2. If it tires the eye there, IBM Plex Sans Arabic, also co-drawn by Wael Morcos, takes paragraphs only (OFL).</p>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 700;">Type scale, in sp (size / line height)</h3>
+      <table class="t" style="width: 100%;">
+        <thead><tr><th scope="col" style="width: 17%;">Role</th><th scope="col" style="width: 16%;">Latin</th><th scope="col" style="width: 16%;">Arabic</th><th scope="col" style="width: 17%;">Weight</th><th scope="col" style="width: 34%;">Used for</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hero</th><td>76 / 80</td><td>92 / 124</td><td>700</td><td>Prayer name on its slab</td></tr>
+          <tr><th scope="row">End numeral</th><td>88 / 88</td><td>88 / 88</td><td>800, tabular</td><td>Time on the end plate</td></tr>
+          <tr><th scope="row">Display</th><td>42 / 46</td><td>40 / 60</td><td>700</td><td>Item title on a slab</td></tr>
+          <tr><th scope="row">Title</th><td>32 / 38</td><td>30 / 45</td><td>700</td><td>End line, screen titles</td></tr>
+          <tr><th scope="row">Control</th><td>22 / 26</td><td>22 / 30</td><td>700</td><td>Keys: Prayed, Done</td></tr>
+          <tr><th scope="row">Lead</th><td>19 / 28</td><td>19 / 28</td><td>500</td><td>Open until</td></tr>
+          <tr><th scope="row">Body</th><td>18 / 26</td><td>18 / 27</td><td>500, 600</td><td>Rows, After Dhuhr</td></tr>
+          <tr><th scope="row">Quiet</th><td>17 / 24</td><td>17 / 26</td><td>600</td><td>Skip today, Snooze</td></tr>
+          <tr><th scope="row">Label</th><td>16 / 22</td><td>16 / 24</td><td>500</td><td>Date; 14 on widgets</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 15px; line-height: 24px; color: #4E5262;">Arabic display gets up to 1.2 times the Latin size and taller lines. Sentence case, no all caps, no letter spacing on Arabic. Every size follows the system text scale; slab content grows upward from the key, and past 160% the slab grows taller and the rows scroll.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 700;">Spacing and shape</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 25px;">
+        <li>A 4 dp grid. Steps: 4, 8, 12, 16, 20, 24, 32, 48. Screen margin 20 dp.</li>
+        <li>A slab is the screen width less the margins, 6 dp corners, with a 12 dp bottom edge in the darker shade of its face and a 22 dp frieze across its top. No shadow, no border.</li>
+        <li>Each slab below the top shows 16 dp of itself (its 12 dp edge and 4 dp of face), scaled 95% per level. At most two show: the next thing and the end plate.</li>
+        <li>Keys have 4 dp corners, a 68 dp face and a 6 dp edge, inset 20 dp in the slab. Pressed, the edge shrinks to 2 dp and the face drops 4 dp.</li>
+        <li>Quiet actions are text, 48 dp tall, 28 dp apart. Rows are 56 dp with a 2 dp rule above.</li>
+        <li>Slab content anchors above the key and grows upward, so a wrapped Arabic title never moves the key.</li>
+        <li>Every target is at least 48 × 48 dp. Top glyphs are 22 dp with 2.4 dp square-capped strokes.</li>
+        <li>No ripples, no tonal surfaces, no elevation. Depth comes only from edges.</li>
+      </ul>
+
+      <h2 style="margin: 12px 0 0; font-size: 32px; line-height: 40px; font-weight: 700;">How the red lines shape it</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 25px;">
+        <li>Prayer first: the prayer slab is always on top while its window is open; nothing stacks above it.</li>
+        <li>No late, no red, no overdue: after the chosen end the slab stays lapis and reads "Pray it now".</li>
+        <li>No points or badges: the stack shows what is left, never what was done. Finished slabs leave the screen and are never piled or counted.</li>
+        <li>The queue ends: the end plate is always the last slab. Anytime items live in Today's list and never get a slab.</li>
+        <li>Excused never shows on Now, widgets or the lock screen; prayer slabs are simply absent.</li>
+        <li>Medicine is a plain limewash slab with three equal keys: Taken, Skipped, Not sure.</li>
+        <li>The weak point to watch: clearing a deck can feel like a game. Stack keeps finished work out of sight, but this risk is why it is not the recommendation.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 700;">Motion: Prayed to the anchored item</h2>
+    <p style="margin: 0; font-size: 17px; line-height: 28px; color: #2E3242; max-width: 1100px;">Press, lift, throw: about 1.1 s. The slab you pressed carries Alhamdulillah away; the next one was already visible as an edge, so it rises rather than appears. Press the live phone to see it.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px;">
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Press</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 0%; width: 5%; top: 0; height: 22px; border-radius: 3px; background: #1B1E2B;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Alhamdulillah</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 5%; width: 66.4%; top: 0; height: 22px; border-radius: 3px; background: #F2B630;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Lift</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 37.1%; width: 10%; top: 0; height: 22px; border-radius: 3px; background: #1A3274;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Slab leaves</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 47.1%; width: 24.3%; top: 0; height: 22px; border-radius: 3px; background: #2747A0;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Next slab rises</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 47.1%; width: 31.4%; top: 0; height: 22px; border-radius: 3px; background: #C48B12;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 700;">Rows move up</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 47.1%; width: 31.4%; top: 0; height: 22px; border-radius: 3px; background: #A6AAB8;"></div></div></div>
+      <div style="display: flex; gap: 16px;"><span style="width: 200px; flex: none;"></span><div style="display: flex; justify-content: space-between; flex: 1; color: #4E5262;"><span>0 ms</span><span>350</span><span>700</span><span>1050</span><span>1400 ms</span></div></div>
+    </div>
+
+    <table class="t" style="width: 100%;">
+      <thead><tr><th scope="col" style="width: 15%;">Step</th><th scope="col" style="width: 12%;">Time</th><th scope="col" style="width: 27%;">What changes</th><th scope="col" style="width: 22%;">Curve</th><th scope="col" style="width: 24%;">Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Press</th><td>0 to 70 ms</td><td>Key face drops 4 dp, edge 6 to 2 dp; light haptic</td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>Key colour darkens, no travel; haptic kept</td></tr>
+        <tr><th scope="row">Alhamdulillah</th><td>70 to 1000 ms</td><td>Key label crossfades to Alhamdulillah over 120 ms and leaves with the slab, under 1 s on screen</td><td>Linear</td><td>Label swaps at once, shown 660 ms, then fades with the slab</td></tr>
+        <tr><th scope="row">Lift</th><td>520 to 660 ms</td><td>Slab rises 8 dp off the stack</td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>None</td></tr>
+        <tr><th scope="row">Slab leaves</th><td>660 to 1000 ms</td><td>Slides 118% of its width toward the past side (left in English, right in Arabic), turning 5°</td><td>cubic-bezier(0.55, 0, 0.85, 0.3)</td><td>Fades out in place over 200 ms</td></tr>
+        <tr><th scope="row">Next slab rises</th><td>660 to 1100 ms</td><td>Moves up 16 dp and grows from 95% to 100%, about 6% overshoot</td><td>cubic-bezier(0.34, 1.3, 0.64, 1); Flutter SpringDescription(mass: 1, stiffness: 380, damping: 26)</td><td>Already in place under the fading slab</td></tr>
+        <tr><th scope="row">Rows move up</th><td>660 to 1100 ms</td><td>Today's list follows the shorter stack, 16 dp</td><td>The same spring</td><td>Jumps</td></tr>
+        <tr><th scope="row">Done to the end plate</th><td>Same timing</td><td>The same; the end plate rises with no edges left below it</td><td>The same</td><td>The same</td></tr>
+      </tbody>
+    </table>
+    <p style="margin: 0; font-size: 15px; line-height: 24px; color: #4E5262;">Reduced motion follows the system setting (iOS Reduce Motion, Android Remove animations) and keeps the timings, so the order still reads. A second tap during the move finishes it at once. There is no ambient motion in this direction.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":4000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

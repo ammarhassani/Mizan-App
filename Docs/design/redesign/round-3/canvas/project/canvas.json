@@ -1,0 +1,35 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-19T18:00:00Z"},
+  "title": "Mizan redesign: round 3",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1320, "h": 780, "title": "Two variants of one language"},
+    "DaylightPhone.dc.html": {"x": 0, "y": 1240, "w": 430, "h": 940, "title": "Daylight: English, light", "is_interactive": true},
+    "DaylightPhoneAr.dc.html": {"x": 510, "y": 1240, "w": 430, "h": 940, "title": "Daylight: Arabic", "is_interactive": true},
+    "DaylightPhoneDark.dc.html": {"x": 1020, "y": 1240, "w": 430, "h": 940, "title": "Daylight: dark", "is_interactive": true},
+    "DaylightWidget.dc.html": {"x": 1530, "y": 1240, "w": 880, "h": 460, "title": "Daylight: Android Next widget", "is_interactive": true},
+    "GlowPhone.dc.html": {"x": 0, "y": 2540, "w": 430, "h": 940, "title": "Glow: English, dark", "is_interactive": true},
+    "GlowPhoneAr.dc.html": {"x": 510, "y": 2540, "w": 430, "h": 940, "title": "Glow: Arabic", "is_interactive": true},
+    "GlowPhoneLight.dc.html": {"x": 1020, "y": 2540, "w": 430, "h": 940, "title": "Glow: light", "is_interactive": true},
+    "GlowWidget.dc.html": {"x": 1530, "y": 2540, "w": 880, "h": 460, "title": "Glow: Android Next widget", "is_interactive": true}
+  },
+  "order": [
+    "Main.dc.html",
+    "DaylightPhone.dc.html",
+    "DaylightPhoneAr.dc.html",
+    "DaylightPhoneDark.dc.html",
+    "DaylightWidget.dc.html",
+    "GlowPhone.dc.html",
+    "GlowPhoneAr.dc.html",
+    "GlowPhoneLight.dc.html",
+    "GlowWidget.dc.html"
+  ],
+  "notes": {
+    "titleDaylight": {"x": 0, "y": 980, "text": "Daylight", "kind": "title1", "maxW": 2410},
+    "titleGlow": {"x": 0, "y": 2280, "text": "Glow (recommended)", "kind": "title1", "maxW": 2410},
+    "howto": {"x": 1400, "y": 0, "w": 400, "text": "Press Play on a phone. Tap Prayed, then Done or Skip today. Touch anywhere and the light answers your finger. Play again sits under each phone.\n\nTweaks on each phone: language, theme, reduce motion.\n\nValues for the build: Docs/design/redesign/round-3/spec-daylight.md and spec-glow.md.", "size": "m"}
+  },
+  "designSystems": []
+}

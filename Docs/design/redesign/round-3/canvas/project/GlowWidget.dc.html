@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glow: Android Next widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@160..700&amp;display=swap">
+<style>
+body{margin:0}
+.wz{width:880px;height:460px;box-sizing:border-box;padding:28px 32px;display:flex;flex-direction:column;gap:20px;font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#D9DCE4}
+.wall{flex:1;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:40px;background:radial-gradient(520px 340px at 18% 10%,#9DB0C8,transparent),radial-gradient(520px 380px at 90% 100%,#5F7391,transparent),linear-gradient(160deg,#C3CCD8,#6E7F99)}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}
+.cap{font-size:15px;line-height:20px;color:#1E2333}
+.w{position:relative;width:360px;height:188px;border-radius:28px;overflow:hidden;box-sizing:border-box;padding:18px 18px 16px 22px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink)}
+.wz[data-v=daylight] .w{--ink:#10132A;--soft:#454B66;--btn:#2B3FE0;--lab:#FFFFFF;background:radial-gradient(160px 120px at 30% -10%,#FFC94A,transparent),radial-gradient(220px 160px at 105% 120%,#C4A8FF,transparent),linear-gradient(#F4F5FA,#E8EBF4);box-shadow:0 10px 28px rgba(20,24,60,.28),inset 0 1px 0 rgba(255,255,255,.95)}
+.wz[data-v=daylight] .w.asr{background:radial-gradient(160px 120px at 92% -6%,#FFB05C,transparent),radial-gradient(220px 160px at -5% 120%,#B896FF,transparent),linear-gradient(#F4F5FA,#E8EBF4)}
+.wz[data-v=glow] .w{--ink:#F5F6FF;--soft:#A9AECB;--btn:#F4F5FF;--lab:#0A0B1E;background:radial-gradient(260px 120px at 50% 128%,#39E1C6,transparent),radial-gradient(200px 140px at 0% 120%,#5A63FF,transparent),linear-gradient(#070815,#0C0E26);box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
+.wz[data-v=glow] .w.asr{background:radial-gradient(260px 120px at 76% 128%,#FFB257,transparent),radial-gradient(200px 140px at 0% 120%,#C35BF0,transparent),linear-gradient(#070815,#0C0E26)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.pr{display:flex;align-items:baseline;gap:10px}
+.pn{font-weight:300;font-size:30px;line-height:36px;letter-spacing:-.01em}
+.t{font-size:15px;line-height:20px;color:var(--soft)}
+.it{display:flex;flex-direction:column}
+.a{font-size:14px;line-height:18px;color:var(--soft)}
+.n{font-size:18px;line-height:24px}
+.btn{position:relative;flex:none;min-width:88px;height:48px;padding:0 18px;border-radius:24px;border:0;background:var(--btn);color:var(--lab);font:500 16px/20px 'Readex Pro',system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.18);transition:transform 120ms ease,box-shadow 120ms ease}
+.btn:active{transform:scale(.96);box-shadow:inset 0 3px 8px rgba(0,0,0,.3)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn span{transition:opacity 200ms ease}
+.btn .k{position:absolute;inset:0;display:grid;place-items:center;opacity:0}
+.wz[data-done="1"] .btn .w1{opacity:0}
+.wz[data-done="1"] .btn .k{opacity:1}
+.k path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 320ms ease 60ms}
+.wz[data-done="1"] .k path{stroke-dashoffset:0}
+.wz[data-done="1"] .w.dhuhr .it{opacity:.6;transition:opacity 400ms ease 300ms}
+</style>
+</helmet>
+<div class="wz" data-v="{{ v }}" data-done="{{ done }}">
+  <div class="wall">
+    <div class="col">
+      <div class="w dhuhr" role="group" aria-label="Mizan, Next">
+        <div class="row">
+          <div class="pr"><span class="pn">Dhuhr</span><span class="t">Open until 15:21</span></div>
+        </div>
+        <div class="row">
+          <div class="it"><span class="a">After Dhuhr</span><span class="n">Read 1 page</span></div>
+          <button class="btn" onClick="{{ tap }}" aria-label="{{ btnName }}"><span class="w1">Done</span><span class="k"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+        </div>
+      </div>
+      <div class="cap">While Dhuhr is open</div>
+    </div>
+    <div class="col">
+      <div class="w asr" role="group" aria-label="Mizan, Next">
+        <div class="row">
+          <div class="pr"><span class="pn">Asr</span><span class="t">15:21</span></div>
+        </div>
+        <div class="row">
+          <div class="it"><span class="a">20:00</span><span class="n">Medicine</span></div>
+        </div>
+      </div>
+      <div class="cap">Later: medicine shows no name and no button</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant": {"editor": "enum", "options": ["daylight", "glow"], "default": "glow"}, "$preview": {"width": 880, "height": 460}}'>
+const MZW_DEF = {"variant": "glow"};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { done: false }; }
+  renderVals() {
+    if (!this.tapFn) this.tapFn = () => this.setState({ done: !this.state.done });
+    return { v: (this.props.variant || MZW_DEF.variant) === 'glow' ? 'glow' : 'daylight', done: this.state.done ? '1' : '0', tap: this.tapFn, btnName: this.state.done ? 'Done, tap to undo' : 'Done' };
+  }
+}
+</script>
+</body>
+</html>

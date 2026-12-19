@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack: Now screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..900&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div dir="{{dir}}" lang="{{lang}}" style="width: 414px; height: {{rootH}}px; display: flex; flex-direction: column; align-items: center; gap: 16px; font-family: 'Kufam', sans-serif; color: {{col.ink}};">
+  <div style="position: relative; width: 414px; height: 868px; flex: none; box-sizing: border-box; padding: 12px; border-radius: 64px; background: #0A0C10;">
+    <div style="position: relative; width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: {{col.wall}};">
+      <div aria-hidden="true" style="position: absolute; left: 135px; top: 11px; width: 120px; height: 34px; border-radius: 17px; background: #0A0C10;"></div>
+
+      <div style="position: absolute; left: 12px; right: 12px; top: 54px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
+        <span style="padding-inline-start: 8px; font-size: 16px; line-height: 22px; font-weight: 500; color: {{col.inkSoft}};">{{t.date}}</span>
+        <div style="display: flex;">
+          <button aria-label="{{t.add}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16" fill="none" stroke="{{col.ink}}" stroke-width="2.4" stroke-linecap="square"></path></svg>
+          </button>
+          <button aria-label="{{t.menu}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M3 5h16M3 11h16M3 17h16" fill="none" stroke="{{col.ink}}" stroke-width="2.4" stroke-linecap="square"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 20px; top: 124px; width: 350px; height: 482px; box-sizing: border-box; border-radius: 6px; background: {{col.wallShade}}; border-bottom: 12px solid {{col.wallEdge}}; overflow: hidden; z-index: 1; transform-origin: 50% 100%; transform: {{s2.tf}}; opacity: {{s2.op}}; transition: {{s2.tr}};">
+        <svg aria-hidden="true" width="350" height="22" viewBox="0 0 350 22" style="position: absolute; left: 0; top: 0;">
+          <rect x="0" y="0" width="350" height="22" fill="{{col.wallEdge}}"></rect>
+          <path d="{{teeth}}" fill="{{col.plateTeeth}}"></path>
+        </svg>
+        <div style="position: absolute; left: 24px; right: 24px; top: 50px;">
+          <span style="display: block; font-size: {{endSize}}px; line-height: {{endLH}}; font-weight: 700; color: {{col.ink}};">{{t.endLine}}</span>
+        </div>
+        <div style="position: absolute; left: 24px; right: 24px; bottom: 24px;">
+          <span style="display: block; font-size: 88px; line-height: 1; font-weight: 800; color: {{col.ink}}; font-variant-numeric: tabular-nums;">{{t.endTime}}</span>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 20px; top: 124px; width: 350px; height: 482px; box-sizing: border-box; border-radius: 6px; background: {{col.saffron}}; border-bottom: 12px solid {{col.saffronEdge}}; overflow: hidden; z-index: 2; transform-origin: 50% 100%; transform: {{s1.tf}}; opacity: {{s1.op}}; transition: {{s1.tr}};">
+        <svg aria-hidden="true" width="350" height="22" viewBox="0 0 350 22" style="position: absolute; left: 0; top: 0;">
+          <rect x="0" y="0" width="350" height="22" fill="{{col.saffronEdge}}"></rect>
+          <path d="{{zigzag}}" fill="none" stroke="{{col.onSaffron}}" stroke-width="2.5" stroke-linejoin="miter"></path>
+        </svg>
+        <div style="position: absolute; left: 24px; right: 24px; top: 22px; bottom: 170px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;">
+          <span style="font-size: 18px; line-height: 26px; font-weight: 600; color: {{col.onSaffronSoft}};">{{t.after}}</span>
+          <span style="font-size: {{itemSize}}px; line-height: {{itemLH}}; font-weight: 700; color: {{col.onSaffron}};">{{t.item}}</span>
+        </div>
+        <button onClick="{{onDone}}" style="position: absolute; left: 20px; right: 20px; bottom: 72px; height: {{k1.h}}px; box-sizing: border-box; border: 0; border-bottom: {{k1.edge}}px solid {{col.keyInkEdge}}; border-radius: 4px; background: {{k1.bg}}; color: {{col.onKeyInk}}; font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; pointer-events: {{k1.pe}}; transition: {{keyTr}};">{{k1.label}}</button>
+        <div style="position: absolute; left: 20px; right: 20px; bottom: 16px; height: 48px; display: flex; gap: 28px;">
+          <button style="height: 48px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 600; color: {{col.onSaffronSoft}}; cursor: pointer; pointer-events: {{k1.pe}};">{{t.skip}}</button>
+          <button style="height: 48px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 600; color: {{col.onSaffronSoft}}; cursor: pointer; pointer-events: {{k1.pe}};">{{t.snooze}}</button>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 20px; top: 124px; width: 350px; height: 482px; box-sizing: border-box; border-radius: 6px; background: {{col.lapis}}; border-bottom: 12px solid {{col.lapisEdge}}; overflow: hidden; z-index: 3; transform-origin: 50% 100%; transform: {{s0.tf}}; opacity: {{s0.op}}; transition: {{s0.tr}};">
+        <svg aria-hidden="true" width="350" height="22" viewBox="0 0 350 22" style="position: absolute; left: 0; top: 0;">
+          <rect x="0" y="0" width="350" height="22" fill="{{col.lapisEdge}}"></rect>
+          <path d="{{teeth}}" fill="{{col.saffron}}"></path>
+        </svg>
+        <div style="position: absolute; left: 24px; right: 24px; top: 22px; bottom: 118px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;">
+          <sc-if value="{{en}}" hint-placeholder-val="{{ true }}">
+            <span lang="ar" style="font-size: 30px; line-height: 42px; font-weight: 600; color: {{col.onLapisSoft}};">الظهر</span>
+          </sc-if>
+          <span style="font-size: {{heroSize}}px; line-height: {{heroLH}}; font-weight: 700; color: #FFFFFF;">{{t.prayer}}</span>
+          <span style="font-size: 19px; line-height: 28px; font-weight: 500; color: {{col.onLapisSoft}}; font-variant-numeric: tabular-nums;">{{t.open}}</span>
+        </div>
+        <button onClick="{{onPrayed}}" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: {{k0.h}}px; box-sizing: border-box; border: 0; border-bottom: {{k0.edge}}px solid {{col.keyEdge}}; border-radius: 4px; background: {{k0.bg}}; color: {{col.onKey}}; font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; pointer-events: {{k0.pe}}; transition: {{keyTr}};">{{k0.label}}</button>
+      </div>
+
+      <div style="position: absolute; left: 20px; right: 20px; top: 634px; display: flex; flex-direction: column; transform: translateY({{rowsY}}px); transition: {{rowsTr}};">
+        <button style="width: 100%; height: 56px; padding: 0; border: 0; border-top: 2px solid {{col.rule}}; background: transparent; display: flex; align-items: center; justify-content: space-between; font-family: inherit; color: {{col.ink}}; cursor: pointer;">
+          <span style="font-size: 18px; font-weight: 600;">{{t.list}}</span>
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; color: {{col.inkSoft}};">{{t.left}}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="{{chev}}" fill="none" stroke="{{col.inkSoft}}" stroke-width="2.2" stroke-linecap="square"></path></svg></span>
+        </button>
+        <button style="width: 100%; height: 56px; padding: 0; border: 0; border-top: 2px solid {{col.rule}}; background: transparent; display: flex; align-items: center; justify-content: space-between; font-family: inherit; color: {{col.ink}}; cursor: pointer;">
+          <span style="font-size: 18px; font-weight: 600;">{{t.whole}}</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="{{chev}}" fill="none" stroke="{{col.inkSoft}}" stroke-width="2.2" stroke-linecap="square"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <sc-if value="{{live}}" hint-placeholder-val="{{ true }}">
+    <div dir="ltr" style="display: flex; gap: 12px;">
+      <button onClick="{{onReplay}}" style="height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid #B9C0C9; background: #FFFFFF; color: #16202C; font-family: 'Kufam', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;">Replay</button>
+      <button onClick="{{onReduce}}" style="height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid #B9C0C9; background: #FFFFFF; color: #16202C; font-family: 'Kufam', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;">{{reduceLabel}}</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","ar"],"default":"en"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"screen":{"editor":"enum","options":["prayer","after","end"],"default":"prayer"},"digits":{"editor":"enum","options":["latin","arabic"],"default":"latin"},"live":{"editor":"boolean","default":true},"$preview":{"width":414,"height":948}}'>
+class Component extends DCLogic {
+  later(fn, ms) {
+    this.timers = this.timers || [];
+    this.timers.push(setTimeout(fn, ms));
+  }
+  componentWillUnmount() {
+    (this.timers || []).forEach((id) => clearTimeout(id));
+  }
+  reduceOn() {
+    const s = this.state || {};
+    if (typeof s.reduce === 'boolean') return s.reduce;
+    return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  go(to) {
+    if (this.busy) return;
+    this.busy = true;
+    const r = this.reduceOn();
+    const from = to - 1;
+    this.setState({ pressed: from });
+    this.later(() => this.setState({ praise: from }), r ? 0 : 70);
+    this.later(() => this.setState({ pressed: null }), 260);
+    if (!r) this.later(() => this.setState({ lift: true }), 520);
+    this.later(() => this.setState({ c: to, lift: false }), 660);
+    this.later(() => this.setState({ praise: null }), 1100);
+    this.later(() => { this.busy = false; }, 1200);
+  }
+  reset() {
+    (this.timers || []).forEach((id) => clearTimeout(id));
+    this.timers = [];
+    this.busy = false;
+    this.setState({ c: 0, lift: false, praise: null, pressed: null });
+  }
+  renderVals() {
+    const p = this.props || {};
+    const s = this.state || {};
+    const ar = p.lang === 'ar';
+    const dark = p.theme === 'dark';
+    const live = p.live !== false;
+    const order = ['prayer', 'after', 'end'];
+    const c = typeof s.c === 'number' ? s.c : Math.max(0, order.indexOf(p.screen || 'prayer'));
+    const digits = (txt) => (p.digits === 'arabic' ? txt.replace(/[0-9]/g, (x) => String.fromCharCode(0x0660 + Number(x))) : txt);
+    const r = this.reduceOn();
+
+    const t = ar ? {
+      date: digits('9 رجب 1448'), add: 'إضافة', menu: 'القائمة', prayer: 'الظهر', open: digits('يمتد وقتها حتى 14:47'),
+      prayed: 'صلّيت', praise: 'الحمد لله', after: 'بعد الظهر', item: 'اقرأ صفحة واحدة', done: 'تم',
+      skip: 'تخطَّ اليوم', snooze: 'أجِّل', endLine: 'تمّ كل شيء حتى العصر', endTime: digits('15:21'),
+      list: 'قائمة اليوم', left: digits('4 متبقية اليوم'), whole: 'عرض اليوم كاملًا'
+    } : {
+      date: '9 Rajab 1448', add: 'Add', menu: 'Menu', prayer: 'Dhuhr', open: 'Open until 14:47',
+      prayed: 'Prayed', praise: 'Alhamdulillah', after: 'After Dhuhr', item: 'Read 1 page', done: 'Done',
+      skip: 'Skip today', snooze: 'Snooze', endLine: 'Done until Asr', endTime: '15:21',
+      list: "Today's list", left: '4 left today', whole: 'See the whole day'
+    };
+
+    const light = {
+      wall: '#ECEDE7', wallShade: '#DCDED6', wallEdge: '#C6C9BF', plateTeeth: '#ECEDE7',
+      ink: '#1B1E2B', inkSoft: '#4E5262', rule: 'rgba(27,30,43,0.14)',
+      lapis: '#2747A0', lapisEdge: '#1A3274', onLapisSoft: '#DCE3F5',
+      saffron: '#F2B630', saffronEdge: '#C48B12', onSaffron: '#1B1E2B', onSaffronSoft: '#3A3420',
+      key: '#FAFAF6', keyDown: '#E2E5EE', keyEdge: '#BEC4D6', onKey: '#1B1E2B',
+      keyInk: '#1B1E2B', keyInkDown: '#2C3042', keyInkEdge: '#07080C', onKeyInk: '#F2B630'
+    };
+    const night = {
+      wall: '#15171F', wallShade: '#1E212B', wallEdge: '#0C0D12', plateTeeth: '#2C303C',
+      ink: '#ECEDE7', inkSoft: '#A6AAB8', rule: 'rgba(236,237,231,0.14)',
+      lapis: '#3253B0', lapisEdge: '#1D3375', onLapisSoft: '#DCE3F5',
+      saffron: '#DDA52A', saffronEdge: '#9C710E', onSaffron: '#15171F', onSaffronSoft: '#2A2410',
+      key: '#ECEDE7', keyDown: '#D2D5DD', keyEdge: '#8D93A6', onKey: '#15171F',
+      keyInk: '#15171F', keyInkDown: '#252836', keyInkEdge: '#030405', onKeyInk: '#DDA52A'
+    };
+    const col = dark ? night : light;
+
+    let teeth = '';
+    for (let x = 0; x < 350; x += 14) teeth += 'M' + x + ' 18L' + (x + 7) + ' 6L' + (x + 14) + ' 18Z';
+    let zigzag = 'M0 15';
+    for (let x = 7; x <= 357; x += 7) zigzag += 'L' + x + ' ' + ((x / 7) % 2 === 1 ? 7 : 15);
+
+    const exitDir = ar ? 1 : -1;
+    const slab = (i) => {
+      const d = i - c;
+      if (d < 0) {
+        return r
+          ? { tf: 'none', op: 0, tr: 'opacity 200ms linear' }
+          : { tf: 'translateX(' + (exitDir * 118) + '%) translateY(-8px) rotate(' + (exitDir * 5) + 'deg)', op: 1, tr: 'transform 340ms cubic-bezier(0.55, 0, 0.85, 0.3)' };
+      }
+      const lifted = !!s.lift && d === 0;
+      return {
+        tf: 'translateY(' + (d * 16 + (lifted ? -8 : 0)) + 'px) scale(' + (1 - d * 0.05) + ')',
+        op: d > 2 ? 0 : 1,
+        tr: r ? 'none' : (lifted ? 'transform 140ms cubic-bezier(0.2, 0, 0, 1)' : 'transform 440ms cubic-bezier(0.34, 1.3, 0.64, 1)')
+      };
+    };
+    const key = (i, bg, bgDown) => {
+      const down = s.pressed === i;
+      return {
+        h: down && !r ? 70 : 74,
+        edge: down && !r ? 2 : 6,
+        bg: down && r ? bgDown : bg,
+        pe: c === i && live ? 'auto' : 'none',
+        label: s.praise === i ? t.praise : (i === 0 ? t.prayed : t.done)
+      };
+    };
+
+    return {
+      dir: ar ? 'rtl' : 'ltr',
+      lang: ar ? 'ar' : 'en',
+      en: !ar,
+      live,
+      rootH: live ? 948 : 868,
+      col,
+      t,
+      teeth,
+      zigzag,
+      heroSize: ar ? 92 : 76,
+      heroLH: ar ? 1.35 : 1.05,
+      itemSize: ar ? 40 : 42,
+      itemLH: ar ? 1.5 : 1.1,
+      endSize: ar ? 30 : 32,
+      endLH: ar ? 1.5 : 1.2,
+      s0: slab(0),
+      s1: slab(1),
+      s2: slab(2),
+      k0: key(0, col.key, col.keyDown),
+      k1: key(1, col.keyInk, col.keyInkDown),
+      keyTr: r ? 'none' : 'height 70ms cubic-bezier(0.2, 0, 0, 1), border-bottom-width 70ms cubic-bezier(0.2, 0, 0, 1)',
+      rowsY: 16 * (2 - c),
+      rowsTr: r ? 'none' : 'transform 440ms cubic-bezier(0.34, 1.3, 0.64, 1)',
+      chev: ar ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5',
+      reduceLabel: r ? 'Reduce motion: on' : 'Reduce motion: off',
+      onPrayed: () => this.go(1),
+      onDone: () => this.go(2),
+      onReplay: () => this.reset(),
+      onReduce: () => this.setState({ reduce: !r })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-19T15:00:00Z"},
+  "title": "Mizan redesign: round 2",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1320, "h": 820, "title": "Two directions"},
+    "RawshanPhone.dc.html": {"x": 0, "y": 1200, "w": 430, "h": 960, "title": "Rawshan: English, light", "is_interactive": true},
+    "RawshanPhoneAr.dc.html": {"x": 510, "y": 1200, "w": 430, "h": 960, "title": "Rawshan: Arabic", "is_interactive": true},
+    "RawshanPhoneDark.dc.html": {"x": 1020, "y": 1200, "w": 430, "h": 960, "title": "Rawshan: dark", "is_interactive": true},
+    "RawshanWidget.dc.html": {"x": 1530, "y": 1200, "w": 880, "h": 440, "title": "Rawshan: Android Next widget", "is_interactive": true},
+    "EbruPhone.dc.html": {"x": 0, "y": 2600, "w": 430, "h": 960, "title": "Ebru: English, light", "is_interactive": true},
+    "EbruPhoneAr.dc.html": {"x": 510, "y": 2600, "w": 430, "h": 960, "title": "Ebru: Arabic", "is_interactive": true},
+    "EbruPhoneDark.dc.html": {"x": 1020, "y": 2600, "w": 430, "h": 960, "title": "Ebru: dark", "is_interactive": true},
+    "EbruWidget.dc.html": {"x": 1530, "y": 2600, "w": 880, "h": 440, "title": "Ebru: Android Next widget", "is_interactive": true}
+  },
+  "order": [
+    "Main.dc.html",
+    "RawshanPhone.dc.html",
+    "RawshanPhoneAr.dc.html",
+    "RawshanPhoneDark.dc.html",
+    "RawshanWidget.dc.html",
+    "EbruPhone.dc.html",
+    "EbruPhoneAr.dc.html",
+    "EbruPhoneDark.dc.html",
+    "EbruWidget.dc.html"
+  ],
+  "notes": {
+    "titleRawshan": {"x": 0, "y": 950, "text": "Rawshan روشن", "kind": "title1", "maxW": 2410},
+    "titleEbru": {"x": 0, "y": 2350, "text": "Ebru إبرو", "kind": "title1", "maxW": 2410},
+    "howto": {"x": 1400, "y": 0, "w": 380, "text": "Press Play on any phone. Tap Prayed, then Done. Drag the habit sideways to skip it. In Ebru, drag a finger across the water. The replay button under each phone starts again.", "size": "m"}
+  },
+  "designSystems": []
+}

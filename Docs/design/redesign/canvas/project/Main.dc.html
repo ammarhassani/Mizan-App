@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mizan redesign: two directions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Markazi+Text:wght@400..700&family=Kufam:wght@400..900&display=swap">
+<style>
+body{margin:0}
+a{color:#1C3D6E}a:hover{color:#0D1B2C}
+</style>
+</helmet>
+<div style="width: 1600px; min-height: 1420px; box-sizing: border-box; padding: 72px 80px; background: #EEF0F3; color: #16202C; font-family: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; gap: 48px;">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 1080px;">
+    <h1 style="margin: 0; font-size: 56px; line-height: 64px; font-weight: 600; letter-spacing: -0.5px;">Mizan redesign: two directions</h1>
+    <p style="margin: 0; font-size: 22px; line-height: 34px; color: #3E4A58;">Both directions draw the same hero moment. Dhuhr is open, you tap Prayed, the one thing you anchored to Dhuhr comes up, and then the queue ends until Asr. Each row below shows it in English and Arabic, light and dark, with the Android Next widget, a live phone you can press, and the full spec with its references.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px;">
+
+    <section style="display: flex; gap: 32px; padding: 32px; background: #FFFFFF; border-radius: 8px;">
+      <div style="width: 207px; height: 434px; flex: none; overflow: hidden;">
+        <div style="width: 414px; height: 868px; transform: scale(0.5); transform-origin: 0 0;">
+          <dc-import name="HorizonPhone" lang="en" theme="light" screen="after" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+        <h2 style="margin: 0; font-size: 34px; line-height: 40px; font-weight: 600;">A. Horizon</h2>
+        <p lang="ar" dir="rtl" style="margin: 0; font-family: 'Markazi Text', serif; font-size: 34px; line-height: 40px; font-weight: 600; color: #3E4A58; text-align: start;">الأفق</p>
+        <p style="margin: 0; font-size: 18px; line-height: 28px; color: #2A3644;">Prayer times are measured against the horizon, so Now is the sky at this moment, cut by one horizon line. The prayer and the next thing sit in the sky; the one action sits on the ground under your thumb. Tap Prayed: the prayer lifts away, Alhamdulillah shows for under a second, and the anchored item rises from behind the horizon. Calm and luminous. Markazi Text with IBM Plex Sans Arabic.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 16px; line-height: 24px; font-weight: 500;">
+          <a href="HorizonLight.dc.html">Light flow</a>
+          <a href="HorizonDark.dc.html">Dark flow</a>
+          <a href="HorizonPhone.dc.html">Live phone</a>
+          <a href="HorizonWidget.dc.html">Widget</a>
+          <a href="HorizonSpec.dc.html">Spec</a>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; gap: 32px; padding: 32px; background: #FFFFFF; border-radius: 8px;">
+      <div style="width: 207px; height: 434px; flex: none; overflow: hidden;">
+        <div style="width: 414px; height: 868px; transform: scale(0.5); transform-origin: 0 0;">
+          <dc-import name="StackPhone" lang="en" theme="light" screen="prayer" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+        <h2 style="margin: 0; font-size: 34px; line-height: 40px; font-weight: 600;">B. Stack</h2>
+        <p lang="ar" dir="rtl" style="margin: 0; font-family: 'Kufam', sans-serif; font-size: 30px; line-height: 40px; font-weight: 700; color: #3E4A58; text-align: start;">الرّصّة</p>
+        <p style="margin: 0; font-size: 18px; line-height: 28px; color: #2A3644;">Now is a short stack of painted slabs. The top slab is the one thing to do; the edges under it show how much is left, and the last thing in every stack is the end plate, so you see the queue end before you reach it. Tap Prayed: the slab leaves toward the past and the next one rises into place. Flat colour and bands of triangles from Al-Qatt Al-Asiri; one Kufi typeface, Kufam, made for signage.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 16px; line-height: 24px; font-weight: 500;">
+          <a href="StackLight.dc.html">Light flow</a>
+          <a href="StackDark.dc.html">Dark flow</a>
+          <a href="StackPhone.dc.html">Live phone</a>
+          <a href="StackWidget.dc.html">Widget</a>
+          <a href="StackSpec.dc.html">Spec</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px;">
+    <section style="display: flex; flex-direction: column; gap: 12px; padding: 32px; background: #16202C; color: #EEF0F3; border-radius: 8px;">
+      <h2 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600;">Recommendation: Horizon</h2>
+      <p style="margin: 0; font-size: 18px; line-height: 29px; color: #D4DAE2;">Horizon makes Mizan's own logic visible: every prayer time is an event on the horizon, so the screen explains itself at Fajr, Maghrib and Isha without new vocabulary. It is the calmer of the two beside worship and medicine, and it carries straight into the Day view (the arc becomes the day) and the widgets. Stack is more tactile, but its deck physics and bright folk palette lean toward a game, which red lines 2 and 3 warn against.</p>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px; padding: 32px; background: #FFFFFF; border-radius: 8px;">
+      <h2 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600;">Questions only you can answer</h2>
+      <ol style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 26px; color: #2A3644;">
+        <li>The card says "Open until 14:47" while Asr is at 15:21. Is 14:47 your chosen end for Dhuhr? The mockups use the wording as given.</li>
+        <li>Arabic numerals by default: Western (0 to 9) or Arabic-Indic (٠ to ٩)? The Arabic light flows show Arabic-Indic; the dark flows show Western.</li>
+        <li>Is strong colour acceptable on worship cards at all, or is a calm palette a rule for you? It decides whether Stack is still in the running.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p style="margin: 0; font-size: 16px; line-height: 26px; color: #4A5664;">Not drawn in this stage: onboarding, Add, habits, My state, Day view, medicine cards and the iOS widgets. They follow in stage 2, in the direction you choose. References with links: Docs/design/redesign/references.md, and each spec board.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1420}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

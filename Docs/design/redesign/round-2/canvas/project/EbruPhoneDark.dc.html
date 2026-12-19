@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ebru: Now in dark, live</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300..600&amp;family=Aref+Ruqaa:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+.eb-l{position:absolute;inset-inline:0;display:flex;flex-direction:column;align-items:center;text-align:center;transition:opacity 280ms cubic-bezier(.2,.8,.2,1),transform 520ms cubic-bezier(.2,.8,.2,1)}
+.eb-off{opacity:0;transform:scale(.94);pointer-events:none}
+.eb-on{opacity:1;transform:none}
+.eb-gone{opacity:0;transform:scale(1.06);pointer-events:none}
+.eb-late.eb-on{transition-delay:380ms}
+.eb-btn{position:relative;width:240px;height:72px;border:0;padding:0;cursor:pointer;font:500 20px/1 'Alexandria',sans-serif;border-radius:46% 54% 52% 48% / 58% 44% 56% 42%;animation:eb-wob 7s ease-in-out infinite;transition:transform 460ms cubic-bezier(.34,1.7,.5,1),opacity 260ms;touch-action:none}
+.eb-btn:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+.eb-btn.eb-down{transform:scale(1.07,.88);transition:transform 120ms cubic-bezier(.3,.7,.4,1)}
+.eb-btn.eb-fly{transform:translateY(-420px) scale(.22);opacity:0;transition:transform 300ms cubic-bezier(.5,0,.75,.2),opacity 300ms 80ms}
+@keyframes eb-wob{0%,100%{border-radius:46% 54% 52% 48% / 58% 44% 56% 42%}33%{border-radius:54% 46% 45% 55% / 48% 56% 44% 52%}66%{border-radius:50% 50% 56% 44% / 44% 52% 48% 56%}}
+.eb-icon{width:48px;height:48px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:24px}
+.eb-icon:focus-visible{outline:2px solid currentColor}
+.eb-replay{width:48px;height:48px;border-radius:24px;border:1px solid rgba(120,130,140,.45);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#5b6872}
+.eb-replay:hover{background:rgba(120,130,140,.12)}
+.eb-card{transition:transform 420ms cubic-bezier(.2,.9,.25,1.15)}
+.eb-card.eb-drag{transition:none}
+@media (prefers-reduced-motion: reduce){
+.eb-l{transition:opacity 220ms linear}
+.eb-off,.eb-gone{transform:none}
+.eb-btn{animation:none;transition:opacity 200ms linear}
+.eb-btn.eb-down,.eb-btn.eb-fly{transform:none}
+.eb-card{transition:none}
+}
+</style>
+</helmet>
+<div style="width: 430px; height: 960px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 8px; box-sizing: border-box;">
+  <div style="position: relative; width: 414px; height: 868px; flex: none; box-sizing: border-box; padding: 12px; border-radius: 62px; background: #0B0D10; box-shadow: 0 30px 60px -30px rgba(10,20,30,.5);">
+    <div ref="{{ setRoot }}" dir="{{ dir }}" lang="{{ lang }}" onPointerMove="{{ onMove }}" onPointerDown="{{ onDown }}" onPointerUp="{{ onUp }}" onPointerLeave="{{ onUp }}" style="position: relative; width: 390px; height: 844px; border-radius: 50px; overflow: hidden; background: {{ col.ground }}; color: {{ col.ink }}; font-family: 'Alexandria', sans-serif; user-select: none; -webkit-user-select: none; touch-action: none;">
+      <canvas ref="{{ setCanvas }}" aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0; width: 390px; height: 844px;"></canvas>
+      <svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0; mix-blend-mode: {{ col.grainBlend }}; opacity: {{ col.grainOp }}; pointer-events: none;">
+        <filter id="eb-grain"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter>
+        <rect width="390" height="844" filter="url(#eb-grain)"></rect>
+      </svg>
+
+      <div style="position: absolute; inset-inline: 10px; top: 48px; height: 48px; display: flex; justify-content: space-between;">
+        <button class="eb-icon" aria-label="{{ t.add }}" style="color: {{ col.icon }}; background: {{ col.iconBg }};"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 4v14M4 11h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+        <button class="eb-icon" aria-label="{{ t.more }}" style="color: {{ col.icon }}; background: {{ col.iconBg }};"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="5.5" r="1.7" fill="currentColor"></circle><circle cx="11" cy="11" r="1.7" fill="currentColor"></circle><circle cx="11" cy="16.5" r="1.7" fill="currentColor"></circle></svg></button>
+      </div>
+
+      <div class="eb-l {{ c.prayer }}" aria-hidden="{{ h.prayer }}" style="top: 216px; gap: 6px;">
+        <div style="font: 700 72px/1.2 'Aref Ruqaa', serif; color: {{ col.calmInk }};">{{ t.prayer }}</div>
+        <div style="font-size: 17px; line-height: 24px; color: {{ col.calmSoft }}; font-variant-numeric: tabular-nums;">{{ t.open }}</div>
+      </div>
+
+      <div class="eb-l {{ c.moment }}" aria-hidden="{{ h.moment }}" aria-live="polite" style="top: 244px; gap: 2px;">
+        <div lang="ar" style="font: 700 58px/1.3 'Aref Ruqaa', serif; color: {{ col.momentInk }};">الحمد لله</div>
+        <sc-if value="{{ showTranslit }}" hint-placeholder-val="{{ true }}"><div style="font-size: 15px; line-height: 20px; color: {{ col.momentInk }}; opacity: .8;">Alhamdulillah</div></sc-if>
+      </div>
+
+      <div class="eb-l {{ c.habit }}" aria-hidden="{{ h.habit }}" style="top: 190px; bottom: 0; justify-content: flex-start;">
+        <div class="eb-card {{ dragCls }}" onPointerDown="{{ dragStart }}" onPointerMove="{{ dragMove }}" onPointerUp="{{ dragEnd }}" onPointerCancel="{{ dragEnd }}" style="width: 250px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; transform: translateX({{ dragPx }}) rotate({{ dragDeg }}); touch-action: pan-y; cursor: grab;">
+          <div style="font-size: 15px; line-height: 20px; color: {{ col.calmSoft }};">{{ t.after }}</div>
+          <div style="font-size: 30px; line-height: 38px; font-weight: 500; color: {{ col.calmInk }};">{{ t.habit }}</div>
+          <div class="eb-l {{ c.fact }}" style="position: relative; font-size: 15px; line-height: 20px; color: {{ col.calmSoft }}; font-variant-numeric: tabular-nums;">{{ t.fact }}</div>
+        </div>
+        <div aria-hidden="true" style="position: absolute; top: 102px; inset-inline-start: 18px; font-size: 15px; padding: 6px 10px; border-radius: 16px; background: {{ col.iconBg }}; color: {{ col.icon }}; opacity: {{ skipStartOp }};">{{ t.skip }}</div>
+        <div aria-hidden="true" style="position: absolute; top: 102px; inset-inline-end: 18px; font-size: 15px; padding: 6px 10px; border-radius: 16px; background: {{ col.iconBg }}; color: {{ col.icon }}; opacity: {{ skipEndOp }};">{{ t.skip }}</div>
+      </div>
+
+      <div class="eb-l eb-late {{ c.end }}" aria-hidden="{{ h.end }}" style="top: 232px; gap: 0px;">
+        <div style="font-size: 17px; line-height: 24px; color: {{ col.calmSoft }};">{{ t.until }}</div>
+        <div style="font: 700 92px/1.2 'Aref Ruqaa', serif; color: {{ col.calmInk }}; font-variant-numeric: tabular-nums;">{{ t.asrTime }}</div>
+      </div>
+
+      <div class="eb-l {{ c.prayerBtn }}" style="bottom: 56px;">
+        <button class="eb-btn {{ btnPrayed }}" tabindex="{{ tab.prayer }}" onPointerDown="{{ pressPrayed }}" onPointerUp="{{ releasePrayed }}" onPointerLeave="{{ cancelPress }}" onKeyDown="{{ keyPrayed }}" style="background: {{ col.btn1 }}; color: {{ col.onBtn1 }}; box-shadow: inset 0 -5px 10px {{ col.btnShade }}, inset 0 4px 8px rgba(255,255,255,.35);">{{ t.prayed }}</button>
+      </div>
+      <div class="eb-l {{ c.doneBtn }}" style="bottom: 56px;">
+        <button class="eb-btn {{ btnDone }}" tabindex="{{ tab.done }}" onPointerDown="{{ pressDone }}" onPointerUp="{{ releaseDone }}" onPointerLeave="{{ cancelPress }}" onKeyDown="{{ keyDone }}" style="background: {{ col.btn2 }}; color: {{ col.onBtn2 }}; box-shadow: inset 0 -5px 10px {{ col.btnShade }}, inset 0 4px 8px rgba(255,255,255,.3); animation-delay: -2.4s;">{{ t.done }}</button>
+      </div>
+    </div>
+  </div>
+  <button class="eb-replay" aria-label="Play again" onClick="{{ replay }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 3.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","ar"],"default":"en"},"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":430,"height":960}}'>
+const EB_DEF = { lang: 'en', theme: 'dark' };
+const EB_T = {
+  en: { prayer: 'Dhuhr', open: 'Open until 15:21', prayed: 'Prayed', after: 'After Dhuhr', habit: 'Read 1 page', done: 'Done', fact: '21 of the last 28 days', until: 'Done until Asr', asrTime: '15:21', skip: 'Skip today', add: 'Add', more: 'More' },
+  ar: { prayer: 'الظهر', open: 'حتى ١٥:٢١', prayed: 'صلّيت', after: 'بعد الظهر', habit: 'قراءة صفحة', done: 'تم', fact: '٢١ يومًا من آخر ٢٨', until: 'انتهيت حتى العصر', asrTime: '١٥:٢١', skip: 'ليس اليوم', add: 'إضافة', more: 'المزيد' }
+};
+const EB_C = {
+  light: { ground: '#D5DEE3', bath: ['#24398A', '#2A9595', '#F4F1E8', '#7E9FC2', '#1B2A5A', '#B9C8D8', '#2F5FA8', '#F4F1E8'], calm: '#F7F5EF', calmInk: '#1A1C3A', calmSoft: '#4A4D6A', prayer: '#E9A23B', moment: '#E9A23B', momentInk: '#1A1C3A', habit: '#2F8F6B', asr: '#9C4F8A', btn1: '#E9A23B', onBtn1: '#1A1C3A', btn2: '#23735A', onBtn2: '#F8F5EE', btnShade: 'rgba(60,30,0,.28)', icon: '#1A1C3A', iconBg: 'rgba(247,245,239,.78)', edge: 'rgba(20,20,40,.18)', grainBlend: 'multiply', grainOp: 0.14 },
+  dark: { ground: '#0B0E2A', bath: ['#24348C', '#1D6A73', '#3A2A6A', '#151B4A', '#E6DECC', '#2B4FA8', '#24348C', '#151B4A'], calm: '#161A44', calmInk: '#F6EEDC', calmSoft: '#C9C2D8', prayer: '#F0B44C', moment: '#F0B44C', momentInk: '#141838', habit: '#38B58A', asr: '#C27BB4', btn1: '#F0B44C', onBtn1: '#141838', btn2: '#38B58A', onBtn2: '#0B0E2A', btnShade: 'rgba(0,0,0,.35)', icon: '#F6EEDC', iconBg: 'rgba(22,26,68,.72)', edge: 'rgba(0,0,0,.3)', grainBlend: 'screen', grainOp: 0.06 }
+};
+const EB_W = 390, EB_H = 844, EB_CX = 195, EB_CY = 300, EB_R = 128;
+const ebEase = { io: (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2), out: (u) => 1 - Math.pow(1 - u, 3), lin: (u) => u };
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'prayer', down: '', fly: '', dragX: 0, dragging: false };
+    this.drops = [];
+    this.anims = [];
+    this.timers = [];
+    this.last = 0;
+    this.lastTouch = 0;
+    this.visible = true;
+    this.wake = 1;
+    this.calmOff = 0;
+  }
+  lang() { return (this.props.lang || EB_DEF.lang) === 'ar' ? 'ar' : 'en'; }
+  theme() { return (this.props.theme || EB_DEF.theme) === 'dark' ? 'dark' : 'light'; }
+  componentDidMount() {
+    this.rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.rm = this.rmq.matches;
+    this.onRm = () => { this.rm = this.rmq.matches; this.kick(); };
+    this.rmq.addEventListener && this.rmq.addEventListener('change', this.onRm);
+    this.onVis = () => this.kick();
+    document.addEventListener('visibilitychange', this.onVis);
+    if (window.IntersectionObserver && this.rootEl) {
+      this.io = new IntersectionObserver((es) => { this.visible = es[0].isIntersecting; this.kick(); });
+      this.io.observe(this.rootEl);
+    }
+    this.lastTouch = performance.now();
+    this.setup();
+    this.kick();
+  }
+  componentDidUpdate() { if (this.C !== EB_C[this.theme()]) { this.setup(); this.kick(); } }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    this.timers.forEach(clearTimeout);
+    document.removeEventListener('visibilitychange', this.onVis);
+    this.rmq && this.rmq.removeEventListener && this.rmq.removeEventListener('change', this.onRm);
+    this.io && this.io.disconnect();
+  }
+  // ---- marbling (Jaffer: drops and tines are closed-form, area-preserving maps) ----
+  circle(x, y, r, n) { const pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } return pts; }
+  push(cx, cy, r) {
+    const r2 = r * r;
+    this.drops.forEach((d) => {
+      if (d.calm) return;
+      const p = d.pts;
+      for (let i = 0; i < p.length; i += 2) {
+        const dx = p[i] - cx, dy = p[i + 1] - cy, m = dx * dx + dy * dy || 0.0001, f = Math.sqrt(1 + r2 / m);
+        p[i] = cx + dx * f; p[i + 1] = cy + dy * f;
+      }
+    });
+  }
+  tine(x0, y0, mx, my, z, c) {
+    const u = 1 / Math.pow(2, 1 / c), nx = -my, ny = mx;
+    this.drops.forEach((d) => {
+      if (d.calm) return;
+      const p = d.pts;
+      for (let i = 0; i < p.length; i += 2) {
+        const dd = Math.abs((p[i] - x0) * nx + (p[i + 1] - y0) * ny), s = z * Math.pow(u, dd);
+        p[i] += mx * s; p[i + 1] += my * s;
+      }
+    });
+  }
+  stir(x, y, mx, my, sig, exempt) {
+    const s2 = sig * sig;
+    this.drops.forEach((d) => {
+      if (d.calm || d === exempt) return;
+      const p = d.pts;
+      for (let i = 0; i < p.length; i += 2) {
+        const dx = p[i] - x, dy = p[i + 1] - y, w = Math.exp(-(dx * dx + dy * dy) / s2);
+        if (w < 0.002) continue;
+        p[i] += mx * w; p[i + 1] += my * w;
+      }
+    });
+  }
+  swirl(cx, cy, sig, ang) {
+    const s2 = sig * sig;
+    this.drops.forEach((d) => {
+      if (d.calm || d.ring) return;
+      const p = d.pts;
+      for (let i = 0; i < p.length; i += 2) {
+        const dx = p[i] - cx, dy = p[i + 1] - cy, a = ang * Math.exp(-(dx * dx + dy * dy) / s2);
+        if (Math.abs(a) < 0.00005) continue;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        p[i] = cx + dx * ca - dy * sa; p[i + 1] = cy + dx * sa + dy * ca;
+      }
+    });
+  }
+  refine() {
+    this.drops.forEach((d) => {
+      if (d.calm) return;
+      const p = d.pts; if (p.length > 2400) return;
+      const out = []; const n = p.length;
+      for (let i = 0; i < n; i += 2) {
+        const x = p[i], y = p[i + 1], x2 = p[(i + 2) % n], y2 = p[(i + 3) % n];
+        out.push(x, y);
+        const dx = x2 - x, dy = y2 - y;
+        if (dx * dx + dy * dy > 81) out.push((x + x2) / 2, (y + y2) / 2);
+      }
+      d.pts = out;
+    });
+  }
+  freezeCalm() {
+    this.drops.forEach((d) => { if (d.calm) { d.calm = false; d.ring = true; d.pts = this.circle(d.x + (d.off || 0), d.y, d.r, 260); } });
+  }
+  addDrop(col, r, dur, opts) {
+    // grows from 0 to r; each step pushes the others by sqrt(r(t)^2 - r(t-1)^2), which composes exactly.
+    const o = opts || {};
+    const d = { col, x: EB_CX, y: EB_CY, r: 0, calm: !!o.calm, ring: !!o.ring, pts: [] };
+    this.freezeCalm();
+    this.drops.push(d);
+    this.anims.push({ kind: 'grow', d, to: r, t0: performance.now() + (o.delay || 0), dur: this.rm ? 0 : dur, prev: 0 });
+    this.kick();
+    return d;
+  }
+  setup() {
+    const cv = this.cv; if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = dpr; cv.width = EB_W * dpr; cv.height = EB_H * dpr;
+    this.ctx = cv.getContext('2d');
+    this.C = EB_C[this.theme()];
+    this.build();
+  }
+  build() {
+    const C = this.C;
+    this.drops = []; this.anims = [];
+    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 46; i++) {
+      const x = -60 + rnd() * 510, y = -60 + rnd() * 970, r = 26 + rnd() * 70, col = C.bath[Math.floor(rnd() * C.bath.length)];
+      this.push(x, y, r);
+      this.drops.push({ col, x, y, r, pts: this.circle(x, y, r, 120) });
+      this.refine();
+    }
+    [[60, 1], [150, -1], [240, 1], [330, -1]].forEach((l) => { this.tine(l[0], 0, 0, l[1], 70, 14); this.refine(); });
+    this.tine(0, 520, 1, 0, 46, 18); this.refine();
+    const instant = (col, r, o) => { const d = { col, x: EB_CX, y: EB_CY, r, calm: !!(o && o.calm), ring: true, pts: [] }; if (d.calm) this.freezeCalm(); this.push(EB_CX, EB_CY, r); if (!d.calm) d.pts = this.circle(EB_CX, EB_CY, r, 220); this.drops.push(d); this.refine(); };
+    instant(C.prayer, 46);
+    instant(C.calm, EB_R, { calm: true });
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  kick() { if (!this.raf && this.ctx) this.raf = requestAnimationFrame((t) => this.frame(t)); }
+  frame(now) {
+    this.raf = 0;
+    const dt = Math.min(0.05, (now - (this.prev || now)) / 1000); this.prev = now;
+    let busy = false;
+    this.anims = this.anims.filter((a) => {
+      if (now < a.t0) { busy = true; return true; }
+      const u = a.dur ? Math.min(1, (now - a.t0) / a.dur) : 1;
+      if (a.kind === 'grow') {
+        const r = a.to * ebEase.out(u);
+        const inc = Math.sqrt(Math.max(0, r * r - a.prev * a.prev));
+        if (inc > 0.01) { this.push(a.d.x, a.d.y, inc); this.refine(); }
+        a.prev = r; a.d.r = r;
+        if (!a.d.calm) a.d.pts = this.circle(a.d.x, a.d.y, r, 220);
+      } else if (a.kind === 'stroke') {
+        const e = ebEase.io(u), r = a.r0 + (a.r1 - a.r0) * e;
+        const x = EB_CX + Math.cos(a.ang) * r, y = EB_CY + Math.sin(a.ang) * r;
+        if (a.px !== undefined) { this.stir(x, y, (x - a.px) * 0.95, (y - a.py) * 0.95, 16); this.refine(); }
+        a.px = x; a.py = y;
+      } else if (a.kind === 'off') {
+        this.calmOff = a.from + (a.to - a.from) * ebEase.io(u);
+      }
+      if (u < 1) { busy = true; return true; }
+      if (a.done) a.done();
+      return false;
+    });
+    const idle = now - this.lastTouch > 25000;
+    const wakeTo = idle || this.rm ? 0 : 1;
+    this.wake += (wakeTo - this.wake) * Math.min(1, dt * 1.2);
+    if (Math.abs(this.wake - wakeTo) > 0.01) busy = true;
+    const ambient = this.wake > 0.01 && !this.rm;
+    if (ambient) {
+      const t = now / 1000;
+      this.swirl(70, 760, 120, dt * this.wake * (0.22 + 0.1 * Math.sin(t * 0.3)));
+      this.swirl(340, 70, 100, -dt * this.wake * (0.18 + 0.08 * Math.sin(t * 0.23 + 1)));
+      this.swirl(380, 560, 90, dt * this.wake * 0.12 * Math.sin(t * 0.17));
+      if (Math.floor(t * 2) !== this.lastRefine) { this.lastRefine = Math.floor(t * 2); this.refine(); }
+    }
+    const live = (busy || ambient) && this.visible && !document.hidden;
+    if (busy || now - this.last > 33 || !live) { this.draw(now); this.last = now; }
+    if (live) this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+  draw(now) {
+    const g = this.ctx, C = this.C, dpr = this.dpr, t = now / 1000;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = C.ground; g.fillRect(0, 0, EB_W, EB_H);
+    g.lineWidth = 1; g.strokeStyle = C.edge;
+    this.drops.forEach((d) => {
+      g.beginPath();
+      if (d.calm) {
+        const off = (d.off || 0) + this.calmOff + (this.state.dragging || this.state.stage === 'skipped' ? 0 : 0);
+        const ox = d.x + off + (this.dragOn ? this.dragX : 0);
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * Math.PI * 2;
+          const rr = d.r + (this.rm ? 0 : this.wake * (1.1 * Math.sin(a * 3 + t * 1.3) + 0.7 * Math.sin(a * 5 - t * 0.9)));
+          const x = ox + Math.cos(a) * rr, y = d.y + Math.sin(a) * rr;
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+      } else {
+        const p = d.pts; if (p.length < 6) return;
+        g.moveTo(p[0], p[1]);
+        for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      }
+      g.closePath();
+      g.fillStyle = d.col; g.fill();
+      g.stroke();
+    });
+  }
+  haptic(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+  touch() { this.lastTouch = performance.now(); this.kick(); }
+  prayed() {
+    if (this.state.stage !== 'prayer') return;
+    this.haptic(12);
+    this.setState({ stage: 'moment', down: '', fly: 'prayed' });
+    this.addDrop(this.C.moment, 104, 620, { calm: true, delay: 220 });
+    this.later(() => {
+      this.setState({ stage: 'habit' });
+      this.addDrop(this.C.habit, 64, 380, { ring: true });
+      this.addDrop(this.C.calm, EB_R, 520, { calm: true, delay: 400 });
+    }, 900);
+  }
+  done() {
+    if (this.state.stage !== 'habit') return;
+    this.haptic([8, 40, 14]);
+    this.setState({ stage: 'habitDone', down: '' });
+    const rtl = this.lang() === 'ar';
+    for (let k = 0; k < 8; k++) {
+      const ang = -Math.PI / 2 + (rtl ? -1 : 1) * k * (Math.PI / 4);
+      if (this.rm) { let px = 0, py = 0; for (let i = 0; i <= 24; i++) { const r = EB_R + 6 + i * 6, x = EB_CX + Math.cos(ang) * r, y = EB_CY + Math.sin(ang) * r; if (i) { this.stir(x, y, (x - px) * 0.95, (y - py) * 0.95, 16); this.refine(); } px = x; py = y; } }
+      else this.anims.push({ kind: 'stroke', ang, r0: EB_R + 6, r1: EB_R + 150, t0: performance.now() + k * 80, dur: 260 });
+    }
+    this.kick();
+    this.later(() => this.toEnd(), 2500);
+  }
+  skip() {
+    if (this.state.stage !== 'habit') return;
+    this.haptic(8);
+    const dir = this.dragX >= 0 ? 1 : -1;
+    this.setState({ stage: 'skipped', dragging: false });
+    const calm = this.drops.find((d) => d.calm);
+    if (calm) { calm.off = this.dragX; this.dragOn = false; this.anims.push({ kind: 'off', from: 0, to: dir * 460, t0: performance.now(), dur: this.rm ? 0 : 300, done: () => { this.drops = this.drops.filter((d) => d !== calm); this.calmOff = 0; } }); }
+    this.kick();
+    this.later(() => this.toEnd(), 320);
+  }
+  toEnd() {
+    this.setState({ stage: 'end', dragX: 0 });
+    this.dragX = 0; this.dragOn = false;
+    this.addDrop(this.C.asr, 64, 380, { ring: true, delay: 60 });
+    this.addDrop(this.C.calm, EB_R, 560, { calm: true, delay: 460 });
+  }
+  reset() {
+    this.timers.forEach(clearTimeout); this.timers = [];
+    this.calmOff = 0; this.dragX = 0; this.dragOn = false;
+    this.build();
+    this.setState({ stage: 'prayer', down: '', fly: '', dragX: 0, dragging: false });
+    this.touch();
+  }
+  renderVals() {
+    const L = this.lang(), C = EB_C[this.theme()], t = EB_T[L], st = this.state.stage;
+    const on = (b) => (b ? 'eb-on' : 'eb-off');
+    const dx = this.state.dragX || 0;
+    const prog = Math.min(1, Math.abs(dx) / 110);
+    const towardEnd = (L === 'ar' ? -dx : dx) > 0;
+    const flyX = st === 'skipped' ? (dx >= 0 ? 460 : -460) : dx;
+    const press = (which) => (e) => { this.touch(); if (e.button > 0) return; this.setState({ down: which }); this.haptic(4); };
+    const release = (which, fn) => () => { if (this.state.down === which) fn(); };
+    return {
+      lang: L, dir: L === 'ar' ? 'rtl' : 'ltr', t,
+      col: C,
+      c: {
+        prayer: st === 'prayer' ? 'eb-on' : 'eb-gone',
+        moment: on(st === 'moment'),
+        habit: st === 'habit' || st === 'habitDone' ? 'eb-on' : st === 'skipped' || st === 'end' ? 'eb-gone' : 'eb-off',
+        fact: on(st === 'habitDone'),
+        end: on(st === 'end'),
+        prayerBtn: st === 'prayer' || st === 'moment' ? 'eb-on' : 'eb-gone',
+        doneBtn: st === 'habit' || st === 'habitDone' ? 'eb-on' : st === 'prayer' || st === 'moment' ? 'eb-off' : 'eb-gone'
+      },
+      h: { prayer: st !== 'prayer', moment: st !== 'moment', habit: !(st === 'habit' || st === 'habitDone'), end: st !== 'end' },
+      tab: { prayer: st === 'prayer' ? 0 : -1, done: st === 'habit' ? 0 : -1 },
+      showTranslit: L === 'en',
+      btnPrayed: this.state.fly === 'prayed' ? 'eb-fly' : this.state.down === 'prayed' ? 'eb-down' : '',
+      btnDone: st === 'habitDone' ? 'eb-fly' : this.state.down === 'done' ? 'eb-down' : '',
+      dragCls: this.state.dragging ? 'eb-drag' : '',
+      dragPx: flyX + 'px', dragDeg: (flyX / 50).toFixed(2) + 'deg',
+      skipStartOp: (towardEnd ? prog : 0).toFixed(2),
+      skipEndOp: (towardEnd ? 0 : prog).toFixed(2),
+      setCanvas: (el) => { this.cv = el; },
+      setRoot: (el) => { this.rootEl = el; },
+      onDown: (e) => { this.touch(); this.stirOn = e.target === this.cv; const r = this.rootEl.getBoundingClientRect(); this.sx = (e.clientX - r.left) * (390 / r.width); this.sy = (e.clientY - r.top) * (390 / r.width); },
+      onUp: () => { this.stirOn = false; },
+      onMove: (e) => {
+        if (!this.stirOn || this.rm) return;
+        const r = this.rootEl.getBoundingClientRect(), s = 390 / r.width;
+        const x = (e.clientX - r.left) * s, y = (e.clientY - r.top) * s;
+        this.stir(x, y, (x - this.sx) * 0.9, (y - this.sy) * 0.9, 26); this.refine();
+        this.sx = x; this.sy = y; this.touch();
+      },
+      pressPrayed: press('prayed'), releasePrayed: release('prayed', () => this.prayed()),
+      pressDone: press('done'), releaseDone: release('done', () => this.done()),
+      cancelPress: () => { if (this.state.down) this.setState({ down: '' }); },
+      keyPrayed: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.prayed(); } },
+      keyDone: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.done(); } },
+      dragStart: (e) => { if (this.state.stage !== 'habit') return; e.stopPropagation(); this.dx0 = e.clientX; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); this.dragOn = true; this.dragX = 0; this.setState({ dragging: true }); this.touch(); },
+      dragMove: (e) => { if (!this.state.dragging) return; const r = this.rootEl.getBoundingClientRect(); this.dragX = (e.clientX - this.dx0) * (390 / r.width); this.setState({ dragX: this.dragX }); this.touch(); },
+      dragEnd: () => { if (!this.state.dragging) return; if (Math.abs(this.dragX) > 110) this.skip(); else { this.dragX = 0; this.dragOn = false; this.setState({ dragging: false, dragX: 0 }); } },
+      replay: () => this.reset()
+    };
+  }
+}
+</script>
+</body>
+</html>

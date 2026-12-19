@@ -1,0 +1,38 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-19T12:00:00Z"},
+  "title": "Mizan redesign: directions",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1600, "h": 1420, "title": "Overview and recommendation"},
+    "HorizonLight.dc.html": {"x": 0, "y": 1820, "w": 1498, "h": 2600, "title": "A Horizon: hero flow, light"},
+    "HorizonDark.dc.html": {"x": 1578, "y": 1820, "w": 1498, "h": 2600, "title": "A Horizon: hero flow, dark"},
+    "HorizonPhone.dc.html": {"x": 3156, "y": 1820, "w": 414, "h": 948, "title": "A Horizon: live phone (press Prayed)", "is_interactive": true},
+    "HorizonWidget.dc.html": {"x": 3650, "y": 1820, "w": 1498, "h": 1040, "title": "A Horizon: Android Next widget"},
+    "HorizonSpec.dc.html": {"x": 5228, "y": 1820, "w": 1600, "h": 4000, "title": "A Horizon: spec"},
+    "StackLight.dc.html": {"x": 0, "y": 6220, "w": 1498, "h": 2600, "title": "B Stack: hero flow, light"},
+    "StackDark.dc.html": {"x": 1578, "y": 6220, "w": 1498, "h": 2600, "title": "B Stack: hero flow, dark"},
+    "StackPhone.dc.html": {"x": 3156, "y": 6220, "w": 414, "h": 948, "title": "B Stack: live phone (press Prayed)", "is_interactive": true},
+    "StackWidget.dc.html": {"x": 3650, "y": 6220, "w": 1498, "h": 1040, "title": "B Stack: Android Next widget"},
+    "StackSpec.dc.html": {"x": 5228, "y": 6220, "w": 1600, "h": 4000, "title": "B Stack: spec"}
+  },
+  "order": [
+    "Main.dc.html",
+    "HorizonLight.dc.html",
+    "HorizonDark.dc.html",
+    "HorizonPhone.dc.html",
+    "HorizonWidget.dc.html",
+    "HorizonSpec.dc.html",
+    "StackLight.dc.html",
+    "StackDark.dc.html",
+    "StackPhone.dc.html",
+    "StackWidget.dc.html",
+    "StackSpec.dc.html"
+  ],
+  "notes": {
+    "titleA": {"x": 0, "y": 1560, "text": "Direction A: Horizon (الأفق)", "kind": "title1", "maxW": 6828},
+    "titleB": {"x": 0, "y": 5960, "text": "Direction B: Stack (الرّصّة)", "kind": "title1", "maxW": 6828}
+  },
+  "designSystems": []
+}

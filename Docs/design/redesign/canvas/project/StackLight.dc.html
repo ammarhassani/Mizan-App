@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack: hero flow, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..900&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1498px; min-height: 2600px; box-sizing: border-box; padding: 64px; background: #DCDED6; color: #1B1E2B; font-family: 'Kufam', sans-serif; display: flex; flex-direction: column; gap: 56px;">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; max-width: 1000px;">
+    <h1 style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700;">Stack: the hero flow, light</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 30px; color: #3E4252;">English above, Arabic below. In Arabic the flow runs right to left and done slabs leave to the right, the side the day came from. These Arabic screens use Arabic-Indic digits, which is a setting.</p>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 24px;">
+    <h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 700;">English</h2>
+    <div style="display: flex; gap: 64px;">
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="en" theme="light" screen="prayer" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">1. Dhuhr is open</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">Prayer is always the top slab while its window is open. Two edges under it: one more thing, then the end. You can count what is left without reading a number.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="en" theme="light" screen="after" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">2. After Prayed</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">The prayer slab carried Alhamdulillah away with it. The saffron slab beneath has risen into place; one edge is left.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="en" theme="light" screen="end" digits="latin" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">3. The queue ends</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">The end plate: unpainted limewash, no edges under it, no action. Only the time of the next prayer.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 24px;">
+    <h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; text-align: right;">Arabic, right to left</h2>
+    <div style="display: flex; flex-direction: row-reverse; gap: 64px;">
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="ar" theme="light" screen="prayer" digits="arabic" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">1. الظهر, open</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">Kufam's Kufi was drawn from early Kufic inscriptions and made for signs; set at 92 sp it is the slab's only image.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="ar" theme="light" screen="after" digits="arabic" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">2. After صلّيت</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">The title wraps upward inside the slab; the key and the quiet actions keep their places.</p>
+        </div>
+      </div>
+      <div style="width: 414px; display: flex; flex-direction: column; gap: 20px;">
+        <dc-import name="StackPhone" lang="ar" theme="light" screen="end" digits="arabic" live="{{ false }}" hint-size="414px,868px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">3. The queue ends</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #3E4252;">The time in Arabic-Indic digits, set in the same heavy weight as the Latin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1498,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

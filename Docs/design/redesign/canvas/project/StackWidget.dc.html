@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack: Android Next widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..900&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1498px; min-height: 1040px; box-sizing: border-box; padding: 64px; background: #DCDED6; color: #1B1E2B; font-family: 'Kufam', sans-serif; display: flex; flex-direction: column; gap: 40px;">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; max-width: 1000px;">
+    <h1 style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700;">Stack: Android Next widget, 4 × 2</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 30px; color: #3E4252;">The top slab of Now, lifted onto the home screen: the next thing, its one key, and a lapis tag for the next prayer, since lapis always means prayer. Shown at 1:1 in dp on a plain wallpaper.</p>
+  </header>
+
+  <div style="display: flex; gap: 34px;">
+    <sc-for list="{{panels}}" as="panel" hint-placeholder-count="3">
+      <section style="width: 434px; display: flex; flex-direction: column; gap: 14px;">
+        <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">{{panel.title}}</h2>
+        <div style="box-sizing: border-box; padding: 36px 45px; border-radius: 12px; background: {{panel.wall}}; display: flex; flex-direction: column; gap: 28px;">
+          <sc-for list="{{panel.widgets}}" as="w" hint-placeholder-count="2">
+            <div dir="{{w.dir}}" lang="{{w.lang}}" style="position: relative; width: 344px; height: 176px; box-sizing: border-box; padding: 12px; border-radius: 28px; background: {{w.wall}};">
+              <div style="position: relative; width: 320px; height: 152px; box-sizing: border-box; border-radius: 6px; background: {{w.face}}; border-bottom: 8px solid {{w.edge}}; overflow: hidden;">
+                <svg aria-hidden="true" width="320" height="12" viewBox="0 0 320 12" style="position: absolute; left: 0; top: 0;">
+                  <rect x="0" y="0" width="320" height="12" fill="{{w.edge}}"></rect>
+                  <path d="{{zig}}" fill="none" stroke="{{w.ink}}" stroke-width="2"></path>
+                </svg>
+                <div style="position: absolute; left: 16px; right: 12px; top: 20px; height: 26px; display: flex; align-items: center; justify-content: space-between;">
+                  <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: {{w.inkSoft}};">{{w.label}}</span>
+                  <span style="height: 26px; padding: 0 8px; border-radius: 3px; background: {{w.lapis}}; color: #FFFFFF; font-size: 14px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">{{w.next}}</span>
+                </div>
+                <span style="position: absolute; left: 16px; right: 16px; top: 46px; font-size: 24px; line-height: {{w.titleLH}}; font-weight: 700; color: {{w.ink}}; font-variant-numeric: tabular-nums;">{{w.title}}</span>
+                <sc-if value="{{w.showDone}}" hint-placeholder-val="{{ true }}">
+                  <button style="position: absolute; bottom: 12px; inset-inline-end: 12px; width: 104px; height: 52px; box-sizing: border-box; border: 0; border-bottom: 4px solid {{w.keyEdge}}; border-radius: 4px; background: {{w.key}}; color: {{w.onKey}}; font-family: inherit; font-size: 18px; font-weight: 700;">{{w.done}}</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 27px; color: #2E3242; max-width: 1200px;">
+    <li>A prayer takes the widget first whenever its window overlaps: the slab turns lapis, as on Now.</li>
+    <li>Done appears only for habits and tasks. Medicine is a plain limewash slab with no key and no name by default; tapping opens the dose card in the app.</li>
+    <li>While Excused, no prayer name or lapis tag appears on any widget; the Prayer widget shows the Hijri date only. Nothing says Excused.</li>
+    <li>Done is 104 × 48 dp plus its 4 dp edge. The corner radius follows the launcher; 28 dp is shown. The title drops to one line with an ellipsis before it ever reaches the key.</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1498,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ind = (txt) => txt.replace(/[0-9]/g, (x) => String.fromCharCode(0x0660 + Number(x)));
+    let zig = 'M0 9';
+    for (let x = 6; x <= 324; x += 6) zig += 'L' + x + ' ' + ((x / 6) % 2 === 1 ? 3 : 9);
+    const habitLight = { wall: '#ECEDE7', face: '#F2B630', edge: '#C48B12', ink: '#1B1E2B', inkSoft: '#3A3420', lapis: '#2747A0', key: '#1B1E2B', keyEdge: '#07080C', onKey: '#F2B630' };
+    const habitDark = { wall: '#15171F', face: '#DDA52A', edge: '#9C710E', ink: '#15171F', inkSoft: '#2A2410', lapis: '#3253B0', key: '#15171F', keyEdge: '#030405', onKey: '#DDA52A' };
+    const medLight = { wall: '#ECEDE7', face: '#FAFAF6', edge: '#BEC4D6', ink: '#1B1E2B', inkSoft: '#4E5262', lapis: '#2747A0', key: '#1B1E2B', keyEdge: '#07080C', onKey: '#FAFAF6' };
+    const en = (pal, o) => Object.assign({}, pal, { dir: 'ltr', lang: 'en', titleLH: 1.3, done: 'Done', zig }, o);
+    const ar = (pal, o) => Object.assign({}, pal, { dir: 'rtl', lang: 'ar', titleLH: 1.45, done: 'تم', zig }, o);
+    return {
+      panels: [
+        {
+          title: 'Light: English, then Arabic',
+          wall: '#9AA7B5',
+          widgets: [
+            en(habitLight, { label: 'After Dhuhr', title: 'Read 1 page', next: 'Asr 15:21', showDone: true }),
+            ar(habitLight, { label: 'بعد الظهر', title: 'اقرأ صفحة واحدة', next: ind('العصر 15:21'), showDone: true })
+          ]
+        },
+        {
+          title: 'Dark: English, then Arabic',
+          wall: '#262C35',
+          widgets: [
+            en(habitDark, { label: 'After Dhuhr', title: 'Read 1 page', next: 'Asr 15:21', showDone: true }),
+            ar(habitDark, { label: 'بعد الظهر', title: 'اقرأ صفحة واحدة', next: 'العصر 15:21', showDone: true })
+          ]
+        },
+        {
+          title: 'If the next thing is medicine',
+          wall: '#9AA7B5',
+          widgets: [
+            en(medLight, { label: 'Next', title: 'Medicine at 15:00', next: 'Asr 15:21', showDone: false }),
+            ar(medLight, { label: 'التالي', title: ind('دواء الساعة 15:00'), next: ind('العصر 15:21'), showDone: false })
+          ]
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

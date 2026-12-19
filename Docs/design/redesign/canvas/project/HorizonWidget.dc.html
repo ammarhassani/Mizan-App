@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Horizon: Android Next widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Markazi+Text:wght@400..700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1498px; min-height: 1040px; box-sizing: border-box; padding: 64px; background: #E4E8EC; color: #16202C; font-family: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; gap: 40px;">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; max-width: 1000px;">
+    <h1 style="margin: 0; font-size: 40px; line-height: 48px; font-weight: 600;">Horizon: Android Next widget, 4 × 2</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 30px; color: #3E4A58;">The widget tells the same story as Now: a slice of the current sky with the next thing in it, and a strip of ground with the next prayer and the one action. Shown at 1:1 in dp on a plain wallpaper.</p>
+  </header>
+
+  <div style="display: flex; gap: 34px;">
+    <sc-for list="{{panels}}" as="panel" hint-placeholder-count="3">
+      <section style="width: 434px; display: flex; flex-direction: column; gap: 14px;">
+        <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">{{panel.title}}</h2>
+        <div style="box-sizing: border-box; padding: 36px 45px; border-radius: 12px; background: {{panel.wall}}; display: flex; flex-direction: column; gap: 28px;">
+          <sc-for list="{{panel.widgets}}" as="w" hint-placeholder-count="2">
+            <div dir="{{w.dir}}" lang="{{w.lang}}" style="position: relative; width: 344px; height: 176px; border-radius: 28px; overflow: hidden; background: {{w.ground}};">
+              <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 344px; height: 108px; background: linear-gradient(180deg, {{w.skyTop}} 0%, {{w.skyLow}} 100%);"></div>
+              <div aria-hidden="true" style="position: absolute; left: {{w.sunX}}px; top: 20px; width: 18px; height: 18px; border-radius: 50%; background: {{w.sun}};"></div>
+              <div style="position: absolute; left: 20px; right: 20px; top: 14px; display: flex; flex-direction: column;">
+                <span style="font-size: 14px; line-height: 20px; font-weight: 500; color: {{w.skyInkSoft}};">{{w.label}}</span>
+                <span style="font-family: 'Markazi Text', serif; font-size: 34px; line-height: {{w.titleLH}}; font-weight: 600; color: {{w.skyInk}}; font-variant-numeric: tabular-nums;">{{w.title}}</span>
+              </div>
+              <div aria-hidden="true" style="position: absolute; left: 0; top: 108px; width: 344px; height: 1px; background: {{w.horizon}};"></div>
+              <div style="position: absolute; left: 20px; right: 12px; top: 108px; height: 68px; display: flex; align-items: center; justify-content: space-between;">
+                <span style="font-size: 15px; line-height: 20px; font-weight: 500; color: {{w.ink}}; font-variant-numeric: tabular-nums;">{{w.next}}</span>
+                <sc-if value="{{w.showDone}}" hint-placeholder-val="{{ true }}">
+                  <button style="width: 104px; height: 48px; border: 0; border-radius: 16px; background: {{w.action}}; color: {{w.onAction}}; font-family: inherit; font-size: 17px; font-weight: 600;">{{w.done}}</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 26px; color: #2A3644; max-width: 1200px;">
+    <li>A prayer takes the widget first whenever its window overlaps the next item. The sky in the widget is the same period sky as Now.</li>
+    <li>Done appears only for habits and tasks. Medicine never gets Done on a widget and its name is hidden by default: tapping opens the dose card in the app.</li>
+    <li>While Excused, no prayer name appears on any widget; the Prayer widget shows the Hijri date only. Nothing on the widget says Excused.</li>
+    <li>Every target is at least 48 dp (Done is 104 × 48). Corner radius follows the launcher's widget radius; 28 dp is shown. Text sizes follow the system font scale; the title drops to one line with an ellipsis before it ever pushes Done off.</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1498,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ind = (txt) => txt.replace(/[0-9]/g, (x) => String.fromCharCode(0x0660 + Number(x)));
+    const light = {
+      skyTop: '#67A3DC', skyLow: '#D2E6F4', skyInk: '#0D1B2C', skyInkSoft: '#2E4257', sun: '#FFE29E',
+      ground: '#F4F5F2', horizon: 'rgba(13,27,44,0.16)', ink: '#102033', action: '#1C3D6E', onAction: '#FFFFFF'
+    };
+    const night = {
+      skyTop: '#0A1A30', skyLow: '#28496C', skyInk: '#EEF4FA', skyInkSoft: '#BCCBDB', sun: '#F2D08A',
+      ground: '#0F1724', horizon: 'rgba(238,244,250,0.14)', ink: '#E6EDF5', action: '#CFE2F5', onAction: '#0D1B2C'
+    };
+    const en = (pal, o) => Object.assign({}, pal, { dir: 'ltr', lang: 'en', sunX: 302, titleLH: 1.15, done: 'Done' }, o);
+    const ar = (pal, o) => Object.assign({}, pal, { dir: 'rtl', lang: 'ar', sunX: 24, titleLH: 1.3, done: 'تم' }, o);
+    return {
+      panels: [
+        {
+          title: 'Light: English, then Arabic',
+          wall: '#9AA7B5',
+          widgets: [
+            en(light, { label: 'After Dhuhr', title: 'Read 1 page', next: 'Then: Asr at 15:21', showDone: true }),
+            ar(light, { label: 'بعد الظهر', title: 'اقرأ صفحة واحدة', next: ind('بعدها: العصر الساعة 15:21'), showDone: true })
+          ]
+        },
+        {
+          title: 'Dark: English, then Arabic',
+          wall: '#262C35',
+          widgets: [
+            en(night, { label: 'After Dhuhr', title: 'Read 1 page', next: 'Then: Asr at 15:21', showDone: true }),
+            ar(night, { label: 'بعد الظهر', title: 'اقرأ صفحة واحدة', next: 'بعدها: العصر الساعة 15:21', showDone: true })
+          ]
+        },
+        {
+          title: 'If the next thing is medicine',
+          wall: '#9AA7B5',
+          widgets: [
+            en(light, { label: 'Next', title: 'Medicine at 15:00', next: 'Then: Asr at 15:21', showDone: false }),
+            ar(light, { label: 'التالي', title: ind('دواء الساعة 15:00'), next: ind('بعدها: العصر الساعة 15:21'), showDone: false })
+          ]
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

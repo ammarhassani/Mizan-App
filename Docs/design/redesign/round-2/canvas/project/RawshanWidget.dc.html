@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rawshan: Android Next widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..600&amp;family=Reem+Kufi:wght@400..700&amp;display=swap">
+<style>
+body{margin:0}
+.rww-fade{transition:opacity 240ms linear}
+.rww-btn{min-width:96px;height:48px;border:0;padding:0 16px;cursor:pointer;font:500 16px/1 'Readex Pro',sans-serif;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);transition:transform 120ms,filter 120ms}
+.rww-btn:active{transform:translateY(2px) scale(.97);filter:brightness(1.1)}
+.rww-btn:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.rww-btn{transition:none}.rww-btn:active{transform:none}}
+</style>
+</helmet>
+<div style="width: 880px; height: 440px; display: flex; gap: 24px; font-family: 'Readex Pro', sans-serif;">
+  <sc-for list="{{ widgets }}" as="w" hint-placeholder-count="2">
+    <div style="flex: 1; height: 440px; border-radius: 36px; display: flex; align-items: center; justify-content: center; background: {{ w.wall }};">
+      <div dir="{{ w.dir }}" lang="{{ w.lang }}" style="position: relative; width: 376px; height: 168px; border-radius: 26px; overflow: hidden; background: {{ w.c.shade }}; color: {{ w.c.ink }}; box-shadow: 0 18px 40px -22px rgba(0,0,0,.45);">
+        <canvas ref="{{ w.setCv }}" aria-hidden="true" width="376" height="168" style="position: absolute; inset: 0; width: 376px; height: 168px;"></canvas>
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding-inline: 14px 16px;">
+          <div class="rww-fade" style="width: 120px; flex: none; text-align: center; font: 500 {{ w.nameSize }} 'Reem Kufi', sans-serif; color: {{ w.c.pInk }};">{{ w.name }}</div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <div class="rww-fade" style="font-size: 13px; line-height: 18px; color: {{ w.c.inkSoft }};">{{ w.small }}</div>
+            <div class="rww-fade" style="font: {{ w.bigFont }}; color: {{ w.c.ink }}; font-variant-numeric: tabular-nums;">{{ w.big }}</div>
+          </div>
+          <sc-if value="{{ w.hasBtn }}" hint-placeholder-val="{{ true }}">
+            <button class="rww-btn" onClick="{{ w.act }}" style="background: {{ w.c.btn }}; color: {{ w.c.onBtn }};">{{ w.btn }}</button>
+          </sc-if>
+          <sc-if value="{{ w.noBtn }}" hint-placeholder-val="{{ false }}">
+            <button class="rww-btn" aria-label="Play again" onClick="{{ w.act }}" style="min-width: 48px; width: 48px; background: transparent; color: {{ w.c.inkSoft }};"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 3.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":440}}'>
+const RWW = [
+  { lang: 'en', theme: 'light', wall: 'linear-gradient(160deg,#C9D6DD,#8FA9B8)',
+    t: [{ name: 'Dhuhr', small: 'Open until', big: '15:21', btn: 'Prayed' }, { name: 'Asr 15:21', small: 'After Dhuhr', big: 'Read 1 page', btn: 'Done' }, { name: 'Asr', small: 'Done until Asr', big: '15:21', btn: '' }],
+    c: { shade: '#A8C2CF', light: [255, 250, 240], ink: '#0E2633', pInk: '#0B2230', inkSoft: '#33505E', btn: '#154E57', onBtn: '#FFF7E8', patch: 0.95, pat: 0.7 } },
+  { lang: 'ar', theme: 'dark', wall: 'linear-gradient(160deg,#1A2236,#06080F)',
+    t: [{ name: 'الظهر', small: 'مفتوحة حتى', big: '١٥:٢١', btn: 'صلّيت' }, { name: 'العصر ١٥:٢١', small: 'بعد الظهر', big: 'قراءة صفحة', btn: 'تم' }, { name: 'العصر', small: 'انتهيت حتى العصر', big: '١٥:٢١', btn: '' }],
+    c: { shade: '#0B1220', light: [255, 196, 107], ink: '#FFF1DA', pInk: '#2A1A05', inkSoft: '#E3D3B8', btn: '#F5B759', onBtn: '#1C1203', patch: 0.92, pat: 0.3 } }
+];
+function rwwPaint(cv, w, stage) {
+  if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = 376, H = 168, c = w.c, rtl = w.lang === 'ar';
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = c.shade; g.fillRect(0, 0, W, H);
+  const col = (a) => 'rgba(' + c.light[0] + ',' + c.light[1] + ',' + c.light[2] + ',' + a + ')';
+  const S = 30, k = -0.2;
+  g.save();
+  g.beginPath(); const px = rtl ? W - 176 : 0; g.moveTo(px - 10, 0); g.lineTo(px + 186, 0); g.lineTo(px + 150, H); g.lineTo(px - 10, H); g.closePath(); g.clip();
+  g.filter = 'blur(1px)';
+  g.fillStyle = col(c.pat * (stage === 2 ? 0.6 : 1)); g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'destination-out';
+  g.setTransform(dpr, 0, k * dpr, 0.92 * dpr, 0, 0);
+  g.lineWidth = S * 0.15; g.strokeStyle = '#000'; g.beginPath();
+  for (let v = -S; v < H / 0.92 + S; v += S) for (let u = -S * 4; u < W + S * 4; u += S) {
+    for (let i = 0; i < 16; i++) { const r = i % 2 ? S * 0.383 : S / 2, a = (i * Math.PI) / 8, x = u + Math.cos(a) * r, y = v + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath();
+  }
+  g.stroke();
+  g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cx = rtl ? W - 74 : 74, cy = H / 2, n = stage === 1 ? 12 : 8, R = stage === 1 ? 60 : 64, ratio = stage === 1 ? 0.84 : stage === 2 ? 0.86 : 0.74;
+  g.save(); g.shadowColor = col(1); g.shadowBlur = 14; g.fillStyle = col(c.patch * (stage === 2 ? 0.85 : 1));
+  g.beginPath();
+  for (let i = 0; i < 2 * n; i++) { const r = i % 2 ? R * ratio : R, a = -Math.PI / 2 + (i * Math.PI) / n, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.94; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.closePath(); g.fill(); g.restore();
+}
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { s: [0, 0] }; this.cvs = []; }
+  componentDidMount() { this.paint(); }
+  componentDidUpdate() { this.paint(); }
+  paint() { RWW.forEach((w, i) => rwwPaint(this.cvs[i], w, this.state.s[i])); }
+  renderVals() {
+    return {
+      widgets: RWW.map((w, i) => {
+        const st = this.state.s[i], tx = w.t[st];
+        return {
+          dir: w.lang === 'ar' ? 'rtl' : 'ltr', lang: w.lang, wall: w.wall, c: w.c,
+          name: tx.name, small: tx.small, big: tx.big, btn: tx.btn,
+          nameSize: st === 1 ? '17px/1.2' : '34px/1.1',
+          bigFont: st === 1 ? '500 18px/1.25 \'Readex Pro\', sans-serif' : '500 36px/1.1 \'Reem Kufi\', sans-serif',
+          hasBtn: st < 2, noBtn: st === 2,
+          setCv: (el) => { this.cvs[i] = el; },
+          act: () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} const s = this.state.s.slice(); s[i] = (st + 1) % 3; this.setState({ s }); }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

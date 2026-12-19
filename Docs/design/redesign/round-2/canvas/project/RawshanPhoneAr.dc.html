@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>Rawshan: Now in Arabic, live</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..600&amp;family=Reem+Kufi:wght@400..700&amp;display=swap">
+<style>
+body{margin:0}
+.rw-l{position:absolute;inset-inline:0;display:flex;flex-direction:column;align-items:center;text-align:center;transition:opacity 300ms cubic-bezier(.2,.8,.2,1),transform 520ms cubic-bezier(.2,.8,.2,1)}
+.rw-off{opacity:0;transform:translateY(12px);pointer-events:none}
+.rw-on{opacity:1;transform:none}
+.rw-gone{opacity:0;transform:translateY(-14px);pointer-events:none}
+.rw-end.rw-on{transition-delay:420ms}
+.rw-btn{position:relative;width:236px;height:68px;border:0;padding:0;cursor:pointer;font:500 20px/1 'Readex Pro',sans-serif;letter-spacing:.01em;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);transition:transform 140ms cubic-bezier(.3,.7,.4,1),filter 140ms,box-shadow 140ms;touch-action:none}
+.rw-btn:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.rw-btn.rw-down{transform:translateY(3px) scale(.975);filter:brightness(1.12)}
+.rw-icon{width:48px;height:48px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:24px}
+.rw-icon:focus-visible{outline:2px solid currentColor}
+.rw-replay{width:48px;height:48px;border-radius:24px;border:1px solid rgba(120,130,140,.45);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#5b6872}
+.rw-replay:hover{background:rgba(120,130,140,.12)}
+.rw-card{transition:transform 420ms cubic-bezier(.2,.9,.25,1.15)}
+.rw-card.rw-drag{transition:none}
+@media (prefers-reduced-motion: reduce){
+.rw-l{transition:opacity 220ms linear}
+.rw-off,.rw-gone{transform:none}
+.rw-btn,.rw-card{transition:none}
+}
+</style>
+</helmet>
+<div style="width: 430px; height: 960px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 8px; box-sizing: border-box;">
+  <div style="position: relative; width: 414px; height: 868px; flex: none; box-sizing: border-box; padding: 12px; border-radius: 62px; background: #0B0D10; box-shadow: 0 30px 60px -30px rgba(10,20,30,.5);">
+    <div ref="{{ setRoot }}" dir="{{ dir }}" lang="{{ lang }}" onPointerMove="{{ onMove }}" onPointerDown="{{ onWake }}" style="position: relative; width: 390px; height: 844px; border-radius: 50px; overflow: hidden; background: {{ col.shade }}; color: {{ col.ink }}; font-family: 'Readex Pro', sans-serif; user-select: none; -webkit-user-select: none;">
+      <canvas ref="{{ setCanvas }}" aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0; width: 390px; height: 844px;"></canvas>
+      <svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0; mix-blend-mode: {{ col.grainBlend }}; opacity: {{ col.grainOp }}; pointer-events: none;">
+        <filter id="rw-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter>
+        <rect width="390" height="844" filter="url(#rw-grain)"></rect>
+      </svg>
+
+      <div style="position: absolute; inset-inline: 10px; top: 48px; height: 48px; display: flex; justify-content: space-between; color: {{ col.inkSoft }};">
+        <button class="rw-icon" aria-label="{{ t.add }}" style="color: {{ col.inkSoft }};"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 4v14M4 11h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></button>
+        <button class="rw-icon" aria-label="{{ t.more }}" style="color: {{ col.inkSoft }};"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 4.5l1.6 1.6-1.6 1.6-1.6-1.6zM11 9.4l1.6 1.6-1.6 1.6-1.6-1.6zM11 14.3l1.6 1.6-1.6 1.6-1.6-1.6z" fill="currentColor"></path></svg></button>
+      </div>
+
+      <div class="rw-l {{ c.prayer }}" aria-hidden="{{ h.prayer }}" style="top: 214px; gap: 14px;">
+        <div style="font: {{ nameWeight }} 88px/1.05 'Reem Kufi', sans-serif; color: {{ col.pInk }}; transition: font-weight 600ms;">{{ t.prayer }}</div>
+        <div style="font-size: 18px; line-height: 24px; color: {{ col.pInkSoft }}; font-variant-numeric: tabular-nums;">{{ t.open }}</div>
+      </div>
+
+      <div class="rw-l {{ c.moment }}" aria-hidden="{{ h.moment }}" aria-live="polite" style="top: 236px; gap: 6px;">
+        <div lang="ar" style="font: 600 54px/1.2 'Reem Kufi', sans-serif; color: {{ col.pInk }};">الحمد لله</div>
+        <sc-if value="{{ showTranslit }}" hint-placeholder-val="{{ true }}"><div style="font-size: 16px; line-height: 22px; color: {{ col.pInkSoft }};">Alhamdulillah</div></sc-if>
+      </div>
+
+      <div class="rw-l {{ c.habit }}" aria-hidden="{{ h.habit }}" style="top: 182px; bottom: 0; justify-content: flex-start;">
+        <div class="rw-card {{ dragCls }}" onPointerDown="{{ dragStart }}" onPointerMove="{{ dragMove }}" onPointerUp="{{ dragEnd }}" onPointerCancel="{{ dragEnd }}" style="width: 330px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; transform: translateX({{ dragPx }}) rotate({{ dragDeg }}); touch-action: pan-y; cursor: grab;">
+          <div style="font-size: 16px; line-height: 22px; color: {{ col.pInkSoft }}; transition: opacity 300ms 60ms;">{{ t.after }}</div>
+          <div style="font-size: 34px; line-height: 42px; font-weight: 500; color: {{ col.pInk }}; transition: opacity 300ms 120ms;">{{ t.habit }}</div>
+          <div class="rw-l {{ c.fact }}" style="position: relative; font-size: 16px; line-height: 22px; color: {{ col.pInkSoft }}; font-variant-numeric: tabular-nums;">{{ t.fact }}</div>
+        </div>
+        <div aria-hidden="true" style="position: absolute; top: 96px; inset-inline-start: 18px; font-size: 15px; color: {{ col.inkSoft }}; opacity: {{ skipStartOp }};">{{ t.skip }}</div>
+        <div aria-hidden="true" style="position: absolute; top: 96px; inset-inline-end: 18px; font-size: 15px; color: {{ col.inkSoft }}; opacity: {{ skipEndOp }};">{{ t.skip }}</div>
+      </div>
+
+      <div class="rw-l rw-end {{ c.end }}" aria-hidden="{{ h.end }}" style="top: 236px; gap: 4px;">
+        <div style="font-size: 18px; line-height: 24px; color: {{ col.pInkSoft }}; transition: opacity 400ms 200ms;">{{ t.until }}</div>
+        <div style="font: 500 96px/1.1 'Reem Kufi', sans-serif; color: {{ col.pInk }}; font-variant-numeric: tabular-nums;">{{ t.asrTime }}</div>
+      </div>
+
+      <div class="rw-l {{ c.prayerBtn }}" style="bottom: 58px;">
+        <button class="rw-btn {{ downPrayed }}" tabindex="{{ tab.prayer }}" onPointerDown="{{ pressPrayed }}" onPointerUp="{{ releasePrayed }}" onPointerLeave="{{ cancelPress }}" onKeyDown="{{ keyPrayed }}" style="background: linear-gradient(180deg, {{ col.btnTop }}, {{ col.btn }} 72%); color: {{ col.onBtn }}; box-shadow: inset 0 1px 0 {{ col.btnHi }}, inset 0 -3px 0 {{ col.btnLo }};">{{ t.prayed }}</button>
+      </div>
+      <div class="rw-l {{ c.doneBtn }}" style="bottom: 58px;">
+        <button class="rw-btn {{ downDone }}" tabindex="{{ tab.done }}" onPointerDown="{{ pressDone }}" onPointerUp="{{ releaseDone }}" onPointerLeave="{{ cancelPress }}" onKeyDown="{{ keyDone }}" style="background: linear-gradient(180deg, {{ col.btnTop }}, {{ col.btn }} 72%); color: {{ col.onBtn }}; box-shadow: inset 0 1px 0 {{ col.btnHi }}, inset 0 -3px 0 {{ col.btnLo }};">{{ t.done }}</button>
+      </div>
+    </div>
+  </div>
+  <button class="rw-replay" aria-label="Play again" onClick="{{ replay }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 3.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","ar"],"default":"ar"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":430,"height":960}}'>
+const RW_T = {
+  en: { prayer: 'Dhuhr', open: 'Open until 15:21', prayed: 'Prayed', after: 'After Dhuhr', habit: 'Read 1 page', done: 'Done', fact: '21 of the last 28 days', until: 'Done until Asr', asrTime: '15:21', skip: 'Skip today', add: 'Add', more: 'More' },
+  ar: { prayer: 'الظهر', open: 'حتى ١٥:٢١', prayed: 'صلّيت', after: 'بعد الظهر', habit: 'قراءة صفحة', done: 'تم', fact: '٢١ يومًا من آخر ٢٨', until: 'انتهيت حتى العصر', asrTime: '١٥:٢١', skip: 'ليس اليوم', add: 'إضافة', more: 'المزيد' }
+};
+const RW_C = {
+  light: { shade: '#A8C2CF', light: [255, 250, 240], warm: [255, 228, 186], ink: '#0E2633', inkHero: '#0B2230', inkSoft: '#33505E', btn: '#154E57', btnTop: '#1F6873', onBtn: '#FFF7E8', btnHi: 'rgba(255,255,255,.22)', btnLo: 'rgba(0,0,0,.28)', glint: [226, 150, 30], today: '#E2961E', dot: '#0E2633', dotMiss: 'rgba(14,38,51,.35)', pInk: '#0B2230', pInkSoft: '#33505E', patch: 0.95, pat: 0.74, wash: 0.22, frond: 0.85, grainBlend: 'multiply', grainOp: 0.16, dust: [255, 255, 255] },
+  dark: { shade: '#0B1220', light: [255, 196, 107], warm: [255, 170, 76], ink: '#FFF1DA', inkHero: '#FFF4E2', inkSoft: '#E3D3B8', btn: '#F5B759', btnTop: '#FFD089', onBtn: '#1C1203', btnHi: 'rgba(255,255,255,.45)', btnLo: 'rgba(120,60,0,.35)', glint: [255, 250, 235], today: '#2A1A05', dot: '#2A1A05', dotMiss: 'rgba(42,26,5,.4)', pInk: '#2A1A05', pInkSoft: '#5A4220', patch: 0.92, pat: 0.34, wash: 0.05, frond: 0.5, grainBlend: 'screen', grainOp: 0.07, dust: [255, 210, 140] }
+};
+const RW_DEF = { lang: 'ar', theme: 'light' };
+const RW_W = 390, RW_H = 844, RW_S = 46;
+const RW_MISS = [2, 5, 9, 13, 14, 19, 24];
+const rwEase = { io: (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2), out: (u) => 1 - Math.pow(1 - u, 3), lin: (u) => u };
+function rwRgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function rwMix(a, b, k) { return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)); }
+function rwStar(ctx, cx, cy, R, ratio, n, rot, k, first) {
+  for (let i = 0; i < 2 * n; i++) {
+    const r = i % 2 ? R * ratio : R, a = rot + (i * Math.PI) / n;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    const px = cx + x + y * k, py = cy + y * 0.94;
+    if (i === 0 && first) ctx.moveTo(px, py); else if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'prayer', down: '', dragX: 0, dragging: false };
+    this.p = { iris: 0, irisV: 0, bloom: 0, slide: 0, sun: 0, prayerA: 1, habitA: 0, ring: 0, glint: 0, endA: 0, wake: 1, cardX: 0 };
+    this.irisT = 0;
+    this.T = {};
+    this.timers = [];
+    this.par = { x: 0, y: 0, tx: 0, ty: 0 };
+    this.last = 0;
+    this.lastTouch = 0;
+    this.visible = true;
+  }
+  lang() { return (this.props.lang || RW_DEF.lang) === 'ar' ? 'ar' : 'en'; }
+  theme() { return (this.props.theme || RW_DEF.theme) === 'dark' ? 'dark' : 'light'; }
+  componentDidMount() {
+    this.rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.rm = this.rmq.matches;
+    this.onRm = () => { this.rm = this.rmq.matches; this.kick(); };
+    this.rmq.addEventListener && this.rmq.addEventListener('change', this.onRm);
+    this.onVis = () => this.kick();
+    document.addEventListener('visibilitychange', this.onVis);
+    if (window.IntersectionObserver && this.rootEl) {
+      this.io = new IntersectionObserver((es) => { this.visible = es[0].isIntersecting; this.kick(); });
+      this.io.observe(this.rootEl);
+    }
+    this.lastTouch = performance.now();
+    this.setup();
+    this.kick();
+  }
+  componentDidUpdate() { if (this.C !== RW_C[this.theme()]) { this.setup(); this.kick(); } }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    this.timers.forEach(clearTimeout);
+    document.removeEventListener('visibilitychange', this.onVis);
+    this.rmq && this.rmq.removeEventListener && this.rmq.removeEventListener('change', this.onRm);
+    this.io && this.io.disconnect();
+  }
+  setup() {
+    const cv = this.cv; if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = dpr;
+    cv.width = RW_W * dpr; cv.height = RW_H * dpr;
+    this.ctx = cv.getContext('2d');
+    const C = RW_C[this.theme()];
+    this.C = C;
+    this.sunA = { k: -0.2, sy: 0.92, blur: 1.1, col: C.light, pool: [[86, 18], [440, -10], [420, 650], [-14, 704]] };
+    this.sunB = { k: -0.6, sy: 1.14, blur: 2.2, col: C.warm, pool: [[-120, 150], [460, 96], [460, 620], [-160, 740]] };
+    this.frond = this.makeFrond();
+    [this.sunA, this.sunB].forEach((s) => { s.pat = this.makePattern(s); s.mask = this.makePool(s, '#fff', 16); s.wash = this.makePool(s, rwRgba(s.col, 1), 30); });
+    const md = this.sunA.mask.getContext('2d').getImageData(0, 0, this.sunA.mask.width, this.sunA.mask.height).data;
+    this.maskAlpha = (x, y) => { const xi = Math.max(0, Math.min(this.sunA.mask.width - 1, Math.round(x * dpr))); const yi = Math.max(0, Math.min(this.sunA.mask.height - 1, Math.round(y * dpr))); return md[(yi * this.sunA.mask.width + xi) * 4 + 3] / 255; };
+    this.buf = document.createElement('canvas'); this.buf.width = cv.width; this.buf.height = cv.height;
+    this.motes = [];
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 34; i++) this.motes.push({ x: rnd() * RW_W, y: 40 + rnd() * 640, r: 0.6 + rnd() * 1.7, ph: rnd() * 6.28, sp: 0.4 + rnd() * 0.9, z: 0.4 + rnd() * 0.9 });
+  }
+  makePattern(s) {
+    // Star-and-cross grille: light fills the window, the wood (star outlines and panel rails) is cut out of it.
+    const dpr = this.dpr, c = document.createElement('canvas');
+    c.width = (RW_W + RW_S * 2) * dpr; c.height = RW_H * dpr;
+    const g = c.getContext('2d');
+    g.fillStyle = rwRgba(s.col, 1);
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-out';
+    g.filter = 'blur(' + s.blur * dpr + 'px)';
+    g.setTransform(dpr, 0, s.k * dpr, s.sy * dpr, 0, 0);
+    const S = RW_S, R = S / 2, ri = R * 0.7654;
+    const umin = -Math.abs(s.k) * RW_H * 1.3 - S * 3, umax = RW_W + S * 4, vmax = RW_H / s.sy + S;
+    g.lineWidth = S * 0.15; g.lineJoin = 'miter'; g.strokeStyle = '#000';
+    g.beginPath();
+    for (let v = -S; v < vmax; v += S) {
+      for (let u = Math.floor(umin / S) * S; u < umax; u += S) {
+        for (let i = 0; i < 16; i++) {
+          const r = i % 2 ? ri : R, a = (i * Math.PI) / 8;
+          const x = u + Math.cos(a) * r, y = v + Math.sin(a) * r;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath();
+      }
+    }
+    g.stroke();
+    g.lineWidth = S * 0.3;
+    g.beginPath();
+    g.moveTo(umin, S * 7.5); g.lineTo(umax, S * 7.5);
+    for (let u = Math.floor(umin / S) * S - S / 2; u < umax; u += S * 5) { g.moveTo(u, -S); g.lineTo(u, vmax); }
+    g.stroke();
+    return c;
+  }
+  makePool(s, fill, blur) {
+    const dpr = this.dpr, c = document.createElement('canvas');
+    c.width = RW_W * dpr; c.height = RW_H * dpr;
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    g.filter = 'blur(' + blur * dpr + 'px)';
+    g.fillStyle = fill;
+    g.beginPath(); s.pool.forEach((pt, i) => (i ? g.lineTo(pt[0], pt[1]) : g.moveTo(pt[0], pt[1]))); g.closePath(); g.fill();
+    return c;
+  }
+  makeFrond() {
+    // A date-palm frond outside the window: one blurred silhouette, swayed by the wind as a whole.
+    const dpr = this.dpr, c = document.createElement('canvas');
+    c.width = 540 * dpr; c.height = 540 * dpr;
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    g.filter = 'blur(' + 2.4 * dpr + 'px)';
+    g.fillStyle = '#000'; g.strokeStyle = '#000';
+    const pt = (u) => [500 - 300 * u - 30 * u * u, 20 + 220 * u + 120 * u * u];
+    g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); for (let i = 0; i <= 40; i++) { const q = pt(i / 40); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke();
+    for (let i = 3; i < 38; i++) {
+      const u = i / 40, q = pt(u), q2 = pt(u + 0.01);
+      const dir = Math.atan2(q2[1] - q[1], q2[0] - q[0]);
+      const L = 30 + 100 * Math.sin(Math.PI * Math.min(1, u * 1.1));
+      [-1, 1].forEach((side) => {
+        const a = dir + side * (0.95 - 0.35 * u);
+        const tip = [q[0] + Math.cos(a) * L, q[1] + Math.sin(a) * L + 10 * u];
+        const nx = Math.cos(a + Math.PI / 2) * 5.5, ny = Math.sin(a + Math.PI / 2) * 5.5;
+        g.beginPath(); g.moveTo(q[0] + nx, q[1] + ny); g.lineTo(tip[0], tip[1]); g.lineTo(q[0] - nx, q[1] - ny); g.closePath(); g.fill();
+      });
+    }
+    return c;
+  }
+  tw(key, to, dur, delay, ease) {
+    const now = performance.now();
+    if (this.rm || dur === 0) { this.p[key] = to; delete this.T[key]; this.kick(); return; }
+    this.T[key] = { to, dur, t0: now + (delay || 0), ease: ease || 'io' };
+    this.kick();
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  kick() { if (!this.raf && this.ctx) this.raf = requestAnimationFrame((t) => this.frame(t)); }
+  frame(now) {
+    this.raf = 0;
+    const p = this.p;
+    const dt = Math.min(0.05, (now - (this.prev || now)) / 1000); this.prev = now;
+    let busy = false;
+    for (const k in this.T) {
+      const a = this.T[k]; if (now < a.t0) { busy = true; continue; }
+      if (a.from === undefined) a.from = p[k];
+      const u = Math.min(1, (now - a.t0) / a.dur);
+      p[k] = a.from + (a.to - a.from) * rwEase[a.ease](u);
+      if (u >= 1) delete this.T[k]; else busy = true;
+    }
+    if (this.rm) { p.iris = this.irisT; p.irisV = 0; }
+    else { const f = -170 * (p.iris - this.irisT) - 15 * p.irisV; p.irisV += f * dt; p.iris += p.irisV * dt; if (Math.abs(p.iris - this.irisT) > 0.001 || Math.abs(p.irisV) > 0.001) busy = true; }
+    const idle = now - this.lastTouch > 25000;
+    const wakeTo = idle || this.rm ? 0 : 1;
+    p.wake += (wakeTo - p.wake) * Math.min(1, dt * 1.5);
+    if (Math.abs(p.wake - wakeTo) > 0.01) busy = true;
+    this.par.x += (this.par.tx - this.par.x) * Math.min(1, dt * 4);
+    this.par.y += (this.par.ty - this.par.y) * Math.min(1, dt * 4);
+    p.cardX += ((this.state.dragX || 0) - p.cardX) * (this.state.dragging ? 1 : Math.min(1, dt * 12));
+    const ambient = p.wake > 0.01 && !this.rm;
+    const live = (busy || ambient) && this.visible && !document.hidden;
+    if (busy || now - this.last > 33 || !live) { this.draw(now); this.last = now; }
+    if (live) this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+  draw(now) {
+    const g = this.ctx, p = this.p, C = this.C, dpr = this.dpr, A = this.sunA, B = this.sunB;
+    const t = now / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = C.shade; g.fillRect(0, 0, this.cv.width, this.cv.height);
+    const breath = 1 - p.wake * (0.05 + 0.05 * Math.sin(t * 0.39) * Math.sin(t * 0.13));
+    const k = p.sun;
+    const sway = (0.08 * Math.sin(t * 0.7) + 0.035 * Math.sin(t * 1.9 + 1) + 0.014 * Math.sin(t * 4.3)) * p.wake;
+    const slidePx = (p.slide * RW_S + this.par.x * -3) * dpr;
+    [[A, 1 - k], [B, k]].forEach((pair) => {
+      const s = pair[0], w = pair[1]; if (w < 0.01) return;
+      g.globalAlpha = w * C.wash * (1 + p.bloom * 1.5) * breath; g.drawImage(s.wash, 0, 0);
+      const b = this.buf.getContext('2d');
+      b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, this.buf.width, this.buf.height);
+      b.drawImage(s.pat, -RW_S * dpr + slidePx, this.par.y * -3 * dpr);
+      b.globalCompositeOperation = 'destination-out';
+      b.save(); b.translate(430 * dpr, -60 * dpr); b.rotate(sway); b.globalAlpha = C.frond; b.drawImage(this.frond, -500 * dpr, -20 * dpr); b.restore();
+      b.globalCompositeOperation = 'destination-in'; b.drawImage(s.mask, 0, 0);
+      g.globalAlpha = Math.min(1, w * C.pat * breath * (1 + p.bloom * 0.6)); g.drawImage(this.buf, 0, 0);
+    });
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const lc = rwMix(C.light, C.warm, k);
+    const cx = 195 + p.cardX * 0.85, cy = 292;
+    const glow = (alpha, blur, path) => { g.save(); g.shadowColor = rwRgba(lc, Math.min(1, alpha)); g.shadowBlur = blur; g.fillStyle = rwRgba(lc, Math.min(1, alpha)); g.beginPath(); path(); g.fill(); g.restore(); };
+    if (p.prayerA > 0.01) {
+      const R = 150 + 34 * p.iris, ratio = 0.8 - 0.2 * p.iris, rot = -Math.PI / 2 + p.iris * (Math.PI / 8);
+      g.globalAlpha = p.prayerA;
+      if (p.bloom > 0.01) {
+        g.globalCompositeOperation = this.theme() === 'dark' ? 'lighter' : 'source-over';
+        const rg = g.createRadialGradient(195, cy, 10, 195, cy, 420);
+        rg.addColorStop(0, rwRgba(lc, 0.55 * p.bloom)); rg.addColorStop(1, rwRgba(lc, 0));
+        g.fillStyle = rg; g.fillRect(0, 0, RW_W, RW_H);
+        g.globalCompositeOperation = 'source-over';
+      }
+      glow(C.patch * (0.92 + 0.08 * p.iris) * breath, 14 + 80 * p.bloom, () => rwStar(g, 195, cy, R, ratio, 8, rot, -0.1));
+    }
+    if (p.habitA > 0.01) {
+      g.globalAlpha = p.habitA;
+      glow(C.patch * breath, 18 + 40 * p.glint, () => rwStar(g, cx, cy, 172 + 8 * p.glint, 0.84, 12, -Math.PI / 2, -0.1));
+      if (p.ring > 0.001) {
+        const rtl = this.lang() === 'ar';
+        for (let i = 0; i < 28; i++) {
+          const show = Math.max(0, Math.min(1, (p.ring * 30 - i)));
+          if (show <= 0) continue;
+          const a = -Math.PI / 2 + (rtl ? -1 : 1) * (i + 0.5) * (Math.PI * 2 / 28);
+          const rr = 128, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.94;
+          const miss = RW_MISS.indexOf(i) >= 0, today = i === 27;
+          g.globalAlpha = p.habitA * show;
+          g.beginPath(); g.arc(x, y, today ? 4.4 + 2.2 * p.glint : 3.3, 0, Math.PI * 2);
+          if (miss) { g.strokeStyle = C.dotMiss; g.lineWidth = 1.3; g.stroke(); }
+          else if (today) { g.save(); g.shadowColor = rwRgba(C.glint, 1); g.shadowBlur = 16 * p.glint; g.fillStyle = C.today; g.fill(); g.restore(); }
+          else { g.fillStyle = C.dot; g.fill(); }
+        }
+      }
+    }
+    if (p.endA > 0.01) {
+      g.globalAlpha = p.endA;
+      glow(C.patch * 0.9 * breath, 30, () => rwStar(g, 195, 318, 150, 0.8, 8, -Math.PI / 2, -0.28));
+    }
+    g.globalAlpha = 1;
+    if (p.wake > 0.01 || p.bloom > 0.01) {
+      g.globalCompositeOperation = this.theme() === 'dark' ? 'lighter' : 'source-over';
+      const lift = 1 + p.bloom * 6;
+      this.motes.forEach((m) => {
+        if (!this.rm) { m.y -= m.sp * 0.12 * lift * (1 + m.z) ; m.x += Math.sin(t * 0.6 * m.sp + m.ph) * 0.12; }
+        if (m.y < 20) { m.y = 700; }
+        const x = m.x + this.par.x * 7 * m.z, y = m.y + this.par.y * 7 * m.z;
+        const a = this.maskAlpha(x, y) * (0.35 + 0.65 * Math.abs(Math.sin(t * 0.8 * m.sp + m.ph))) * Math.max(p.wake, p.bloom);
+        if (a < 0.02) return;
+        g.fillStyle = rwRgba(C.dust, a * 0.9);
+        g.beginPath(); g.arc(x, y, m.r * (0.8 + 0.4 * m.z), 0, Math.PI * 2); g.fill();
+      });
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
+  haptic(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+  touch() { this.lastTouch = performance.now(); this.kick(); }
+  prayed() {
+    if (this.state.stage !== 'prayer') return;
+    this.haptic(12);
+    this.setState({ stage: 'moment', down: '' });
+    this.irisT = 1;
+    this.tw('bloom', 1, 220, 0, 'out');
+    this.later(() => this.tw('bloom', 0, 560, 0, 'io'), 260);
+    this.later(() => {
+      this.setState({ stage: 'habit' });
+      this.tw('slide', 1, 680, 0, 'io');
+      this.tw('prayerA', 0, 420, 0, 'out');
+      this.tw('habitA', 1, 520, 120, 'out');
+    }, 900);
+  }
+  done() {
+    if (this.state.stage !== 'habit') return;
+    this.haptic([8, 40, 14]);
+    this.setState({ stage: 'habitDone', down: '' });
+    this.tw('ring', 1, 760, 0, 'out');
+    this.tw('glint', 1, 260, 720, 'out');
+    this.later(() => this.tw('glint', 0.35, 600, 0, 'io'), 1000);
+    this.later(() => this.toEnd(), 2300);
+  }
+  skip() {
+    if (this.state.stage !== 'habit') return;
+    this.haptic(8);
+    this.setState({ stage: 'skipped', dragging: false });
+    this.later(() => this.toEnd(), 260);
+  }
+  toEnd() {
+    this.setState({ stage: 'end', dragX: 0 });
+    this.tw('habitA', 0, 420, 0, 'out');
+    this.tw('ring', 0, 300, 0, 'out');
+    this.tw('sun', 1, 1500, 100, 'io');
+    this.tw('endA', 1, 700, 600, 'out');
+    this.irisT = 0;
+  }
+  reset() {
+    this.timers.forEach(clearTimeout); this.timers = [];
+    this.T = {};
+    Object.assign(this.p, { iris: 0, irisV: 0, bloom: 0, slide: 0, sun: 0, prayerA: 1, habitA: 0, ring: 0, glint: 0, endA: 0, cardX: 0 });
+    this.irisT = 0;
+    this.setState({ stage: 'prayer', down: '', dragX: 0, dragging: false });
+    this.touch();
+  }
+  renderVals() {
+    const L = this.lang(), th = this.theme(), t = RW_T[L], C = RW_C[th], st = this.state.stage;
+    const on = (b) => (b ? 'rw-on' : 'rw-off');
+    const dx = this.state.dragX || 0;
+    const prog = Math.min(1, Math.abs(dx) / 110);
+    const movingEnd = (L === 'ar' ? -dx : dx) > 0;
+    const c = {
+      prayer: st === 'prayer' ? 'rw-on' : 'rw-gone',
+      moment: on(st === 'moment'),
+      habit: st === 'habit' || st === 'habitDone' ? 'rw-on' : st === 'skipped' || st === 'end' ? 'rw-gone' : 'rw-off',
+      fact: on(st === 'habitDone'),
+      end: on(st === 'end'),
+      prayerBtn: st === 'prayer' ? 'rw-on' : 'rw-gone',
+      doneBtn: st === 'habit' ? 'rw-on' : st === 'prayer' || st === 'moment' ? 'rw-off' : 'rw-gone'
+    };
+    const flyX = st === 'skipped' ? (dx >= 0 ? 460 : -460) : dx;
+    const press = (which, fn) => (e) => { this.touch(); if (e.button > 0) return; this.setState({ down: which }); this.haptic(4); };
+    const release = (which, fn) => () => { if (this.state.down === which) fn(); };
+    return {
+      lang: L, dir: L === 'ar' ? 'rtl' : 'ltr', t, c,
+      col: { shade: C.shade, ink: C.ink, inkHero: C.inkHero, inkSoft: C.inkSoft, pInk: C.pInk, pInkSoft: C.pInkSoft, btn: C.btn, btnTop: C.btnTop, onBtn: C.onBtn, btnHi: C.btnHi, btnLo: C.btnLo, grainBlend: C.grainBlend, grainOp: C.grainOp },
+      h: { prayer: st !== 'prayer', moment: st !== 'moment', habit: !(st === 'habit' || st === 'habitDone'), end: st !== 'end' },
+      tab: { prayer: st === 'prayer' ? 0 : -1, done: st === 'habit' ? 0 : -1 },
+      showTranslit: L === 'en',
+      nameWeight: this.state.down === 'prayed' ? 600 : 500,
+      downPrayed: this.state.down === 'prayed' ? 'rw-down' : '',
+      downDone: this.state.down === 'done' ? 'rw-down' : '',
+      dragCls: this.state.dragging ? 'rw-drag' : '',
+      dragPx: flyX + 'px', dragDeg: (flyX / 40).toFixed(2) + 'deg',
+      skipStartOp: (!movingEnd ? 0 : prog * 0.9).toFixed(2),
+      skipEndOp: (movingEnd ? 0 : prog * 0.9).toFixed(2),
+      setCanvas: (el) => { this.cv = el; },
+      setRoot: (el) => { this.rootEl = el; },
+      onMove: (e) => { const r = this.rootEl && this.rootEl.getBoundingClientRect(); if (!r) return; this.par.tx = ((e.clientX - r.left) / r.width) * 2 - 1; this.par.ty = ((e.clientY - r.top) / r.height) * 2 - 1; this.touch(); },
+      onWake: () => this.touch(),
+      pressPrayed: press('prayed'), releasePrayed: release('prayed', () => this.prayed()),
+      pressDone: press('done'), releaseDone: release('done', () => this.done()),
+      cancelPress: () => { if (this.state.down) this.setState({ down: '' }); },
+      keyPrayed: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.prayed(); } },
+      keyDone: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.done(); } },
+      dragStart: (e) => { if (this.state.stage !== 'habit') return; this.dx0 = e.clientX; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); this.setState({ dragging: true }); this.touch(); },
+      dragMove: (e) => { if (!this.state.dragging) return; const r = this.rootEl.getBoundingClientRect(); const s = 390 / r.width; this.setState({ dragX: (e.clientX - this.dx0) * s }); this.touch(); },
+      dragEnd: () => { if (!this.state.dragging) return; if (Math.abs(this.state.dragX) > 110) this.skip(); else this.setState({ dragging: false, dragX: 0 }); },
+      replay: () => this.reset()
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Horizon: spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Markazi+Text:wght@400..700&display=swap">
+<style>
+body{margin:0}
+a{color:#1C3D6E}a:hover{color:#0D1B2C}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px}
+.t th,.t td{padding:9px 10px;border-bottom:1px solid #D5DBE2;text-align:start;vertical-align:top}
+.t thead th{font-weight:600;color:#3E4A58;border-bottom:1px solid #9AA6B3}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1600px; min-height: 4000px; box-sizing: border-box; padding: 72px 80px; background: #F4F5F2; color: #102033; font-family: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; gap: 56px;">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 1120px;">
+    <h1 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 64px; line-height: 68px; font-weight: 600;">Horizon <span lang="ar" style="color: #4B5A6B;">الأفق</span>: spec</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 30px; color: #2E4257;">Prayer times are measured against the horizon: Fajr and Isha by how far the sun is below it, Maghrib by the sun crossing it, Dhuhr and Asr by the sun and its shadow above it. So Now is the sky at this moment, cut by one horizon at 62% of the screen. The prayer and the next thing live in the sky; the one action sits on the ground under the thumb. Things to do rise from behind the horizon, and nothing on Now scrolls.</p>
+    <p style="margin: 0; font-size: 17px; line-height: 27px; color: #4B5A6B;">Kept from Clay and Sky: the live sky only. Dropped: the plaster wall, the openings, the heritage marks, and the underlined text links that made it read as a web page.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px;">
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">References that drove it</h2>
+      <ol style="margin: 0; padding-inline-start: 24px; display: flex; flex-direction: column; gap: 14px; font-size: 16px; line-height: 24px;">
+        <li><a href="https://www.apple.com/newsroom/2026/06/apple-reveals-winners-of-the-2026-apple-design-awards/" style="font-weight: 600;">Tide Guide</a>, Condor Digital. Apple Design Award 2026, Visuals and Graphics. <span style="color: #4B5A6B;">A day drawn as one curve with now riding on it, coloured by the hour. Shows in the arc: solid behind the sun, dotted ahead.</span></li>
+        <li><a href="https://developer.apple.com/articles/sunlitt" style="font-weight: 600;">Sunlitt and Moonlitt</a>, Flipping Hues. Sunlitt ADA 2024 finalist; Moonlitt ADA 2026 Interaction winner. <span style="color: #4B5A6B;">The sun's path as the main picture, with plain times beside it. Shows in the sun at its real position and the Asr mark.</span></li>
+        <li><a href="https://www.macrumors.com/2021/06/07/apple-reveals-redesigned-weather-ios-app/" style="font-weight: 600;">Apple Weather, iOS 15 redesign</a>. <span style="color: #4B5A6B;">A full-screen background that follows the sun, with text colour chosen per background. Shows in six period skies, each with its own inks.</span></li>
+        <li><a href="https://en.wikipedia.org/wiki/Skyspace" style="font-weight: 600;">James Turrell, Skyspaces</a>. <span style="color: #4B5A6B;">The sky itself as the only image, framed by one hard edge. Shows in a sky with no illustration and no icons; the horizon is the one edge.</span></li>
+        <li><a href="https://praytimes.org/calculation" style="font-weight: 600;">PrayTimes.org, prayer time calculation</a>, Hamid Zarrabi-Zadeh. <span style="color: #4B5A6B;">Every prayer is defined against the horizon. Shows in the horizon as the screen's structural line, and the motion that rises from it.</span></li>
+        <li><a href="https://dribbble.com/shots/800003-Sunrise-Sunset-app" style="font-weight: 600;">Sunrise/Sunset app</a>, Dribbble shot. <span style="color: #4B5A6B;">The sun bounces behind the horizon as you swipe. Shows in the anchored item rising from behind the ground.</span></li>
+        <li><a href="https://developer.apple.com/videos/play/wwdc2022/110441/" style="font-weight: 600;">Design for Arabic</a>, WWDC22, Mohamed Samir, Apple. <span style="color: #4B5A6B;">In Arabic, time and calendars run right to left, and both numeral systems are correct. Shows in the arc running right to left, and the digits setting.</span></li>
+        <li><a href="https://www.w3.org/TR/alreq/" style="font-weight: 600;">Arabic and Persian Layout Requirements</a>, W3C. <span style="color: #4B5A6B;">Numbers run left to right inside Arabic text. Shows in every time on an Arabic line.</span></li>
+        <li><a href="https://fonts.google.com/specimen/Markazi+Text/about" style="font-weight: 600;">Markazi Text</a>, Borna Izadpanah and Fiona Ross (Arabic), Florian Runge (Latin), University of Reading with Google. <span style="color: #4B5A6B;">A Naskh drawn together with its Latin, calm at display size. Shows in prayer names, item titles and the end line.</span></li>
+        <li><a href="https://www.dandad.org/annual/2020/entry/professional/232950" style="font-weight: 600;">IBM Plex Sans Arabic</a>, Khajag Apelian and Wael Morcos for IBM, D&amp;AD 2020. <span style="color: #4B5A6B;">A humanist Arabic sans built to sit level with its Latin. Shows in every control and small line.</span></li>
+        <li><a href="https://www.metmuseum.org/art/collection/search/454662" style="font-weight: 600;">The Blue Qur'an</a>, folio at the Met. <span style="color: #4B5A6B;">Gold on indigo. Shows in dark mode, where the sun is the only warm colour on deep blue.</span></li>
+        <li><a href="https://developer.apple.com/news/?id=3m0ht22s" style="font-weight: 600;">Gentler Streak</a>, Gentler Stories. ADA 2024 Social Impact. <span style="color: #4B5A6B;">Rest treated as normal, in kind words. Shows in an end card that is a time, not a reward, and no counts anywhere.</span></li>
+        <li><a href="https://developer.apple.com/videos/play/wwdc2018/803/" style="font-weight: 600;">Designing Fluid Interfaces</a>, WWDC18 session 803, Apple. <span style="color: #4B5A6B;">One continuous, interruptible motion that answers a touch. Shows in Prayed to the anchored item as a single move on springs.</span></li>
+      </ol>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 22px;">
+      <h2 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">Palette</h2>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Light, at Dhuhr</h3>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; font-size: 13px; line-height: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #67A3DC;"></div><strong>#67A3DC</strong><span style="color: #4B5A6B;">Sky top</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #A4C9EA;"></div><strong>#A4C9EA</strong><span style="color: #4B5A6B;">Sky middle</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #D9EAF6;"></div><strong>#D9EAF6</strong><span style="color: #4B5A6B;">Sky at horizon</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #0D1B2C;"></div><strong>#0D1B2C</strong><span style="color: #4B5A6B;">Sky ink, 6.5 to 14.1:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #2E4257;"></div><strong>#2E4257</strong><span style="color: #4B5A6B;">Sky ink soft, 6.0:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #FFE29E;"></div><strong>#FFE29E</strong><span style="color: #4B5A6B;">Sun</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #F4F5F2; border: 1px solid #C9D0D8; box-sizing: border-box;"></div><strong>#F4F5F2</strong><span style="color: #4B5A6B;">Ground</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #102033;"></div><strong>#102033</strong><span style="color: #4B5A6B;">Ink, 15.0:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #4B5A6B;"></div><strong>#4B5A6B</strong><span style="color: #4B5A6B;">Ink soft, 6.5:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #1C3D6E;"></div><strong>#1C3D6E</strong><span style="color: #4B5A6B;">Action; white on it 10.8:1</span></div>
+      </div>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Dark, at Dhuhr</h3>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; font-size: 13px; line-height: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #0A1A30;"></div><strong>#0A1A30</strong><span style="color: #4B5A6B;">Sky top</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #15304F;"></div><strong>#15304F</strong><span style="color: #4B5A6B;">Sky middle</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #28496C;"></div><strong>#28496C</strong><span style="color: #4B5A6B;">Sky at horizon</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #EEF4FA; border: 1px solid #C9D0D8; box-sizing: border-box;"></div><strong>#EEF4FA</strong><span style="color: #4B5A6B;">Sky ink, 8.4 to 15.8:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #BCCBDB;"></div><strong>#BCCBDB</strong><span style="color: #4B5A6B;">Sky ink soft, 5.6:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #F2D08A;"></div><strong>#F2D08A</strong><span style="color: #4B5A6B;">Sun</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #0F1724;"></div><strong>#0F1724</strong><span style="color: #4B5A6B;">Ground</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #E6EDF5; border: 1px solid #C9D0D8; box-sizing: border-box;"></div><strong>#E6EDF5</strong><span style="color: #4B5A6B;">Ink, 15.2:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #A2AFBF;"></div><strong>#A2AFBF</strong><span style="color: #4B5A6B;">Ink soft, 8.1:1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 56px; border-radius: 6px; background: #CFE2F5;"></div><strong>#CFE2F5</strong><span style="color: #4B5A6B;">Action; #0D1B2C on it 13.1:1</span></div>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #4B5A6B;">The ground, ink and action never change with the hour; only the sky does. There is no red anywhere: the warm stops at Asr and Maghrib are atmosphere and never mark a state.</p>
+
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Sky stops per prayer period, light</h3>
+      <table class="t" style="width: 100%;">
+        <thead><tr><th scope="col" style="width: 16%;">Period</th><th scope="col" style="width: 17%;">Top</th><th scope="col" style="width: 17%;">Middle</th><th scope="col" style="width: 17%;">Horizon</th><th scope="col" style="width: 16%;">Top ink</th><th scope="col" style="width: 17%;">Sky ink</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fajr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #34427A; margin-inline-end: 6px;"></span>#34427A</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #9193B8; margin-inline-end: 6px;"></span>#9193B8</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #DDBFC4; margin-inline-end: 6px;"></span>#DDBFC4</td><td>#F3F5FA</td><td>#1C1E36</td></tr>
+          <tr><th scope="row">Sunrise, Duha</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #7FB2E0; margin-inline-end: 6px;"></span>#7FB2E0</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #BBD6EE; margin-inline-end: 6px;"></span>#BBD6EE</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #F3DFC6; margin-inline-end: 6px;"></span>#F3DFC6</td><td>#0D1B2C</td><td>#0D1B2C</td></tr>
+          <tr><th scope="row">Dhuhr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #67A3DC; margin-inline-end: 6px;"></span>#67A3DC</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #A4C9EA; margin-inline-end: 6px;"></span>#A4C9EA</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #D9EAF6; margin-inline-end: 6px;"></span>#D9EAF6</td><td>#0D1B2C</td><td>#0D1B2C</td></tr>
+          <tr><th scope="row">Asr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #6F9FCB; margin-inline-end: 6px;"></span>#6F9FCB</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #B9CFDF; margin-inline-end: 6px;"></span>#B9CFDF</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #EFD9AE; margin-inline-end: 6px;"></span>#EFD9AE</td><td>#0D1B2C</td><td>#1E1A12</td></tr>
+          <tr><th scope="row">Maghrib</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #3B4A86; margin-inline-end: 6px;"></span>#3B4A86</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #A27F9C; margin-inline-end: 6px;"></span>#A27F9C</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #F0B07E; margin-inline-end: 6px;"></span>#F0B07E</td><td>#F3F5FA</td><td>#22162A</td></tr>
+          <tr><th scope="row">Isha</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0E1631; margin-inline-end: 6px;"></span>#0E1631</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #1D2A52; margin-inline-end: 6px;"></span>#1D2A52</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #34426F; margin-inline-end: 6px;"></span>#34426F</td><td>#EEF2FA</td><td>#EEF2FA</td></tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Sky stops per prayer period, dark</h3>
+      <table class="t" style="width: 100%;">
+        <thead><tr><th scope="col" style="width: 16%;">Period</th><th scope="col" style="width: 21%;">Top</th><th scope="col" style="width: 21%;">Middle</th><th scope="col" style="width: 21%;">Horizon</th><th scope="col" style="width: 21%;">Ink</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fajr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0C1024; margin-inline-end: 6px;"></span>#0C1024</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #1E2244; margin-inline-end: 6px;"></span>#1E2244</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #3E3452; margin-inline-end: 6px;"></span>#3E3452</td><td>#ECEEF6</td></tr>
+          <tr><th scope="row">Sunrise, Duha</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0E2036; margin-inline-end: 6px;"></span>#0E2036</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #1E3A58; margin-inline-end: 6px;"></span>#1E3A58</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #4A4A52; margin-inline-end: 6px;"></span>#4A4A52</td><td>#EEF2F8</td></tr>
+          <tr><th scope="row">Dhuhr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0A1A30; margin-inline-end: 6px;"></span>#0A1A30</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #15304F; margin-inline-end: 6px;"></span>#15304F</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #28496C; margin-inline-end: 6px;"></span>#28496C</td><td>#EEF4FA</td></tr>
+          <tr><th scope="row">Asr</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0E1C2E; margin-inline-end: 6px;"></span>#0E1C2E</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #22364C; margin-inline-end: 6px;"></span>#22364C</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #4E4634; margin-inline-end: 6px;"></span>#4E4634</td><td>#F1EEE6</td></tr>
+          <tr><th scope="row">Maghrib</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0E1230; margin-inline-end: 6px;"></span>#0E1230</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #2A2446; margin-inline-end: 6px;"></span>#2A2446</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #5C4236; margin-inline-end: 6px;"></span>#5C4236</td><td>#F2ECE8</td></tr>
+          <tr><th scope="row">Isha</th><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #05080F; margin-inline-end: 6px;"></span>#05080F</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #0C1226; margin-inline-end: 6px;"></span>#0C1226</td><td><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #18203A; margin-inline-end: 6px;"></span>#18203A</td><td>#E8ECF4</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #4B5A6B;">Every ink passes 4.5:1 on the stops it sits on (lowest: Fajr middle, 5.6:1). Top ink is for the date and the two top controls; sky ink is for the prayer and item text in the lower sky. The sky blends between neighbouring periods over 20 minutes.</p>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px;">
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">Fonts</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 24px;">
+        <li><strong>Markazi Text</strong>, variable weight 400 to 700, Arabic and Latin. Display roles only. <a href="https://github.com/google/fonts/blob/main/ofl/markazitext/OFL.txt">SIL Open Font License 1.1</a>.</li>
+        <li><strong>IBM Plex Sans Arabic</strong>, weights 300, 400, 500, 600. Every Arabic text role. <a href="https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/OFL.txt">SIL Open Font License 1.1</a>.</li>
+        <li><strong>IBM Plex Sans</strong>, weights 300, 400, 500, 600. Latin text roles, the partner Plex Sans Arabic was drawn to match. <a href="https://github.com/google/fonts/blob/main/ofl/ibmplexsans/OFL.txt">SIL Open Font License 1.1</a>.</li>
+      </ul>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #4B5A6B;">All bundled as app assets; nothing is fetched. In Flutter the text family is IBM Plex Sans with IBM Plex Sans Arabic as its fallback, so a mixed line picks the right script. Widgets need the same fonts through res/font; today's widget falls back to Roboto, which must go.</p>
+      <h3 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600;">Type scale, in sp (size / line height)</h3>
+      <table class="t" style="width: 100%;">
+        <thead><tr><th scope="col" style="width: 14%;">Role</th><th scope="col" style="width: 21%;">Face</th><th scope="col" style="width: 13%;">Latin</th><th scope="col" style="width: 13%;">Arabic</th><th scope="col" style="width: 13%;">Weight</th><th scope="col" style="width: 26%;">Used for</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hero</th><td>Markazi Text</td><td>84 / 84</td><td>104 / 127</td><td>600</td><td>Prayer name on Now</td></tr>
+          <tr><th scope="row">Display</th><td>Markazi Text</td><td>56 / 59</td><td>54 / 70</td><td>600</td><td>Item title on Now</td></tr>
+          <tr><th scope="row">Praise</th><td>Markazi Text</td><td>48 / 62</td><td>48 / 62</td><td>500</td><td>Alhamdulillah</td></tr>
+          <tr><th scope="row">Title</th><td>Markazi Text</td><td>42 / 46</td><td>42 / 57</td><td>600</td><td>End line, screen titles</td></tr>
+          <tr><th scope="row">Numeral</th><td>IBM Plex Sans</td><td>72 / 76</td><td>72 / 76</td><td>300, tabular</td><td>Time on the end card</td></tr>
+          <tr><th scope="row">Control</th><td>IBM Plex Sans</td><td>20 / 24</td><td>20 / 28</td><td>600</td><td>Prayed, Done</td></tr>
+          <tr><th scope="row">Lead</th><td>IBM Plex Sans</td><td>19 / 28</td><td>19 / 28</td><td>500</td><td>Open until, After Dhuhr</td></tr>
+          <tr><th scope="row">Body</th><td>IBM Plex Sans</td><td>17 / 24</td><td>17 / 26</td><td>400, 500</td><td>Rows, quiet actions</td></tr>
+          <tr><th scope="row">Label</th><td>IBM Plex Sans</td><td>15 / 20</td><td>15 / 22</td><td>500</td><td>Date, widget label</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #4B5A6B;">Arabic display sizes run up to 1.24 times the Latin and get taller lines for dots and marks. Sentence case, no all caps, no letter spacing on Arabic. Every size follows the system text scale: at 200% the sky text grows upward from the horizon, the action keeps its place, and the rows scroll inside the ground.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 18px;">
+      <h2 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">Spacing and shape</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 24px;">
+        <li>A 4 dp grid. Steps: 4, 8, 12, 16, 24, 32, 48, 64. Screen margin 24 dp.</li>
+        <li>The horizon sits at 62% of the screen height (520 of 844 dp). On short screens it rises so the ground stays at least 260 dp tall.</li>
+        <li>Sky text anchors 32 dp above the horizon and grows upward, so a wrapped Arabic title never moves the action.</li>
+        <li>The action is the only filled shape on a screen: full width less the margins, 64 dp tall, 20 dp continuous (squircle) corners.</li>
+        <li>Quiet actions are text only, 48 dp tall, 28 dp apart. Rows are 56 dp with a 1 dp rule above.</li>
+        <li>The sun is a 30 dp disc with a 180 dp radial glow, the only soft edge in the system. The arc is a 1.5 dp line behind the sun and 2 dp dots every 7 dp ahead of it.</li>
+        <li>No borders on controls, no drop shadows, no tonal surfaces and no ripples. Press feedback is a scale to 0.97.</li>
+        <li>Every target is at least 48 × 48 dp, the 22 dp top glyphs included.</li>
+        <li>The widget takes the launcher's corner radius (28 dp shown), with a 108 dp sky over a 68 dp ground.</li>
+      </ul>
+
+      <h2 style="margin: 12px 0 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">How the red lines shape it</h2>
+      <ul style="margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 24px;">
+        <li>Prayer first: while a window is open, the prayer owns the sky and the ground holds only Prayed.</li>
+        <li>No late, no red, no overdue: after the chosen end the card reads "Pray it now" in the same ink and the same place.</li>
+        <li>No points or badges. Alhamdulillah shows for 0.75 s and leaves; the end card is a time, never a score.</li>
+        <li>The queue ends: when nothing is due the ground has no action at all.</li>
+        <li>Excused never shows on Now, widgets or the lock screen. The sky still follows the sun; prayer names are simply absent.</li>
+        <li>Medicine gets no Done on widgets and no name by default. On Now, Taken, Skipped and Not sure are three equal choices on the ground, none coloured.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-family: 'Markazi Text', serif; font-size: 38px; line-height: 44px; font-weight: 600;">Motion: Prayed to the anchored item</h2>
+    <p style="margin: 0; font-size: 17px; line-height: 27px; color: #2E4257; max-width: 1100px;">One move, about 1.3 s, on the same screen. The button stays still while the sky changes above it, which is what makes it read as one motion and not two screens. Press the live phone to see it.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px;">
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Press</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 0%; width: 6.4%; top: 0; height: 22px; border-radius: 4px; background: #1C3D6E;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Prayer text leaves</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 6.4%; width: 20%; top: 0; height: 22px; border-radius: 4px; background: #67A3DC;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Alhamdulillah</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 6.4%; width: 53.6%; top: 0; height: 22px; border-radius: 4px; background: #F2D08A;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Item rises</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 54.3%; width: 37.1%; top: 0; height: 22px; border-radius: 4px; background: #67A3DC;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Prayed becomes Done</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 54.3%; width: 15.7%; top: 0; height: 22px; border-radius: 4px; background: #1C3D6E;"></div></div></div>
+      <div style="display: flex; gap: 16px; align-items: center;"><span style="width: 200px; flex: none; font-weight: 600;">Rows make room</span><div style="position: relative; height: 22px; flex: 1;"><div style="position: absolute; left: 54.3%; width: 34.3%; top: 0; height: 22px; border-radius: 4px; background: #A2AFBF;"></div></div></div>
+      <div style="display: flex; gap: 16px;"><span style="width: 200px; flex: none;"></span><div style="display: flex; justify-content: space-between; flex: 1; color: #4B5A6B;"><span>0 ms</span><span>350</span><span>700</span><span>1050</span><span>1400 ms</span></div></div>
+    </div>
+
+    <table class="t" style="width: 100%;">
+      <thead><tr><th scope="col" style="width: 15%;">Step</th><th scope="col" style="width: 12%;">Time</th><th scope="col" style="width: 27%;">What changes</th><th scope="col" style="width: 22%;">Curve</th><th scope="col" style="width: 24%;">Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Press</th><td>0 to 90 ms</td><td>Prayed scales to 0.97; light haptic</td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>Opacity 0.85, no scale; haptic kept</td></tr>
+        <tr><th scope="row">Prayer text leaves</th><td>90 to 370 ms</td><td>Opacity 1 to 0, moves up 16 dp</td><td>cubic-bezier(0.4, 0, 1, 1)</td><td>Opacity only, 160 ms, linear</td></tr>
+        <tr><th scope="row">Alhamdulillah</th><td>90 to 840 ms</td><td>Fades in over 200 ms rising 10 dp, holds, fades out by 840 ms (0.75 s in all)</td><td>Opacity linear; rise cubic-bezier(0.22, 1, 0.36, 1)</td><td>Fades in and out over 160 ms, holds the same time</td></tr>
+        <tr><th scope="row">Item rises</th><td>760 to 1280 ms</td><td>From 56 dp below, hidden by the ground, to rest; opacity over 320 ms</td><td>cubic-bezier(0.16, 1.12, 0.3, 1); Flutter SpringDescription(mass: 1, stiffness: 260, damping: 30)</td><td>Fades in over 160 ms, no movement</td></tr>
+        <tr><th scope="row">Prayed becomes Done</th><td>760 to 980 ms</td><td>Crossfade in place; the button never moves</td><td>Linear</td><td>Same</td></tr>
+        <tr><th scope="row">Rows make room</th><td>760 to 1240 ms</td><td>Today's list moves down 48 dp for Skip today and Snooze</td><td>cubic-bezier(0.22, 1, 0.36, 1)</td><td>Jumps, no movement</td></tr>
+        <tr><th scope="row">Done to the end card</th><td>Same timing</td><td>The same sequence; the Asr mark on the arc fills in over 300 ms</td><td>Linear</td><td>Same, it is a fade</td></tr>
+      </tbody>
+    </table>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: #4B5A6B;">Reduced motion follows the system setting (iOS Reduce Motion, Android Remove animations) and keeps the same timings, so the order of events still reads. A second tap during the move finishes it at once. The sky's slow change with the real time is the only ambient motion, and it stops under reduced motion.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":4000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
