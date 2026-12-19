@@ -1,0 +1,484 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T20:00:00Z"
+ },
+ "title": "Mizan redesign: Glow",
+ "launch": {
+  "view": "canvas",
+  "page": "overview"
+ },
+ "pages": [
+  {
+   "id": "overview",
+   "name": "Overview"
+  },
+  {
+   "id": "components",
+   "name": "Components"
+  },
+  {
+   "id": "now",
+   "name": "1 Now"
+  },
+  {
+   "id": "onboarding",
+   "name": "2 Onboarding"
+  },
+  {
+   "id": "add",
+   "name": "3 Add something"
+  },
+  {
+   "id": "habits",
+   "name": "4 Habits"
+  },
+  {
+   "id": "widgets",
+   "name": "5 Widgets"
+  },
+  {
+   "id": "state",
+   "name": "6 My state"
+  },
+  {
+   "id": "notify",
+   "name": "7 Notifications and permission"
+  },
+  {
+   "id": "day",
+   "name": "8 Day view"
+  },
+  {
+   "id": "review",
+   "name": "9 Evening review"
+  },
+  {
+   "id": "tasks",
+   "name": "10 Tasks"
+  },
+  {
+   "id": "settings",
+   "name": "11 Settings"
+  },
+  {
+   "id": "stats",
+   "name": "12 Stats and data"
+  },
+  {
+   "id": "work",
+   "name": "13 Work or study hours"
+  }
+ ],
+ "boards": {
+  "NowPlay.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 430,
+   "h": 940,
+   "title": "Now, playable: English, dark",
+   "page": "now",
+   "is_interactive": true
+  },
+  "NowPlayAr.dc.html": {
+   "x": 510,
+   "y": 0,
+   "w": 430,
+   "h": 940,
+   "title": "Now, playable: Arabic, dark",
+   "page": "now",
+   "is_interactive": true
+  },
+  "NowPlayLight.dc.html": {
+   "x": 1020,
+   "y": 0,
+   "w": 430,
+   "h": 940,
+   "title": "Now, playable: English, light",
+   "page": "now",
+   "is_interactive": true
+  },
+  "Overlays.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 956,
+   "title": "Components: sheet, menu, Today's list: English, dark",
+   "page": "components",
+   "is_interactive": true
+  },
+  "OverlaysAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 1330,
+   "h": 956,
+   "title": "Components: sheet, menu, Today's list: Arabic, dark",
+   "page": "components",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 800,
+   "title": "Mizan: Glow: English, dark",
+   "page": "overview"
+  },
+  "Components.dc.html": {
+   "x": 0,
+   "y": 2152,
+   "w": 1330,
+   "h": 1940,
+   "title": "Components: controls: English, dark",
+   "page": "components",
+   "is_interactive": true
+  },
+  "ComponentsAr.dc.html": {
+   "x": 0,
+   "y": 4212,
+   "w": 1330,
+   "h": 1940,
+   "title": "Components: controls: Arabic, dark",
+   "page": "components",
+   "is_interactive": true
+  },
+  "NowCards.dc.html": {
+   "x": 0,
+   "y": 1060,
+   "w": 1330,
+   "h": 2804,
+   "title": "Now: every card: English, dark",
+   "page": "now",
+   "is_interactive": true
+  },
+  "NowCardsAr.dc.html": {
+   "x": 0,
+   "y": 3984,
+   "w": 1330,
+   "h": 2804,
+   "title": "Now: every card: Arabic, dark",
+   "page": "now",
+   "is_interactive": true
+  },
+  "Onboarding.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2620,
+   "h": 956,
+   "title": "Onboarding: English, dark",
+   "page": "onboarding",
+   "is_interactive": true
+  },
+  "OnboardingAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 2620,
+   "h": 956,
+   "title": "Onboarding: Arabic, dark",
+   "page": "onboarding",
+   "is_interactive": true
+  },
+  "OnboardingLight.dc.html": {
+   "x": 0,
+   "y": 2152,
+   "w": 2620,
+   "h": 956,
+   "title": "Onboarding: English, light",
+   "page": "onboarding",
+   "is_interactive": true
+  },
+  "AddSomething.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2190,
+   "h": 956,
+   "title": "Add something: English, dark",
+   "page": "add",
+   "is_interactive": true
+  },
+  "AddSomethingAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 2190,
+   "h": 956,
+   "title": "Add something: Arabic, dark",
+   "page": "add",
+   "is_interactive": true
+  },
+  "Habits.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 956,
+   "title": "Habits: English, dark",
+   "page": "habits",
+   "is_interactive": true
+  },
+  "HabitsAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 1330,
+   "h": 956,
+   "title": "Habits: Arabic, dark",
+   "page": "habits",
+   "is_interactive": true
+  },
+  "MyState.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 956,
+   "title": "My state: English, dark",
+   "page": "state",
+   "is_interactive": true
+  },
+  "MyStateAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 1330,
+   "h": 956,
+   "title": "My state: Arabic, dark",
+   "page": "state",
+   "is_interactive": true
+  },
+  "Notifications.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 956,
+   "title": "Notifications and permission: English, dark",
+   "page": "notify",
+   "is_interactive": true
+  },
+  "NotificationsAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 1330,
+   "h": 956,
+   "title": "Notifications and permission: Arabic, dark",
+   "page": "notify",
+   "is_interactive": true
+  },
+  "DayView.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 900,
+   "h": 956,
+   "title": "Day view: English, dark",
+   "page": "day",
+   "is_interactive": true
+  },
+  "DayViewAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 900,
+   "h": 956,
+   "title": "Day view: Arabic, dark",
+   "page": "day",
+   "is_interactive": true
+  },
+  "EveningReview.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 470,
+   "h": 956,
+   "title": "Evening review: English, dark",
+   "page": "review",
+   "is_interactive": true
+  },
+  "EveningReviewAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 470,
+   "h": 956,
+   "title": "Evening review: Arabic, dark",
+   "page": "review",
+   "is_interactive": true
+  },
+  "Tasks.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 900,
+   "h": 956,
+   "title": "Tasks: English, dark",
+   "page": "tasks",
+   "is_interactive": true
+  },
+  "TasksAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 900,
+   "h": 956,
+   "title": "Tasks: Arabic, dark",
+   "page": "tasks",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 900,
+   "h": 1112,
+   "title": "Settings: English, dark",
+   "page": "settings",
+   "is_interactive": true
+  },
+  "SettingsAr.dc.html": {
+   "x": 0,
+   "y": 1232,
+   "w": 900,
+   "h": 1112,
+   "title": "Settings: Arabic, dark",
+   "page": "settings",
+   "is_interactive": true
+  },
+  "StatsData.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 900,
+   "h": 1112,
+   "title": "Stats and data: English, dark",
+   "page": "stats",
+   "is_interactive": true
+  },
+  "StatsDataAr.dc.html": {
+   "x": 0,
+   "y": 1232,
+   "w": 900,
+   "h": 1112,
+   "title": "Stats and data: Arabic, dark",
+   "page": "stats",
+   "is_interactive": true
+  },
+  "WorkHours.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 470,
+   "h": 956,
+   "title": "Work or study hours: English, dark",
+   "page": "work",
+   "is_interactive": true
+  },
+  "WorkHoursAr.dc.html": {
+   "x": 0,
+   "y": 1076,
+   "w": 470,
+   "h": 956,
+   "title": "Work or study hours: Arabic, dark",
+   "page": "work",
+   "is_interactive": true
+  },
+  "WidgetsAndroid.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1240,
+   "h": 730,
+   "title": "Android widgets: English, dark",
+   "page": "widgets",
+   "is_interactive": true
+  },
+  "WidgetsAndroidAr.dc.html": {
+   "x": 0,
+   "y": 850,
+   "w": 1240,
+   "h": 730,
+   "title": "Android widgets: Arabic, dark",
+   "page": "widgets",
+   "is_interactive": true
+  },
+  "WidgetsAndroidLight.dc.html": {
+   "x": 0,
+   "y": 1700,
+   "w": 1240,
+   "h": 730,
+   "title": "Android widgets: English, light",
+   "page": "widgets",
+   "is_interactive": true
+  },
+  "WidgetsIOS.dc.html": {
+   "x": 0,
+   "y": 2550,
+   "w": 1240,
+   "h": 1010,
+   "title": "iOS widgets: English, dark",
+   "page": "widgets",
+   "is_interactive": true
+  },
+  "WidgetsIOSAr.dc.html": {
+   "x": 0,
+   "y": 3680,
+   "w": 1240,
+   "h": 1010,
+   "title": "iOS widgets: Arabic, dark",
+   "page": "widgets",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "NowPlay.dc.html",
+  "NowPlayAr.dc.html",
+  "NowPlayLight.dc.html",
+  "Overlays.dc.html",
+  "OverlaysAr.dc.html",
+  "Components.dc.html",
+  "ComponentsAr.dc.html",
+  "NowCards.dc.html",
+  "NowCardsAr.dc.html",
+  "Onboarding.dc.html",
+  "OnboardingAr.dc.html",
+  "OnboardingLight.dc.html",
+  "AddSomething.dc.html",
+  "AddSomethingAr.dc.html",
+  "Habits.dc.html",
+  "HabitsAr.dc.html",
+  "MyState.dc.html",
+  "MyStateAr.dc.html",
+  "Notifications.dc.html",
+  "NotificationsAr.dc.html",
+  "DayView.dc.html",
+  "DayViewAr.dc.html",
+  "EveningReview.dc.html",
+  "EveningReviewAr.dc.html",
+  "Tasks.dc.html",
+  "TasksAr.dc.html",
+  "Settings.dc.html",
+  "SettingsAr.dc.html",
+  "StatsData.dc.html",
+  "StatsDataAr.dc.html",
+  "WorkHours.dc.html",
+  "WorkHoursAr.dc.html",
+  "WidgetsAndroid.dc.html",
+  "WidgetsAndroidAr.dc.html",
+  "WidgetsAndroidLight.dc.html",
+  "WidgetsIOS.dc.html",
+  "WidgetsIOSAr.dc.html"
+ ],
+ "notes": {
+  "how_overview": {
+   "x": 1410,
+   "y": 0,
+   "w": 420,
+   "text": "Mizan: Glow. Pages run in the analysis §7 order. Dark leads; every screen is also in Arabic; Now, onboarding and the Android widgets also in light.\n\nValues for the build: Docs/design/redesign/round-3/spec-glow-screens.md",
+   "size": "m",
+   "page": "overview"
+  },
+  "how_now": {
+   "x": 1530,
+   "y": 0,
+   "w": 420,
+   "text": "Press Play on a phone. Prayed, then Done (or Skip today), then Taken. When the queue ends, open Today's list: tick, add water. The dots open the menu. Touch anywhere: the light answers.",
+   "size": "m",
+   "page": "now"
+  },
+  "how_components": {
+   "x": 1410,
+   "y": 0,
+   "w": 420,
+   "text": "Everything here works: press, choose, toggle, type, scroll the wheels, open More. The second board opens a sheet, the menu and Today's list.",
+   "size": "m",
+   "page": "components"
+  }
+ },
+ "designSystems": []
+}
